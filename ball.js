@@ -1,0 +1,90 @@
+/* Ghost Court: ball physics. Plain maths, no three.js, so it also runs in Node for tests.
+   The tap decides the score (see tally in index.html). This file finds a real flight that ends the same way:
+   it aims short for an early tap and long for a late one, then lets the ball bounce off rim, board and floor.
+   The same shot always gives the same flight. Metres, seconds, u = game time (0 release, 1 ball at the rim). */
+(root => {
+const BALL = .122, RIM_Y = 3.05, RING = .235, TUBE = .018, NET = .42;
+const LIFT = .1, SEC = 1.2, END = 2.4;            // ball leaves the hand at u = LIFT; one u lasts SEC seconds
+const DT = 1 / 600, KEEP = 5;                      // physics step; every KEEP-th step is stored
+const GRIP = .5, HOLLOW = 2 / 3;                   // friction, and the inertia of a hollow ball
+const BOXES = [
+  { kind: 'board', c: [0, 3.43, -.4], h: [.915, .535, .025], e: .68 },
+  { kind: 'rim', c: [0, 3.04, -.31], h: [.07, .03, .08], e: .5 }];
+const WALLS = [[2, 1, -2.55], [2, -1, -13.5], [0, 1, -9.4], [0, -1, -9.4]];   // axis, inward side, side * place
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+/* one contact: n points from the obstacle to the ball, deep is how far the ball is inside it */
+const bounce = (b, nx, ny, nz, deep, e) => {
+  const { p, v, w } = b; p[0] += nx * deep; p[1] += ny * deep; p[2] += nz * deep;
+  const vn = v[0] * nx + v[1] * ny + v[2] * nz; if (vn >= 0) return 0;
+  const jn = -(1 + (vn > -.35 ? 0 : e)) * vn;
+  /* speed of the ball's skin at the contact point, without the part along n */
+  const sx = v[0] - BALL * (w[1] * nz - w[2] * ny) - vn * nx, sy = v[1] - BALL * (w[2] * nx - w[0] * nz) - vn * ny, sz = v[2] - BALL * (w[0] * ny - w[1] * nx) - vn * nz;
+  const s = Math.hypot(sx, sy, sz), jt = s > 1e-6 ? Math.min(GRIP * jn, s / (1 + 1 / HOLLOW)) / s : 0, tx = -sx * jt, ty = -sy * jt, tz = -sz * jt;
+  v[0] += nx * jn + tx; v[1] += ny * jn + ty; v[2] += nz * jn + tz;
+  const k = -1 / (HOLLOW * BALL); w[0] += k * (ny * tz - nz * ty); w[1] += k * (nz * tx - nx * tz); w[2] += k * (nx * ty - ny * tx);
+  return -vn;
+};
+
+const step = (b, g, hit) => {
+  const { p, v, w } = b; v[1] -= g * DT; for (let i = 0; i < 3; i++) p[i] += v[i] * DT;
+  let d = Math.hypot(p[0], p[2]);
+  if (Math.abs(p[1] - RIM_Y) < .16 && d > 1e-6) {
+    const x = p[0] - p[0] / d * RING, y = p[1] - RIM_Y, z = p[2] - p[2] / d * RING, l = Math.hypot(x, y, z), deep = BALL + TUBE - l;
+    if (deep > 0) hit('rim', bounce(b, x / l, y / l, z / l, deep, .52)); }
+  for (const o of BOXES) {
+    const x = p[0] - o.c[0], y = p[1] - o.c[1], z = p[2] - o.c[2], a = x - clamp(x, -o.h[0], o.h[0]), c = y - clamp(y, -o.h[1], o.h[1]), f = z - clamp(z, -o.h[2], o.h[2]), l = Math.hypot(a, c, f);
+    if (l > 0 && l < BALL) hit(o.kind, bounce(b, a / l, c / l, f / l, BALL - l, o.e)); }
+  if (p[1] < BALL) hit('floor', bounce(b, 0, 1, 0, BALL - p[1], .74));
+  for (const [ax, s, at] of WALLS) { const deep = BALL + at - s * p[ax]; if (deep > 0 && p[1] < 4) hit('wall', bounce(b, ax ? 0 : s, 0, ax ? s : 0, deep, .5)); }
+  /* the net is a funnel: it slows the ball, stops its way sideways and lets it drop out at the bottom */
+  d = Math.hypot(p[0], p[2]); const depth = (RIM_Y - p[1]) / NET;
+  if (b.in && depth > 0 && depth < 1.15) {
+    const k = Math.exp(-14 * DT), room = .1 - .055 * Math.min(1, depth); v[0] *= k; v[2] *= k; v[1] *= Math.exp(-5 * DT);
+    if (d > room) { const x = p[0] / d, z = p[2] / d, out = v[0] * x + v[2] * z; p[0] = x * room; p[2] = z * room; if (out > 0) { v[0] -= x * out * 1.1; v[2] -= z * out * 1.1; } } }
+  if (!b.in && b.y >= RIM_Y - .04 && p[1] < RIM_Y - .04 && d < RING - TUBE) b.in = true;
+  b.y = p[1];
+};
+
+/* a shot from s towards the rim, landing `along` metres long (minus = short) and `side` metres to the right */
+const throwAt = (o, along, side) => {
+  const T = (1 - LIFT) * SEC, g = 8 * o.h / (T * T), e = [o.f[0] * along - o.f[1] * side, RIM_Y, o.f[1] * along + o.f[0] * side];
+  return { g, b: { p: [...o.s], v: [(e[0] - o.s[0]) / T, (e[1] - o.s[1]) / T + g * T / 2, (e[2] - o.s[2]) / T], w: [-o.f[1] * 13, 0, o.f[0] * 13], in: false, y: o.s[1] } };
+};
+
+/* does this aim end the way the score says? A perfect tap goes in clean, any other basket touches rim or board first,
+   so what the player sees is what the points say. A miss must drop well to the side: from behind the shooter a ball
+   falling just in front of the net looks like a basket */
+const fits = (o, along, side, touch) => {
+  const { g, b } = throwAt(o, along, side); let touched = false, felt = false; const m = Math.round((.85 - LIFT) * SEC / DT), last = (o.ok ? 1.24 : END) * SEC;
+  /* nothing is in the way before u = .85: jump there in one go, landing exactly where the steps would */
+  for (let i = 0; i < 3; i++) b.p[i] += b.v[i] * m * DT; b.p[1] -= g * DT * DT * m * (m + 1) / 2; b.v[1] -= g * m * DT; b.y = b.p[1];
+  for (let t = .85 * SEC; t < last; t += DT) { step(b, g, (kind, speed) => { if (kind !== 'floor') { touched = true; if (speed > .7) felt = true; } }); if (b.in) return o.ok && (o.pf ? !touched : felt) && t < 1.2 * SEC; if (!o.ok && b.p[1] < RIM_Y - .1) { if (Math.abs(b.p[2] * o.f[0] - b.p[0] * o.f[1]) < .3) return false; } if (b.p[1] < RIM_Y - NET - BALL && t > SEC) return !o.ok && (felt || !touch); }
+  return !o.ok && (felt || !touch);
+};
+
+/** o: {s:[x,y,z] release point, f:[x,z] direction to the rim, h arc height, v timing in 10 ms steps or null, win half window, ok, pf} */
+const plan = o => {
+  const v = o.v === null ? -17 : o.v, sg = v < 0 ? -1 : 1, far = clamp((Math.abs(v) - o.win) / (17 - o.win), 0, 1);
+  const want = o.ok ? v * .012 : sg * (.19 + far * .36), lean = o.pf ? 0 : ((Math.abs(v) * 7 + 3) % 9 - 4) / 4 * .03, s = Math.abs(v) % 2 ? 1 : -1, sides = o.ok ? [lean, -lean, 0] : [.06, -.06, .12, -.12, .2, -.2, .32, -.32].map(k => k * s);
+  let aim = null;
+  /* a near miss should hit the iron; only a wild tap may fall short of everything */
+  for (const touch of !o.ok && far < .7 ? [true, false] : [false]) for (let n = 0; n < (touch ? 30 : 60) && !aim; n++) for (const k of n ? [1, -1] : [1]) for (const side of sides) { const a = want + k * n * .01; if (!aim && (o.ok || a * sg > 0) && fits(o, a, side, touch)) aim = [a, side]; }
+  return aim;
+};
+
+const fly = o => {
+  const aim = plan(o), { g, b } = throwAt(o, ...(aim || [0, 0])), n = Math.ceil((END - LIFT) * SEC / DT / KEEP) + 1, P = new Float32Array(n * 3), Q = new Float32Array(n * 4), ev = [], seen = {}; let q = [0, 0, 0, 1], through = null, i = 0;
+  const now = () => LIFT + i * DT / SEC;
+  for (let k = 0; k < n; k++) { P.set(b.p, k * 3); Q.set(q, k * 4);
+    for (let m = 0; m < KEEP; m++, i++) {
+      step(b, g, (kind, speed) => { const u = now(); if (speed > .5 && !(u - seen[kind] < .05)) { seen[kind] = u; ev.push({ u, kind, speed }); } });
+      if (b.in && through === null) through = now();
+      const [x, y, z] = b.w, l = Math.hypot(x, y, z), a = l * DT / 2; if (l > 1e-6) { const s = Math.sin(a) / l, X = x * s, Y = y * s, Z = z * s, W = Math.cos(a), [c, d, e, f] = q; q = [W * c + X * f + Y * e - Z * d, W * d + Y * f + Z * c - X * e, W * e + Z * f + X * d - Y * c, W * f - X * c - Y * d - Z * e]; const r = Math.hypot(...q); q = q.map(j => j / r); } } }
+  const place = u => clamp((u - LIFT) * SEC / (DT * KEEP), 0, n - 1.001);
+  return { aim, ev, through, clean: !ev.some(e => e.kind !== 'floor' && e.kind !== 'wall'),
+    /** writes the ball's centre into pos and, when given, its turn into quat */
+    at(u, pos, quat) { const a = place(u), k = a | 0, r = a - k, m = (A, w, j) => A[k * w + j] + (A[(k + 1) * w + j] - A[k * w + j]) * r; pos.set(m(P, 3, 0), m(P, 3, 1), m(P, 3, 2)); if (quat) quat.set(m(Q, 4, 0), m(Q, 4, 1), m(Q, 4, 2), m(Q, 4, 3)).normalize(); return pos; } };
+};
+root.BallSim = { fly, BALL, RIM_Y, RING, NET, LIFT, SEC, END };
+})(typeof window === 'undefined' ? globalThis : window);

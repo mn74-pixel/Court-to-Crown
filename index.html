@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Ghost Court</title>
+<meta name="theme-color" content="#09111e"><meta name="apple-mobile-web-app-title" content="Ghost Court">
+<meta name="claude:search" content="Ghost Court is a 3D street basketball duel in English and Spanish. Ten shots on the beat against a rival's ghost, and every basket adds a layer to a trap, reggaeton or funk track. Afterwards the player watches a music video of their best shots, can save it as a vertical clip on the web version, and sends a challenge link. It has a painted rooftop court at sunset, a player builder and an optional local photo face or cartoon head. Also described as a rhythm hoops or music maker game.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="preload" href="fonts/anton.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+:root{color-scheme:dark;--ink:#151113;--bone:#f2efe9;--hot:#ff4a1c;--sun:#f0b429;--dim:#f2efe91c}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--ink);color:var(--bone);font:600 16px/1.4 Barlow,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+h1,h2,.big{font-family:Anton,Impact,sans-serif;font-weight:400;line-height:1.05;margin:0}
+p{margin:0}[hidden]{display:none!important}
+button,input{font:inherit;color:inherit}
+button{min-height:44px;padding:8px 14px;border:0;border-radius:4px;background:var(--dim);cursor:pointer;line-height:1.2}
+button:focus-visible,input:focus-visible,#stage:focus-visible{outline:3px solid #6fc4ff;outline-offset:2px}
+button[aria-pressed=true]{background:var(--bone);color:var(--ink)}
+.go{background:var(--hot);color:#1a0a05;font:400 26px/1 Anton,Impact,sans-serif;min-height:58px}
+button:disabled{opacity:.4;cursor:default}
+.go:active{background:#ff6a42}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#stage{position:relative;flex:1 1 0;min-height:220px;touch-action:manipulation;user-select:none;-webkit-user-select:none;overflow:hidden;background:#8c3d31}
+#gl,#ov{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:contain}
+#ov{pointer-events:none}
+header{position:absolute;inset:0 0 auto;display:flex;align-items:flex-start;gap:6px;padding:12px 14px;z-index:2}
+header h1{font-size:30px;margin-right:auto;text-shadow:0 2px 0 #15111399}
+header button{background:#151113b8;padding:8px 11px}
+#hud{position:absolute;inset:10px 10px auto;display:grid;gap:8px;z-index:1;pointer-events:none;justify-items:center}
+#score{display:flex;align-items:center;gap:10px;background:#151113d9;border-radius:6px;padding:6px 10px;max-width:100%}
+#score canvas{width:52px;height:52px;flex:none;border-radius:4px;background:#c8604a}
+#score .big{font-size:34px;font-variant-numeric:tabular-nums;display:block;text-align:center}
+#score small{display:block;font-size:13px;max-width:86px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center}
+#mid{font-size:14px;color:var(--sun);white-space:nowrap}
+#mix5{display:flex;gap:5px;background:#151113d9;border-radius:6px;padding:7px 9px}
+#mix5 span{display:grid;gap:4px;justify-items:center;font-size:13px;width:54px;color:#f2efe9b0}
+#mix5 span.on{color:var(--bone)}
+#mix5 i{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;width:100%}
+#mix5 b{height:7px;background:#f2efe92e}
+#mix5 b.f{background:var(--c)}
+#tapit{position:absolute;inset:auto 110px 14px 16px;font-size:17px;line-height:1.25;text-shadow:0 1px 6px #000;z-index:1;pointer-events:none}
+#quit{position:absolute;right:12px;bottom:12px;z-index:2;background:#151113d9}
+</style>
+<main id="stage" tabindex="-1">
+<canvas id="gl" role="img" aria-label="Street basketball court"></canvas><canvas id="ov"></canvas>
+<header id="top"><h1>Ghost Court</h1><button id="snd" aria-pressed="true" data-t="sound">Sound</button><button id="len" lang="en">EN</button><button id="les" lang="es">ES</button></header>
+<div id="hud" hidden><div id="score"><canvas id="h1" width="160" height="160"></canvas><div><small id="n1"></small><span class="big" id="s1">0</span></div><div id="mid"></div><div><small id="n2"></small><span class="big" id="s2">0</span></div><canvas id="h2" width="160" height="160"></canvas></div><div id="mix5"></div></div>
+<p id="tapit" hidden data-t="hint">Tap when the ring hits the ball</p>
+<button id="quit" hidden data-t="skip">Skip</button>
+</main>
+<style>
+#panel{max-height:58%;overflow-y:auto;padding:14px max(16px,calc(50vw - 340px)) 18px;background:var(--ink)}
+.col{display:grid;gap:10px}.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.row>*{flex:1 1 auto}.row>label,.row>.lab{flex:1 1 100%}
+h2{font-size:32px}.sub{font-size:14px;font-weight:500;color:#f2efe9cc}button .sub{color:inherit}
+input[type=text],input[type=number]{min-height:44px;font-size:16px;padding:8px 12px;border:2px solid #f2efe966;border-radius:4px;background:#0c090a;width:100%;flex:1 1 120px}
+.sw{flex:0 0 44px;width:44px;padding:0;border:3px solid transparent}.sw[aria-pressed=true]{border-color:var(--bone);box-shadow:inset 0 0 0 3px var(--ink)}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px}.chk input{width:24px;height:24px;flex:none;accent-color:var(--hot)}
+#dots{display:grid;grid-template-columns:minmax(0,auto) repeat(10,minmax(0,1fr));gap:4px;align-items:center;font-size:14px}
+#dots b{max-width:80px;overflow:hidden;text-overflow:ellipsis}#dots i{font-style:normal;text-align:center;padding:4px 0;background:var(--dim)}#dots i.m{background:#4fb3d9;color:#0c1418}#dots i.p{background:var(--sun);color:#1a1205}
+#stud .col{gap:2px}#stud.solo{grid-template-columns:minmax(0,300px);justify-content:center}#stud.solo .col{display:none}
+.photo{display:flex;align-items:center;gap:14px;text-align:left;background:var(--sun);color:#1a1205;padding:10px 14px;width:100%}.photo svg{width:50px;flex:none}.photo span{display:grid}.photo b{font:400 21px/1.15 Anton,Impact,sans-serif}.photo .sub{color:inherit}
+#tips{display:flex;flex-wrap:wrap;gap:4px 28px;margin:0;padding:0 0 0 18px;font-size:14px}#faceMsg:empty{display:none}#faceMsg{font-size:15px;font-weight:500}#faceMsg.bad{background:#4a1a10;padding:10px 12px;border-radius:4px;font-weight:600}
+#bar{height:10px;background:var(--dim);border-radius:4px;overflow:hidden}#bar i{display:block;height:100%;width:0;background:var(--sun)}
+#faces button{flex:0 0 64px;padding:3px;border:3px solid transparent}#faces button[aria-pressed=true]{background:none;border-color:var(--sun)}#faces canvas{width:100%;display:block}
+#stud{display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr);gap:14px;align-items:center}
+#scan{width:100%;touch-action:none;cursor:grab;border-radius:4px;display:block;background:#0c090a}
+input[type=range]{width:100%;height:36px;margin:0;accent-color:var(--hot)}
+#moods button{flex:1 1 0;padding:4px 2px 6px;font-size:13px;display:grid;justify-items:center;gap:2px;overflow-wrap:anywhere}
+#moods canvas{width:100%;max-width:64px;aspect-ratio:1}
+#stylePick{display:flex;gap:4px;padding:4px;background:#30292a;border-radius:8px}
+#stylePick button{flex:1;background:transparent}
+#stylePick button[aria-pressed=true]{background:var(--sun);color:var(--ink)}
+#stud.photoMode{grid-template-columns:minmax(0,min(55%,clamp(142px,25vh,220px))) minmax(94px,1fr)}
+#stud.photoMode .col{gap:10px}
+#studioActions{position:sticky;bottom:-18px;background:var(--ink);padding:6px 0 12px}
+#studioActions .go{font-size:22px;min-height:50px}
+#stage.spin{touch-action:none;cursor:grab}
+</style>
+<link rel="stylesheet" href="club.css?v=14">
+<section id="panel"><div id="storage" role="status" hidden></div>
+<div id="home" class="col">
+ <div class="row switch"><button id="career"></button><button id="duel"></button></div>
+ <div class="title"><div><h2 id="vs"></h2><p id="vsub" class="sub"></p></div><button id="route"></button></div>
+ <div class="row" id="bots"></div>
+ <div class="row" id="vibes"></div>
+ <button id="face1" class="photo"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray="7 6"/><circle cx="32" cy="26" r="9" fill="currentColor"/><path d="M14 52c2-11 9-15 18-15s16 4 18 15a29 29 0 0 1-36 0z" fill="currentColor"/></svg><span><b data-t="addH">Add your face</b><span class="sub" data-t="addP">Use your photo on the court or choose a cartoon</span></span></button>
+ <button class="go" id="play" data-t="play">Play</button>
+ <div class="grid4"><button id="toEdit"></button><button id="toTrain"></button><button id="toStats"></button><button id="toClub"></button></div>
+ <div class="row"><button id="toCode"></button><details><summary id="helpTitle"></summary><p id="helpText"></p></details></div>
+ <p class="sub" id="best"></p>
+</div>
+<div id="edit" class="col" hidden>
+ <div class="row"><label for="nick" data-t="nick">Nickname</label><input type="text" id="nick" maxlength="10" autocomplete="off"><input type="number" id="num" min="0" max="99" inputmode="numeric" aria-label="Number"><p class="sub lab" data-t="safe">Use a nickname, not your real name.</p></div>
+ <div class="col" id="profileFields"><div id="card"></div>
+ <div class="pair"><label><span id="clubLabel"></span><select id="clubName"></select></label><label><span id="roleLabel"></span><select id="role"></select></label></div>
+ <label><span id="traitLabel"></span><select id="trait"></select></label></div>
+ <button id="mix" data-t="mix">Surprise me</button>
+ <div id="ask" class="col"><button id="fOn" class="photo"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray="7 6"/><circle cx="32" cy="26" r="9" fill="currentColor"/><path d="M14 52c2-11 9-15 18-15s16 4 18 15a29 29 0 0 1-36 0z" fill="currentColor"/></svg><span><b data-t="addH">Add your face</b><span class="sub" data-t="addP">Use your photo on the court or choose a cartoon</span></span></button>
+  <ul id="tips"><li data-t="tip1">Face the camera</li><li data-t="tip2">Good light</li><li data-t="tip3">Just you</li></ul></div>
+ <div id="has" class="row" hidden><button id="chg" data-t="chg">Change photo</button><button id="fOff" data-t="fOff2">Remove my face</button></div>
+ <input type="file" id="file" accept="image/*" hidden>
+ <p id="faceMsg" role="status"></p><div id="bar" hidden><i></i></div><button id="retry" hidden data-t="retry">Try again</button>
+ <div id="studio" class="col" hidden>
+  <div id="stylePick"><button id="real" data-t="real" aria-pressed="true">Photo</button><button id="toon" data-t="toon" aria-pressed="false">Cartoon</button></div>
+  <p id="privacy" class="sub"></p>
+  <p id="who" class="lab" hidden data-t="who">Which one is you?</p><div id="faces" class="row" hidden></div>
+  <div id="stud"><canvas id="scan" width="400" height="400" tabindex="0" role="img" aria-label="Photo"></canvas><div class="col">
+   <button id="align"></button><label id="zoomWrap" hidden><span data-t="zoom">Zoom</span><input id="zoom" type="range" min="0" max="100" step="1"></label>
+   <div id="drawOpts" class="col"><label for="detail" data-t="detail">Shading</label><input type="range" id="detail" min="0" max="1" step="0.05" value="0.55">
+   <label for="hairy" data-t="hairy">Hair</label><input type="range" id="hairy" min="0" max="1" step="0.04" value="0.5">
+   <label class="chk"><input type="checkbox" id="specs"><span data-t="specs">Glasses</span></label><label class="chk"><input type="checkbox" id="freck"><span data-t="freck">Freckles</span></label></div></div></div>
+  <div id="moods" class="row"></div>
+  <div class="row"><button id="turnp" data-t="turnp">Rotate photo</button><button id="other" data-t="other">Another photo</button></div>
+  <div id="studioActions" class="row"><button id="drop" data-t="drop">Cancel</button><button id="keep" class="go">Use photo</button></div>
+ </div>
+ <div id="opts" class="col"></div>
+ <button class="go" id="edone" data-back data-t="done">Done</button>
+</div>
+<div id="train" class="col" hidden>
+<h2 id="trainH"></h2><p id="trainP" class="sub"></p>
+<div id="drills"></div>
+ <label class="chk"><input type="checkbox" id="coach"><span data-t="coach">My coach saw it</span></label>
+<p id="lvl" class="lab"></p><p id="trainMsg" role="status"></p><button id="log" class="go"></button>
+<button data-back data-t="menu"></button>
+</div>
+<div id="code" class="col" hidden>
+ <div class="row"><label for="codeIn" data-t="codeL">Paste a friend's link or code</label><input type="text" id="codeIn" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+ <p id="codeErr" class="lab" role="status"></p>
+ <button class="go" id="codeGo" data-t="load">Load rival</button><button data-back data-t="back">Back</button>
+</div>
+
+<div id="end" class="col" hidden>
+<div id="cupWin" hidden><svg viewBox="0 0 128 120" aria-hidden="true"><defs><linearGradient id="gold"><stop stop-color="#b66a19"/><stop offset=".35" stop-color="#fff4b7"/><stop offset=".58" stop-color="#ffce4d"/><stop offset="1" stop-color="#cc7b1d"/></linearGradient></defs><path d="M37 24H13Q14 61 48 59M91 24H115Q114 61 80 59" fill="none" stroke="#f8be3a" stroke-width="7"/><path d="M30 12H98Q98 61 70 72V88L91 97H37L58 88V72Q30 61 30 12Z" fill="url(#gold)"/><path fill="#9d5417" d="M64 24L69 34L81 35L72 44L74 55L64 49L54 55L56 44L47 35L59 34Z"/><rect x="30" y="98" width="68" height="12" rx="3" fill="#f3b936"/></svg></div>
+ <small id="resultStatus"></small><h2 id="res" role="status"></h2><button class="go" id="advance"></button>
+ <div id="dots"></div>
+ <div class="row"><button id="again" data-t="again"></button><button data-back data-t="menu"></button></div>
+ <h3 id="boxTitle"></h3><div id="box"></div><p class="sub" id="legend"></p>
+ <div class="report"><canvas id="map" aria-labelledby="shotTitle" width="660" height="340"></canvas><div><h3 id="shotTitle"></h3><div id="shotReport"></div><p id="advice"></p></div></div>
+ <button class="go" id="watch" data-t="watch">Watch my video</button>
+ <div class="row"><button id="video" data-t="video">Save video</button><button id="send" data-t="send">Challenge a friend</button></div>
+ <p id="videoPrivacy" class="sub" hidden data-t="privateVideo"></p>
+ <p id="sent" class="sub" role="status" hidden></p>
+ <div class="row" id="vidrow" hidden><button id="vshare" data-t="vshare">Share video</button><a id="vdown" data-t="vdown">Download</a></div>
+ <input type="text" id="link" readonly hidden aria-label="Link">
+<div class="row"><button id="teamCodes"></button><button data-back data-t="menu"></button></div>
+</div>
+<div id="road" class="col" hidden><div class="barTitle"><h2 id="roadTitle"></h2><button data-back id="roadBack"></button></div><div id="roadList"></div><details id="bracket"><summary id="bracketTitle"></summary><div id="knockout"></div></details><div id="roundGoal"></div><button id="enterRound" class="go"></button><button id="restartCup"></button></div>
+<div id="stats" class="col" hidden><div class="barTitle"><h2 id="statTitle"></h2><button data-back data-t="menu"></button></div><div id="statContent"></div></div>
+<div id="club" autocapitalize="off" spellcheck="false" class="col" hidden>
+ <div class="barTitle"><h2 id="teamTitle"></h2><button data-back data-t="menu"></button></div>
+ <b id="codeInfo"></b><div class="row"><input id="myCode" type="text" readonly aria-labelledby="codeInfo"><button id="copyPlayer"></button></div><p class="sub" id="instructions"></p>
+ <h3 id="coachTitle"></h3><p class="sub" id="coachHelp"></p><button id="demo"></button><div id="slots"></div>
+ <div class="pair"><label><span id="playerClub"></span><select id="sideName"></select></label><label><span id="tacLabel"></span><select id="tactic"></select></label></div>
+ <p class="sub" id="planDetail"></p><button id="buildTeam"></button><p id="clubMsg" role="status"></p>
+ <label id="teamLabelA" for="teamA"></label><div class="row"><input id="teamA" type="text" placeholder="GC5-…" maxlength="300" autocomplete="off"><button id="copyTeam"></button></div>
+ <label id="teamLabelB" for="teamB"></label><input id="teamB" type="text" placeholder="GC5-…" maxlength="300" autocomplete="off">
+ <p id="matchMsg" role="status"></p><button class="go" id="match"></button><button data-back data-t="menu"></button>
+</div></section>
+<style>#vdown{display:grid;place-items:center;min-height:44px;background:var(--dim);border-radius:4px;color:inherit;text-decoration:none;text-align:center}</style>
+<script src="three.min.js?v=10"></script><script src="ball.js?v=11"></script><script src="league.js?v=14"></script><script src="hub.js?v=14"></script><script src="arena.js?v=14"></script><script src="world.js?v=14"></script><script src="beat.js?v=14"></script>
+<script>
+{
+const PAGE='';
+const own=/^https?:$/.test(location.protocol)&&!/claude|anthropic/.test(location.hostname);
+const $=i=>document.getElementById(i);
+const T={
+en:{sound:'Sound',play:'Play',edit:'My player',train:'Practice boost',have:'I have a code',nick:'Nickname and number',safe:'Use a nickname, not your real name.',done:'Done',trainH:'Real shots, better aim',trainP:'Every 10 shots you make at practice today widen your sweet spot, up to 50.',made:'Shots made today',coach:'My coach saw it',codeL:"Paste a friend's link or code",load:'Load rival',back:'Back',hint:'Tap when the ring meets the ball',send:'Challenge a friend',again:'Rematch',menu:'Menu',
+ vs:n=>'You vs '+n,bot:'Ten shots. Beat the ghost.',chal:(n,s)=>`${n} scored ${s} and challenges you.`,best:(b,w)=>`Best score: ${b}. Duels won: ${w}.`,lvl:n=>n?`Boost level ${n} of 5 is on until midnight`:'No boost yet',bad:"That code doesn't work. Copy the whole link and try again.",shot:n=>`Shot ${n}/10`,win:'You win!',lose:n=>n+' wins',draw:"It's a draw",copied:'Copied. Paste it in your team chat.',copy:'Copy this and send it to a friend:',msg:(s,l)=>`I scored ${s} on Ghost Court. Can you beat my ghost? ${l}`,perfect:'Perfect!',good:'Good!',early:'Too early',late:'Too late',slow:'Too slow',fire:'On fire!',go:'Go!',skin:'Skin',hair:'Hair',hcol:'Hair colour',jersey:'Jersey',band:'Headband',hs:['Short','Afro','Ponytail','Buns','Long','Fade'],face:'Face',fOff:'Build it',fOn:'Draw me from a photo',mix:'Surprise me',eyes:'Eyes',mouth:'Mouth',extra:'Extras',ey:['Round','Focused','Happy','Wink'],mo:['Smile','Grin','Serious','Cheeky'],ex:['None','Glasses','Goggles','Freckles'],priv:'Pick a photo and the game finds the face by itself. Use only your own photo and ask a parent first. It stays on this device: we keep only the drawing, and rivals see your built player.',wait:p=>p<1?`Getting the drawing tool ready: ${Math.round(p*100)}% (about 30 MB, first time only)`:'Drawing you…',noface:'No clear face found. Try one facing the camera, in good light.',fail:'The drawing tool did not load. Check your connection and try again.',noimg:"This photo won't open. Try a JPG or a screenshot.",yn:['No','Yes'],lv:['Easy','Medium','Hard'],num:'Number'},
+es:{sound:'Sonido',play:'Jugar',edit:'Mi personaje',train:'Bonus de entreno',have:'Tengo un código',nick:'Apodo y número',safe:'Usa un apodo, no tu nombre real.',done:'Listo',trainH:'Tiros reales, mejor puntería',trainP:'Cada 10 tiros que metas hoy en el entrenamiento amplían tu zona de acierto, hasta 50.',made:'Tiros metidos hoy',coach:'Lo vio mi entrenador o entrenadora',codeL:'Pega el enlace o código de tu rival',load:'Cargar rival',back:'Volver',hint:'Toca cuando el círculo llegue al balón',send:'Retar a alguien',again:'Revancha',menu:'Menú',
+ vs:n=>'Tú contra '+n,bot:'Diez tiros. Gana al fantasma.',chal:(n,s)=>`${n} hizo ${s} puntos y te reta.`,best:(b,w)=>`Mejor puntuación: ${b}. Duelos ganados: ${w}.`,lvl:n=>n?`Bonus de nivel ${n} de 5 activo hasta medianoche`:'Todavía sin bonus',bad:'Ese código no funciona. Copia el enlace entero y prueba otra vez.',shot:n=>`Tiro ${n}/10`,win:'¡Ganaste!',lose:n=>'Gana '+n,draw:'Empate',copied:'Copiado. Pégalo en el chat del equipo.',copy:'Copia esto y envíalo:',msg:(s,l)=>`Hice ${s} puntos en Ghost Court. ¿Puedes ganar a mi fantasma? ${l}`,perfect:'¡Perfecto!',good:'¡Bien!',early:'Muy pronto',late:'Muy tarde',slow:'Muy lento',fire:'¡En racha!',go:'¡Ya!',skin:'Piel',hair:'Pelo',hcol:'Color de pelo',jersey:'Camiseta',band:'Cinta',hs:['Corto','Afro','Coleta','Moños','Largo','Degradado'],face:'Cara',fOff:'Créala tú',fOn:'Dibújame de una foto',mix:'Sorpréndeme',eyes:'Ojos',mouth:'Boca',extra:'Extras',ey:['Redondos','Concentrados','Felices','Guiño'],mo:['Sonrisa','Sonrisa grande','Seria','Traviesa'],ex:['Nada','Gafas','Gafas deportivas','Pecas'],priv:'Elige una foto y el juego encuentra la cara. Usa solo tu propia foto y pide permiso en casa. Se queda en este dispositivo: solo guardamos el dibujo, y tus rivales ven el personaje que creaste.',wait:p=>p<1?`Preparando el dibujante: ${Math.round(p*100)}% (unos 30 MB, solo la primera vez)`:'Dibujándote…',noface:'No encuentro una cara clara. Prueba de frente y con buena luz.',fail:'No se pudo cargar el dibujante. Revisa la conexión y prueba otra vez.',noimg:'No se puede abrir esta foto. Prueba con un JPG o una captura.',yn:['No','Sí'],lv:['Fácil','Medio','Difícil'],num:'Número'}};
+
+Object.assign(T.en,{you:'YOU',foe:n=>n.toUpperCase()+"'S GHOST",bot:'The ghost is your rival. It shoots next to you: score more than it does. Every basket adds to your track.',hand:'Smart fitting does not run on this phone, so you aim: put the eyes on the upper line and the mouth on the lower one. The player gets your face when you let go.',opening:'Opening your photo.',addH:'Add your face',addP:'Use your photo on the court or choose a cartoon',tip1:'Face the camera',tip2:'Good light',tip3:'Just you in the photo',chg:'Change photo',fOff2:'Remove my face',retry:'Try again',priv:'Use your own photo and ask a parent first. It never leaves this device. Your photo disappears on reload. Only cartoons can be saved.',mine:'This is you. Drag the player to look around.',wait:p=>p<1?`Step 1 of 2: loading automatic fitting, ${Math.round(p*100)}%. About 30 MB, only the first time.`:'Step 2 of 2: fitting your face.',fail:'Could not load the face editor. Check the game files or connection and try again.',who:'Which one is you?',fit:'Move and zoom the photo until the face is in the oval. The game does the rest.',hairy:'Hair',freck:'Freckles',detail:'Shading',specs:'Glasses',turnp:'Rotate photo',other:'Another photo',drop:'Cancel',keepf:'Done',mood:{neutral:'Calm',focus:'Aiming',flight:'Shot',win:'Bucket',miss:'Miss'},ready:'Drag the player to turn.',w:{turned:'Your head is turned. It works, but a photo facing the camera looks better.',dark:'The photo is dark. Try brighter light.',hand:'Smart fitting does not run on this phone, so you aim: put the eyes on the upper line and the mouth on the lower one. The player updates each time you let go.',many:'Several faces found, so I took the biggest one. A photo of just you works best.'},noface:'No face found. Try a photo facing the camera, in good light, or rotate this one.',small:'The face is too small in this photo. Come closer or crop it.',turned:'The head is turned too far to the side. Look at the camera.',full:'This browser has no room to save the face. It stays until you close the game.',quit:'Quit',bot:'Outscore the ghost in ten shots. Baskets count 2 or 3, a clean swish +1, a hot streak +1. The last ball is gold: its basket counts double.',hint:'Tap when the ring hits the ball',gold:'Gold ball x2',swish:'Swish!',skip:'Skip',watch:'Watch my video',video:'Save video',vshare:'Share video',vdown:'Download',vibe:'Beat',lay:['Drums','Hats','Bass','Chords','Lead'],hs:['Short','Afro','Ponytail','Buns','Long','High top'],ey:['Calm','Focused','Happy','Wink'],mo:['Half smile','Grin','Serious','Smirk'],recing:'Recording without your photo. Keep this screen open for 12 seconds.',vready:'Your video is ready.',novid:'Saving video works on the web version of the game, not here.',vfail:'This browser cannot save video. You can still screen-record it.',beatme:'BEAT MY GHOST',pts:'POINTS',track:'MY SHOTS MADE THIS TRACK',gl:'This game needs 3D graphics (WebGL), and this browser has them turned off.'});
+Object.assign(T.es,{you:'TÚ',foe:n=>'FANTASMA DE '+n.toUpperCase(),bot:'El fantasma es tu rival. Tira a tu lado: haz más puntos que él. Cada canasta suma a tu tema.',hand:'El ajuste automático no funciona en este móvil, así que apuntas tú: ojos en la línea de arriba y boca en la de abajo. El jugador recibe tu cara cuando sueltas.',opening:'Abriendo tu foto.',addH:'Pon tu cara',addP:'Usa tu foto en la cancha o elige un dibujo',tip1:'Mira a la cámara',tip2:'Con buena luz',tip3:'Solo tú en la foto',chg:'Cambiar foto',fOff2:'Quitar mi cara',retry:'Volver a intentar',priv:'Usa tu propia foto y pide permiso en casa. No sale de este dispositivo. La foto desaparece al recargar. Solo se guarda el dibujo.',mine:'Esta es tu cara. Arrastra al personaje para verlo por todos lados.',wait:p=>p<1?`Paso 1 de 2: cargando el ajuste automático, ${Math.round(p*100)}%. Unos 30 MB, solo la primera vez.`:'Paso 2 de 2: ajustando tu cara.',fail:'No se pudo cargar el editor de caras. Revisa los archivos o la conexión e inténtalo de nuevo.',who:'¿Quién eres tú?',fit:'Mueve y amplía la foto hasta que la cara quede en el óvalo. El juego hace el resto.',hairy:'Pelo',freck:'Pecas',detail:'Sombras',specs:'Gafas',turnp:'Girar foto',other:'Otra foto',drop:'Cancelar',keepf:'Listo',mood:{neutral:'Calma',focus:'Apunta',flight:'Tiro',win:'Canasta',miss:'Fallo'},ready:'Arrastra al jugador para girarlo.',w:{turned:'Tienes la cabeza girada. Funciona, pero de frente queda mejor.',dark:'La foto está oscura. Prueba con más luz.',hand:'El ajuste automático no funciona en este móvil, así que apuntas tú: ojos en la línea de arriba y boca en la de abajo. El jugador cambia cada vez que sueltas.',many:'Hay varias caras y elegí la más grande. Lo mejor es una foto solo tuya.'},noface:'No encuentro ninguna cara. Prueba de frente y con buena luz, o gira esta foto.',small:'La cara es muy pequeña en esta foto. Acércate o recórtala.',turned:'La cabeza está demasiado girada. Mira a la cámara.',full:'Este navegador no tiene espacio para guardar la cara. Seguirá hasta que cierres el juego.',quit:'Salir',bot:'Gana al fantasma en diez tiros. La canasta vale 2 o 3, limpia +1, en racha +1. El último balón es de oro: su canasta vale doble.',hint:'Toca cuando el círculo llegue al balón',gold:'Balón de oro x2',swish:'¡Limpia!',skip:'Saltar',watch:'Ver mi vídeo',video:'Guardar vídeo',vshare:'Compartir vídeo',vdown:'Descargar',vibe:'Ritmo',lay:['Batería','Platos','Bajo','Acordes','Melodía'],hs:['Corto','Afro','Coleta','Moños','Largo','Alto'],ey:['Tranquilos','Concentrados','Felices','Guiño'],mo:['Media sonrisa','Sonrisa','Seria','Pícara'],recing:'Grabando sin tu foto. Deja esta pantalla abierta 12 segundos.',vready:'Tu vídeo está listo.',novid:'Guardar vídeo funciona en la versión web del juego, no aquí.',vfail:'Este navegador no puede guardar vídeo. Puedes grabar la pantalla.',beatme:'GANA A MI FANTASMA',pts:'PUNTOS',track:'MIS TIROS HICIERON ESTE TEMA',gl:'Este juego necesita gráficos 3D (WebGL) y este navegador los tiene desactivados.'});
+Object.assign(T.en,{
+ real:'Photo',toon:'Cartoon',usePhoto:'Use photo',useToon:'Use cartoon',
+ local:'Photo removed on reload. Saved videos and links never include it.',
+ manual:'Drag and zoom to line up your eyes and mouth with the guides.',
+ fitMe:'Adjust manually',auto:'Auto fit',zoom:'Zoom',drawing:'The cartoon will be saved on this device.',
+ privateVideo:'Saved videos show your custom player without your photo.'
+});
+Object.assign(T.es,{
+ real:'Foto',toon:'Dibujo',usePhoto:'Usar foto',useToon:'Usar dibujo',
+ local:'Tu foto se queda en este dispositivo hasta que recargues. No aparece en vídeos ni retos.',
+ manual:'Mueve la foto y ajusta el zoom para alinear los ojos y la boca con las guías.',
+ fitMe:'Ajustar a mano',auto:'Ajuste automático',zoom:'Zoom',drawing:'El dibujo se guardará en este dispositivo.',
+ privateVideo:'Los vídeos guardados muestran tu personaje sin tu foto.'
+});
+const C={skin:World.SKIN,hcol:World.HAIR,jersey:World.JERSEY},VIBES=['Trap','Reggaetón','Funk'],LC=['#ff4a1c','#f0b429','#f2efe9','#4fb3d9','#ff5fa0'];
+const BOTS=[{name:'Rio',av:[3,1,0,2,1,7],sp:20,ex:[0,1,0]},{name:'Nova',av:[1,2,4,1,0,23],sp:11,ex:[1,0,3]},{name:'Ace',av:[5,5,0,3,1,11],sp:6,ex:[1,2,2]}];
+const WIN=[10,9,8,7,6],PTS=[2,2,2,3,3],P=1200;     // windows in 10 ms steps; ring period in ms
+const day=()=>new Date().toLocaleDateString('sv');
+
+const S={lang:(navigator.language||'').startsWith('es')?'es':'en',name:'Player',av:[2,0,0,0,1,10],best:0,wins:0,made:0,coach:false,day:day(),snd:true,ex:[0,0,0],vibe:0,face3:'',fmeta:''};
+const okA=(a,m)=>Array.isArray(a)&&a.length===m.length&&a.every((v,i)=>Number.isInteger(v)&&v>=0&&v<=m[i]);
+const clean=s=>s.normalize('NFD').replace(/[^A-Za-z0-9]/g,'').slice(0,10);
+const merge=o=>{for(const k in S)if(o&&typeof o[k]===typeof S[k])S[k]=o[k];if(!okA(S.av,[5,5,4,5,1,99]))S.av=[2,0,0,0,1,10];if(!okA(S.ex,[3,3,3]))S.ex=[0,0,0];if(!Number.isInteger(S.vibe)||!VIBES[S.vibe])S.vibe=0;if(!['en','es'].includes(S.lang))S.lang='en';S.name=clean(S.name)||'Player';S.made=Math.max(0,Math.floor(S.made));if(!S.face3.startsWith('data:image/')||!meta(S.fmeta))S.face3=S.fmeta='';};
+const meta=j=>{try{const m=JSON.parse(j),n=(v,a=0,b=1)=>typeof v==='number'&&v>=a&&v<=b,c=v=>Array.isArray(v)&&v.length===3&&v.every(k=>n(k,0,255));return m&&m.v===1&&[m.chin,m.nose,m.brow].every(p=>Array.isArray(p)&&p.length===2&&p.every(k=>n(k)))&&n(m.top)&&n(m.ear)&&n(m.line,0,.1)&&n(m.fh,.05)&&n(m.fw,.05)&&c(m.hair)&&c(m.skin)?m:null}catch(e){return null}};
+try{merge(JSON.parse(localStorage.getItem('ghostcourt')))}catch(e){}
+const save=()=>{try{localStorage.setItem('ghostcourt',JSON.stringify(S))}catch(e){$('storage').hidden=false}};
+const boost=()=>S.day===day()&&S.coach?Math.min(5,Math.floor(S.made/10)):0;
+const t=()=>T[S.lang];
+/* scoring and codes */
+const spot=i=>i>>1;
+/* old: links v1 to v3 were scored without the gold ball and keep the score their sender saw */
+const tally=(q,b,old)=>{let run=0,sum=0;const r=q.map((v,i)=>{const ok=v!==null&&Math.abs(v)<=WIN[spot(i)]+b*.5,pf=ok&&Math.abs(v)<=3;const fire=ok&&run>=3;run=ok?run+1:0;const gold=!old&&i===9,p=ok?PTS[spot(i)]*(gold?2:1)+(pf?1:0)+(fire?1:0):0;sum+=p;return{ok,pf,fire,gold,p,v,win:WIN[spot(i)]}});return{r,sum}};
+
+
+const enc=(name,av,b,q,old)=>(old?'v3-':'v4-')+S.vibe+S.ex.join('')+av.slice(0,5).join('')+String(av[5]).padStart(2,'0')+b+q.map(v=>v===null?'z':(v+17).toString(36)).join('')+name;
+const dec=s=>{const m=/(?:v1-|v2-([0-3]{3})|v([34])-([0-2])([0-3]{3}))([0-5])([0-5])([0-4])([0-5])([01])(\d\d)([0-5])([0-9a-z]{10})([A-Za-z0-9]{1,10})(?![A-Za-z0-9])/.exec(s||'');return m?{old:m[2]!=='4',name:m[13],vibe:m[3]?+m[3]:null,ex:[...(m[1]||m[4]||'000')].map(Number),av:m.slice(5,11).map(Number),b:+m[11],q:[...m[12]].map(c=>c==='z'?null:Math.min(17,parseInt(c,36)-17)),real:true}:null};
+const gauss=()=>(Math.random()+Math.random()+Math.random()-1.5)*1.6;
+const bot=i=>({name:BOTS[i].name,av:BOTS[i].av,ex:BOTS[i].ex,b:0,i,q:Array.from({length:10},()=>Math.max(-17,Math.min(17,Math.round(gauss()*BOTS[i].sp))))});
+
+let team=null,hub;let rival=dec(location.hash)||bot(0);
+const levels=r=>[0,1,2,3,4].map(l=>[r[l*2],r[l*2+1]].reduce((a,v)=>a+(v?(v.ok?1:0)+(v.pf?1:0):0),0));
+/* clock that stops while the tab is hidden */
+let gap=0,hid=0;const now=()=>(hid||performance.now())-gap;
+document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=hid||performance.now();else if(hid&&!lost){gap+=performance.now()-hid;hid=0}});
+let step=0,snext=0;const music=(L,vibe,guide)=>{while(snext<now()+130){Beat.step(step++,(snext-now())/1000,vibe,L,guide);snext+=Beat.STEP}};
+/* picture */
+let face=null,busy=false,built='',OW=400,OH=700,DP=1,mode='home',G=null,CL=null,fx=[],lost=false;
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,ov=$('ov'),x=ov.getContext('2d');
+let turn=0,moodN='neutral',moodT=0,tmp=null;
+const useFace=()=>{
+ if(face?.photo)return;
+ face=null;
+ if(!S.face3){dress();return}
+ const src=S.face3,i=new Image();
+ i.onload=()=>{if(face?.photo||src!==S.face3)return;face={sheet:i,meta:meta(S.fmeta)};dress()};
+ i.src=src;
+};
+const dress=plain=>{if(!lost&&!team&&!CL?.rec)World.player(S.av,S.ex,plain?null:tmp?tmp.face:face)},foe=()=>{if(!lost&&!team)World.rival(rival.av,rival.ex)};
+const size=()=>{if(lost||(CL&&CL.rec))return;const r=$('stage').getBoundingClientRect();if(!r.width||!r.height)return;DP=Math.min(devicePixelRatio||1,r.width>900?1.25:1.75);OW=r.width;OH=r.height;World.size(OW,OH,DP);ov.width=OW*DP;ov.height=OH*DP};
+const word=(s,cx,cy,px,col,k=1)=>{x.font=`400 ${px}px Anton,Impact,sans-serif`;x.textAlign='center';x.lineJoin='round';const w=x.measureText(s).width,m=OW-24;x.save();x.translate(cx,cy);if(w>m)k*=m/w;x.scale(k,k);x.strokeStyle='#151113';x.lineWidth=px*.16;x.strokeText(s,0,0);x.fillStyle=col;x.fillText(s,0,0);x.restore()};
+const slam=(s,col)=>fx.push({s,col,t:now()});
+const frame=()=>{requestAnimationFrame(frame);if(document.hidden||lost||(busy&&mode==='edit'))return;const n=now(),t=n/1000;x.setTransform(ov.width/OW,0,0,ov.height/OH,0,0);x.clearRect(0,0,OW,OH);
+ if(CL)clip(n,t);else if(G)play(n,t);else{const at=World.draw({mode:mode==='edit'?'edit':'home',preview:mode==='road',turn,mood:mode==='edit'&&n<moodT?moodN:undefined,t,beat:(t*1.6667)%1,beat2:t*.8333,levels:fin&&mode==='end'?fin.L:[1,0,1,0,0],calm});if(at&&at.me&&!team&&mode!=='road'){const p=Math.min(24,OW*.056,OH*.071),dx=Math.min(OW*.25,Math.max(OW*.18,OW*.5-at.me)),right=OW/2+dx;word(t2().you,OW/2-dx,OH-12,p,'#ffd23a');const label=t2().foe(rival.name);x.font='400 '+p+'px Anton,Impact,sans-serif';word(label,right,OH-12,p,'#9fe4ff',Math.min(1,(2*(OW-right)-14)/x.measureText(label).width))}}
+ fx=fx.filter(f=>{const u=(n-f.t)/900;if(u>1)return false;x.globalAlpha=u>.7?(1-u)/.3:1;word(f.s,OW/2,OH*.74,Math.min(84,OW*.17),f.col,calm?1:1+.5*Math.pow(1-Math.min(1,u*6),2));x.globalAlpha=1;return true})};
+const play=(n,t)=>{const i=G.i,bt=((n-G.base)/600%1+1)%1,ph=((n-G.base)%P+P)%P,L=levels(tally(G.q,G.b,G.old).r.slice(0,i+(G.shown?1:0)));music(L,G.vibe,true);
+ const u=G.fly?(n-G.fly)/P:-1,at=World.draw({mode:'shot',i,u:G.fly?Math.max(0,u):-1,gu:G.fly?Math.max(0,u-.03):-1,res:G.last,gres:G.g.r[i],load:n>G.base-P?ph/P:0,beat:bt,t,levels:L,calm,hot:G.run>=3,gold:!G.old&&i===9});
+ if(G.fly){$('tapit').style.visibility='hidden';touch(G,u);if(u>=G.due&&!G.shown){G.shown=1;const r=G.last;G.run=r.ok?G.run+1:0;slam(r.ok?(r.pf?t2().swish:r.fire?t2().fire:t2().good)+' +'+r.p:r.v===null?t2().slow:r.v<0?t2().early:t2().late,r.pf||(r.ok&&r.gold)?'#f0b429':r.ok?'#f2efe9':'#ff4a1c');board()}
+  if(u>(i===9?1.9:1.46)){G.i++;if(team&&G.i<10&&!(G.i%2))changeFive(G.i);if(G.i===9&&!G.old)slam(t2().gold,'#ffd23a');G.fly=0;$('tapit').style.visibility='';G.aim=n;G.shown=0;if(G.i>9){over();return}board()}return}
+ /* while the player aims, one possible flight a frame is worked out: the tap itself then costs nothing */
+ if(G.warmI!==i){G.warmI=i;G.warm=-17;World.ready(i,G.g.r[i])}else if(G.warm<18){World.flight(i,tally([...G.q,G.warm++],G.b,G.old).r[i])}
+ const B=Math.max(24,Math.min(44,OW*.075));if(n<G.base-P){word(String(Math.ceil((G.base-P-n)/600)),OW/2,OH*.55,Math.min(200,OW*.42),'#f2efe9')}else if(n<G.base-P+350&&!i)word(t2().go,OW/2,OH*.55,Math.min(130,OW*.28),'#f0b429');
+ if(team){const at=G.base+i*BAR;if(n>=at)shoot(team.run[0].shots[i],at);return}if(n<G.base-P)return;const v=B*2.3/P,win=(WIN[spot(i)]+G.b*.5)*10*v,R=ph<130&&n>G.base?B-ph*v:B+(P-ph)*v,c=(r,w,s)=>{x.strokeStyle=s;x.lineWidth=w;x.beginPath();x.arc(at.x,at.y,Math.max(2,r),0,7);x.stroke()};
+ c(B,Math.max(6,win*2)+4,'#151113b0');c(B,Math.max(6,win*2),'#ffd23a');c(R,9,'#151113');c(R,5,'#f2efe9');
+ if(n>G.base&&n-G.aim>P*6)shoot(null,G.base+Math.round((n-G.base)/P)*P)};
+const t2=t;
+/* sounds come from what the ball really touches; the score shows when it is through, or bounced off */
+const path=(g,i,r)=>{g.way=World.flight(i,r);g.ev=0;g.in=0;const f=g.way.ev.find(e=>e.u>.9&&e.kind!=='floor');g.due=r.ok?Math.max(1,g.way.through):f?Math.max(1,f.u+.03):1;g.good=r};
+const touch=(g,u)=>{const w=g.way;while(g.ev<w.ev.length&&w.ev[g.ev].u<=u){const e=w.ev[g.ev++];Beat.hit(e.kind,0,Math.min(1,.25+e.speed/7))}if(!g.in&&u>=g.due){g.in=1;if(g.good.ok){Beat.hit('swish',g.good.pf||g.good.gold);if(G)Beat.crowd(team?3:hub.stage(),g.good.gold||g.good.fire)}else if(!w.ev.some(e=>e.u<=u))Beat.hit('miss')}};
+const shoot=(q,at)=>{G.q.push(q);G.last=tally(G.q,G.b,G.old).r[G.i];path(G,G.i,G.last);G.fly=at;Beat.hit('go')};
+const tap=()=>{if(lost||team||!G||G.fly||G.i>9)return;const n=now();if(n<G.base-170||(G.i&&n<G.aim+180))return;const k=Math.round((n-G.base)/P),o=n-G.base-k*P;shoot(Math.max(-17,Math.min(17,Math.round(o/10))),G.base+k*P)};
+const board=()=>{const k=G.i+(G.shown?1:0),r=tally(G.q,G.b,G.old).r.slice(0,k),sum=r=>r.reduce((a,b)=>a+b.p,0);$('s1').textContent=sum(r);$('s2').textContent=sum(G.g.r.slice(0,k));$('mid').textContent=t().shot(Math.min(10,G.i+1));bars(levels(r))};
+const bars=L=>$('mix5').innerHTML=t().lay.map((n,i)=>`<span class="${L[i]?'on':''}" style="--c:${LC[i]}">${n}<i>${[1,2,3,4].map(k=>`<b class="${L[i]>=k?'f':''}"></b>`).join('')}</i></span>`).join('');
+const start=()=>{if(lost)return;Beat.wake();if(!team&&!rival.real&&rival.stage==null){rival=bot(rival.i)}dress();foe();const n=now();fx=[];const vibe=team?team.a.v:rival.real&&rival.vibe!==null?rival.vibe:S.vibe;if(!team)S.vibe=vibe;const oldR=!team&&!!rival.real&&rival.old!==false;G={i:0,q:[],b:team?0:boost(),old:oldR,g:team?tally(team.run[1].shots,0,false):tally(rival.q,rival.b,oldR),fly:0,shown:0,run:0,vibe,base:n+200+P*3};G.aim=G.base;step=0;snext=n+200-P*0;if(team){World.venue(3,S.lang);changeFive(0)}else{$('n1').textContent=S.name;$('n2').textContent=rival.name;World.chip($('h1'),S.av,S.ex,face);World.chip($('h2'),rival.av,rival.ex)}show('game');$('stage').focus({preventScroll:true})};
+let fin=null,blob=null;
+const over=()=>{const me=tally(G.q,G.b,G.old);fin={old:G.old,q:G.q,b:G.b,me,g:G.g,name:rival.name,L:levels(me.r),vibe:G.vibe};fin.team=team;if(team){fin.L=fin.L.map((x,i)=>Math.min(4,1+x+levels(fin.g.r)[i]))}else{hub.finish(fin);if(fin.stage!==0&&me.sum>G.g.sum)S.wins++;S.best=Math.max(S.best,me.sum);save()}G=null;blob=null;$('link').hidden=$('sent').hidden=$('vidrow').hidden=true;startClip(false)};
+/* the music video: five bars, one cut each */
+const BAR=2400;
+const startClip=rec=>{const top=fin.me.r.map((r,i)=>({r,i})).sort((a,b)=>b.r.p-a.r.p||a.i-b.i).slice(0,3).sort((a,b)=>a.i-b.i);CL={t0:now()+150,top,rec:null,cut:-1};fx=[];step=0;snext=CL.t0;show('clip');if(rec)record()};
+const clip=(n,t)=>{const T0=n-CL.t0,b=Math.floor(T0/BAR),k=Math.max(0,T0%BAR/BAR),bt=Math.max(0,T0%600/600);if(b>4){endClip();return}if(b<0){World.draw({mode:'hero',k:0,t,beat:0,levels:fin.L,calm,spin:true});return}
+ if(snext<CL.t0+BAR*5-10){const lim=CL.t0+BAR*5-10;while(snext<Math.min(lim,n+130)){Beat.step(step++,(snext-n)/1000,fin.vibe,fin.L,false);snext+=Beat.STEP}}
+ if(team){
+  const i=2*b+(fin.me.r[b*2+1].p>fin.me.r[b*2].p?1:0),r=fin.me.r[i],u=k*2-.25;
+  if(CL.cut!==b){CL.cut=b;changeFive(i);path(CL,i,r)}
+  if(u>=0)touch(CL,u);
+  World.draw({mode:'shot',cam:calm?'game':['orbit','low','orbit','rim','orbit'][b],k,i,u,gu:u<0?-1:Math.max(0,u-.03),res:r,gres:fin.g.r[i],load:0,beat:bt,t,levels:fin.L,calm,hot:r.ok,gold:r.gold});
+  word(League.pos[4-b]+'   /   '+t2().lay[b].toUpperCase(),OW/2,OH*.12,Math.min(35,OW*.075),'#ffbd42');
+  word(team.run[0].line[i].n+'   ×   '+team.run[1].line[i].n,OW/2,OH*.81,Math.min(42,OW*.067),'#fff');
+  word(League.clubs[team.a.c]+'  '+fin.me.sum+' : '+fin.g.sum+'  '+League.clubs[team.b.c],OW/2,OH*.9,Math.min(34,OW*.056),'#ffbd42');
+ }else{
+ const L=fin.L,big=Math.min(OW*.24,OH*.13),bang=calm?1:1+.35*Math.pow(1-Math.min(1,k*7),2);
+ if(b===0||b===4){World.draw({mode:'hero',k,t,beat:bt,levels:L,calm,spin:b===0});
+  if(b===0){word(S.name.toUpperCase(),OW/2,OH*.84,big*1.1,'#f2efe9',bang);word(VIBES[fin.vibe].toUpperCase()+'  #'+S.av[5],OW/2,OH*.84+big*.62,big*.42,'#f0b429')}
+  else{word(fin.me.sum+' '+t2().pts,OW/2,OH*.2,big*1.1,'#f0b429',bang);word(t2().beatme,OW/2,OH*.86,big*.8,'#f2efe9',bang);word('GHOST COURT',OW/2,OH*.86+big*.55,big*.36,'#ff4a1c')}}
+ else{const s=CL.top[b-1],u=k<.2?-1:k<.75?(k-.2)/.55:1+(k-.75)*1.4;if(CL.cut!==b){CL.cut=b;path(CL,s.i,s.r)}touch(CL,u);
+  World.draw({mode:'shot',cam:['low','orbit','rim'][b-1],k,i:s.i,u,gu:u<0?-1:Math.max(0,u-.03),res:s.r,gres:fin.g.r[s.i],load:k<.2?k*5:0,beat:bt,t,levels:L,calm,hot:s.r.ok,gold:s.r.gold});
+  if(u>=CL.due&&s.r.ok)word('+'+s.r.p,OW/2,OH*.8,big*1.5,s.r.pf?'#f0b429':'#f2efe9',calm?1:1+Math.pow(1-Math.min(1,(u-CL.due)*9),2));if(b===1&&k<.7)word(t2().track,OW/2,OH*.9,big*.42,'#f2efe9')}
+ }if(CL.rec){const c=CL.rec.c;c.fillStyle='#000';c.fillRect(0,0,540,960);c.drawImage($('gl'),0,0,540,960);c.drawImage(ov,0,0,540,960)}};
+const endClip=()=>{const r=CL.rec;CL=null;if(r){r.done=true;try{r.m.stop()}catch(e){}dress();size()}show('end')};
+const record=()=>{const target=fin,cv=document.createElement('canvas');cv.width=540;cv.height=960;const type=['video/mp4;codecs=avc1.42E01F,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm'].find(m=>window.MediaRecorder&&MediaRecorder.isTypeSupported(m));
+ const fail=()=>{CL&&(CL.rec=null);dress();$('sent').hidden=false;$('sent').textContent=t().vfail};if(!type||!cv.captureStream||!Beat.ctx)return fail();
+ let au,st;try{au=Beat.tap();st=new MediaStream([...cv.captureStream(30).getVideoTracks(),...au.stream.getAudioTracks()]);const m=new MediaRecorder(st,{mimeType:type,videoBitsPerSecond:6e6}),parts=[],r={m,c:cv.getContext('2d'),done:false};m.ondataavailable=e=>e.data.size&&parts.push(e.data);
+  m.onstop=()=>{au.end();st.getTracks().forEach(k=>k.stop());if(!r.done||fin!==target)return;if(!parts.length){$('sent').hidden=false;$('sent').textContent=t().vfail;return}const tp=type.split(';')[0];blob=new File(parts,'ghost-court.'+(tp.endsWith('mp4')?'mp4':'webm'),{type:tp});const a=$('vdown');if(a.href)URL.revokeObjectURL(a.href);a.href=URL.createObjectURL(blob);a.download=blob.name;$('vshare').hidden=!(navigator.canShare&&navigator.canShare({files:[blob]}));$('vidrow').hidden=false;$('sent').hidden=false;$('sent').textContent=t().vready};
+  dress(true);OW=540;OH=960;World.size(540,960,1);ov.width=540;ov.height=960;CL.rec=r;m.start(500)}catch(e){au?.end();st?.getTracks().forEach(k=>k.stop());console.warn(e);fail();size()}};
+/* panels */
+const show=m=>{if(team&&m==='home'){team=null;dress();foe()}if(m!=='edit'&&(tmp||busy||shot0)){quitFace()}mode=m;turn=0;$('stage').classList.toggle('spin',m==='edit');const ply=m==='game'||m==='clip';for(const k of['home','edit','train','code','end','stats','club','road'])$(k).hidden=k!==m;$('panel').hidden=ply;$('hud').hidden=m!=='game';$('top').hidden=ply;$('tapit').hidden=m!=='game'||!!team;$('tapit').style.visibility='';$('quit').hidden=!ply;$('panel').scrollTop=0;text();$('quit').textContent=t()[m==='game'?'quit':'skip'];size()};
+$('quit').onclick=e=>{e.stopPropagation();if(CL){if(CL.rec){const r=CL.rec;CL.rec=null;r.m.stop();dress();size()}endClip()}else{G=null;fx=[];show('home')}};
+let shot0=null;
+const say=(m,bad)=>{
+ $('faceMsg').textContent=m;$('faceMsg').classList.toggle('bad',!!bad);
+ $('bar').hidden=!busy;$('retry').hidden=bad!=='fail';
+};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const text=()=>{const L=t();document.documentElement.lang=S.lang;document.querySelectorAll('[data-t]').forEach(e=>e.textContent=L[e.dataset.t]);
+ $('len').setAttribute('aria-pressed',S.lang==='en');$('les').setAttribute('aria-pressed',S.lang==='es');$('snd').setAttribute('aria-pressed',S.snd);
+ $('vs').textContent=L.vs(rival.name);$('vsub').textContent=rival.real?L.chal(rival.name,tally(rival.q,rival.b,rival.old!==false).sum):L.bot;$('best').textContent=L.best(S.best,S.wins)+(boost()?' '+L.lvl(boost())+'.':'');
+ $('bots').innerHTML=BOTS.map((b,i)=>`<button data-bot="${i}" aria-pressed="${!rival.real&&rival.i===i}">${b.name}<br><span class="sub">${L.lv[i]}</span></button>`).join('');
+ const hasFace=!!(face||S.face3), editing=!!shot0||busy;
+ $('face1').hidden=!!face?.photo;
+ if(S.face3)$('face1').querySelector('b').textContent=L.chg;
+ $('ask').hidden=hasFace||editing;$('has').hidden=!hasFace||editing;
+ if(mode==='edit'&&!busy)say(tmp?(hand?L.manual:tmp.a.warn?L.w[tmp.a.warn]:L.ready):face?.photo?L.local:hasFace?L.mine:L.priv);
+ $('studio').hidden=!shot0;$('mix').hidden=$('opts').hidden=$('edone').hidden=editing;
+ if(tmp){styleUI();strip()}
+ $('vibes').innerHTML=VIBES.map((v,i)=>`<button data-v="${i}" aria-pressed="${S.vibe===i}">${v}</button>`).join('');
+ $('num').setAttribute('aria-label',L.num);$('lvl').textContent=L.lvl(boost());
+ const val=n=>n<5?S.av[n]:S.ex[n-5],o=(k,n,items,sw)=>`<div class="row"><span class="lab">${L[k]}</span>${items.map((c,i)=>sw?`<button class="sw" style="background:${c}" data-o="${n},${i}" aria-label="${L[k]} ${i+1}" aria-pressed="${val(n)===i}"></button>`:`<button data-o="${n},${i}" aria-pressed="${val(n)===i}">${c}</button>`).join('')}</div>`;
+ $('opts').innerHTML=o('jersey',3,C.jersey,1)+(hasFace?'':o('skin',0,C.skin,1))+(hasFace?'':o('hair',1,L.hs)+o('hcol',2,C.hcol,1)+o('eyes',5,L.ey)+o('mouth',6,L.mo)+o('extra',7,L.ex)+o('band',4,L.yn));
+ if(mode==='game'&&G)board();
+ if(mode==='end'&&fin){$('videoPrivacy').hidden=!face;const a=fin.me.sum,b=fin.g.sum;$('res').textContent=(a>b?L.win:a<b?L.lose(fin.name):L.draw)+' '+a+' : '+b;const r=(n,q)=>`<b>${esc(n)}</b>`+q.map(v=>`<i class="${v.pf?'p':v.ok?'m':''}">${v.p}</i>`).join('');$('dots').innerHTML=r(S.name,fin.me.r)+r(fin.name,fin.g.r)}hub.render(mode,rival,fin)};
+const fill=()=>{$('nick').value=S.name;$('num').value=S.av[5];if(S.day!==day()){S.day=day();S.made=0;S.coach=false}$('coach').checked=S.coach};
+
+const lang=l=>{S.lang=l;save();text()};
+$('len').onclick=()=>lang('en');$('les').onclick=()=>lang('es');
+$('snd').onclick=()=>{S.snd=!S.snd;Beat.wake();Beat.mute(!S.snd);save();text()};
+$('play').onclick=$('again').onclick=start;
+/* face studio: pick, check, adjust, then keep. Until "Use this face" nothing is saved. */
+const cell=(sheet,n,cv)=>{const C=sheet.width/3,c=cv.getContext('2d');c.clearRect(0,0,cv.width,cv.height);c.drawImage(sheet,n%3*C,Math.floor(n/3)*C,C,C,0,0,cv.width,cv.height)};
+const strip=()=>{if(photoMode)return;const L=t().mood,ids={neutral:0,focus:2,flight:3,win:4,miss:5};if($('moods').dataset.l!==S.lang){$('moods').dataset.l=S.lang;$('moods').innerHTML=Object.keys(ids).map(k=>`<button data-m="${k}"><canvas width="128" height="128"></canvas>${L[k]}</button>`).join('')}
+ $('moods').querySelectorAll('button').forEach(b=>cell(tmp.face.sheet,ids[b.dataset.m],b.firstChild))};
+let job=0,pane=null,hand=false,photoMode=true;
+// Load only when needed. A broken connection can be retried without reloading the match.
+let kit=null,loadingKit=null;
+const loadKit=()=>loadingKit ||= (async()=>{
+ for(const [name,key] of [['portrait','bounds'],['mimic','mimic'],['byhand','manual'],['toon','style'],['draw-face','studio']]){
+  if(window.CourtFace?.[key])continue;
+  await new Promise((ok,no)=>{
+   const script=document.createElement('script');
+   script.onload=()=>window.CourtFace?.[key]?ok():no(new Error(name));
+   script.onerror=()=>no(new Error(name));
+   script.src='face/'+name+'.js?v=13';
+   document.head.appendChild(script);
+  });
+ }
+ return CourtFace.studio;
+})().catch(err=>{loadingKit=null;throw err});
+const styleUI=()=>{
+ const L=t();
+ $('real').setAttribute('aria-pressed',photoMode);$('toon').setAttribute('aria-pressed',!photoMode);
+ $('privacy').textContent=photoMode?L.local:L.drawing;
+ $('keep').textContent=photoMode?L.usePhoto:L.useToon;
+ $('moods').hidden=$('drawOpts').hidden=photoMode;
+ $('stud').classList.toggle('photoMode',photoMode);
+ $('align').hidden=location.protocol==='file:';$('align').textContent=hand?L.auto:L.fitMe;
+ $('zoomWrap').hidden=!hand;$('zoom').setAttribute('aria-label',L.zoom);
+ if(pane)$('zoom').value=50*Math.log10(6000/pane.side);
+};
+const redraw=()=>{
+ if(!tmp)return;
+ const o=kit.draw(tmp.a,{photo:photoMode,detail:+$('detail').value,glasses:$('specs').checked,freckles:$('freck').checked});
+ tmp.face={sheet:o.sheet,meta:o.meta,photo:!!o.photo};tmp.skin=o.skin;dress();styleUI();strip();
+};
+const switchStyle=photo=>{if(!tmp||busy||photo===photoMode)return;photoMode=photo;turn=0;redraw()};
+$('real').onclick=()=>switchStyle(true);$('toon').onclick=()=>switchStyle(false);
+$('align').onclick=()=>{if(!busy&&shot0){hand=!hand;read(shot0,hand?pane:null)}};
+const view=()=>{if(kit&&shot0&&pane)kit.scan(shot0,pane,tmp&&!moved?tmp.a:null,$('scan'))};
+const picks=(list,cur)=>{const many=list.length>1;$('who').hidden=$('faces').hidden=!many;if(!many)return;$('faces').innerHTML=list.slice(0,10).map((f,i)=>`<button data-f="${i}" aria-label="${i+1}" aria-pressed="${!!cur&&Math.hypot(f.cx-cur.cx,f.cy-cur.cy)<cur.side*.2}"><canvas width="96" height="96"></canvas></button>`).join('');$('faces').querySelectorAll('canvas').forEach((c,i)=>kit.thumb(shot0,list[i],c));$('faces').onclick=e=>{const b=e.target.closest('[data-f]');if(b&&!busy)read(shot0,list[+b.dataset.f])}};
+/* Switch to manual mode if the models stop loading. */
+const smart=(m,photo,step,wish)=>new Promise((ok,no)=>{let w;const kick=()=>{clearTimeout(w);w=setTimeout(()=>no(new Error('timeout')),12000)};kick();m.analyse(photo,p=>{kick();step(p)},wish).then(ok,no).finally(()=>clearTimeout(w))});
+const read=async(photo,wish)=>{
+ const initial=!wish,me=++job;clearTimeout(slid);clearTimeout(cutT);busy=true;$('keep').disabled=true;tmp=null;
+ if(!wish)pane=null;
+ $('who').hidden=$('faces').hidden=true;
+ say(hand?t().manual:t().wait(wish?1:0));$('ask').hidden=$('has').hidden=true;
+ $('mix').hidden=$('opts').hidden=$('edone').hidden=true;
+ $('studio').hidden=false;$('stud').hidden=$('stylePick').hidden=$('privacy').hidden=$('moods').hidden=true;
+ $('bar').firstChild.style.width='0%';
+ try{
+  kit=await loadKit();
+  if(me!==job)return;
+  let a;
+  if(!hand){
+   try{a=await smart(kit,photo,p=>{if(me===job&&busy&&!hand){say(t().wait(p));$('bar').firstChild.style.width=(p*85)+'%'}},wish)}
+   catch(e){if(me!==job)return;console.warn('Automatic fitting unavailable')}
+   if(me!==job)return;
+   if(!a||a.error){wish=wish||a?.frame;hand=true}
+  }
+  if(hand)a=kit.byHand(photo,wish);
+  pane=a.frame;moved=false;tmp={a};$('hairy').value=a.keep;
+  redraw();view();picks(a.faces,pane);
+  $('stud').hidden=$('stylePick').hidden=$('privacy').hidden=false;
+  $('keep').disabled=false;
+  moodN='win';moodT=now()+1400;
+ }catch(e){console.warn(e);tmp=null;dress()}
+ busy=false;text();
+ if(!tmp){$('moods').hidden=true;say(t().fail,'fail')}
+ if(initial)$('faceMsg').scrollIntoView({block:'start'});
+};
+/* move the photo under the oval; on release the game looks for the face there and settles on it */
+let moved=false;{const q=$('scan'),P=new Map();let d0=0,w=0;const go=()=>{clearTimeout(w);w=setTimeout(()=>{if(shot0&&pane&&moved&&!P.size)read(shot0,pane)},350)},nudge=(a,b,z)=>{if(!pane||busy)return;const k=kit.reach(pane,q),c=Math.cos(pane.roll),s=Math.sin(pane.roll);pane.cx-=(a*c-b*s)*k;pane.cy-=(a*s+b*c)*k;pane.side=Math.max(60,Math.min(6000,pane.side/z));pane.cx=Math.max(0,Math.min(shot0.width,pane.cx));pane.cy=Math.max(0,Math.min(shot0.height,pane.cy));moved=true;$('keep').disabled=true;view()};
+ $('zoom').oninput=()=>{if(pane&&hand&&!busy){nudge(0,0,pane.side/(6000*10**(-$('zoom').value/50)));go()}};
+ const gapOf=()=>{const[a,b]=[...P.values()];return Math.hypot(a[0]-b[0],a[1]-b[1])};
+ q.addEventListener('pointerdown',e=>{q.setPointerCapture(e.pointerId);P.set(e.pointerId,[e.clientX,e.clientY]);if(P.size===2)d0=gapOf()});
+ q.addEventListener('pointermove',e=>{const o=P.get(e.pointerId);if(!o)return;const a=e.clientX-o[0],b=e.clientY-o[1];if(!a&&!b)return;P.set(e.pointerId,[e.clientX,e.clientY]);if(P.size===2){const d=gapOf();nudge(a/2,b/2,d0?d/d0:1);d0=d}else if(P.size===1)nudge(a,b,1)});
+ for(const n of['pointerup','pointercancel'])q.addEventListener(n,e=>{P.delete(e.pointerId);go()});
+ q.addEventListener('wheel',e=>{e.preventDefault();nudge(0,0,Math.exp(-e.deltaY*.0015));go()},{passive:false});
+ q.addEventListener('keydown',e=>{const m={ArrowLeft:[-10,0,1],ArrowRight:[10,0,1],ArrowUp:[0,-10,1],ArrowDown:[0,10,1],'+':[0,0,1.1],'=':[0,0,1.1],'-':[0,0,1/1.1]}[e.key];if(m){e.preventDefault();nudge(...m);go()}})}
+const quitFace=()=>{
+ clearTimeout(slid);clearTimeout(cutT);job++;busy=false;tmp=null;shot0=null;pane=null;moved=false;
+ $('file').value='';$('scan').width=400;$('faces').replaceChildren();$('faces').onclick=null;
+ dress();if(mode==='edit')text();
+};
+$('fOff').onclick=()=>{S.face3=S.fmeta='';face=null;$('h1').width=$('h1').width;quitFace();save()};
+const pick=()=>{if(busy)return;$('file').value='';$('file').click()};
+$('fOn').onclick=$('other').onclick=$('chg').onclick=pick;
+$('face1').onclick=()=>{fill();show('edit');pick()};
+$('retry').onclick=()=>{if(!busy&&shot0){hand=location.protocol==='file:';read(shot0)}};
+const picture=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>i.width?ok(i):no(new Error('empty'));i.onerror=()=>no(new Error('format'));i.src=src});
+const open1=async f=>{const u=URL.createObjectURL(f);try{return await picture(u)}finally{setTimeout(()=>URL.revokeObjectURL(u),2000)}},open2=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>picture(r.result).then(ok,no);r.onerror=()=>no(new Error('read'));r.readAsDataURL(f)});
+$('file').onchange=async()=>{const f=$('file').files[0];if(!f)return;$('file').value='';if(f.size>4e7){say(t().noimg,'noimg');return}const id=++job;busy=true;$('keep').disabled=true;say(t().opening);let i=null;for(const go of[open1,open2,x=>createImageBitmap(x,{imageOrientation:'from-image'})]){try{i=await go(f);break}catch(e){console.warn(e)}}if(id!==job){i?.close?.();return}busy=false;if(!i){$('keep').disabled=!tmp;say(t().noimg,'noimg');return}
+ const k=Math.min(1,1400/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.max(1,i.width*k);c.height=Math.max(1,i.height*k);c.getContext('2d',{willReadFrequently:true}).drawImage(i,0,0,c.width,c.height);if(i.close)i.close();photoMode=true;hand=location.protocol==='file:';turn=0;shot0=c;read(c)};
+$('turnp').onclick=()=>{if(busy||!shot0)return;const c=document.createElement('canvas');c.width=shot0.height;c.height=shot0.width;const g=c.getContext('2d',{willReadFrequently:true});g.translate(c.width,0);g.rotate(Math.PI/2);g.drawImage(shot0,0,0);shot0=c;read(c)};
+let slid=0;$('detail').oninput=()=>{clearTimeout(slid);slid=setTimeout(redraw,60)};$('specs').onchange=$('freck').onchange=redraw;let cutT=0;$('hairy').oninput=()=>{clearTimeout(cutT);cutT=setTimeout(()=>{if(tmp){kit.trim(tmp.a,+$('hairy').value);redraw()}},90)};
+$('moods').onclick=e=>{const b=e.target.closest('[data-m]');if(b){moodN=b.dataset.m;moodT=now()+2200;turn=0}};
+// Previews stay in memory. Persist only an explicitly accepted drawing.
+const keep=()=>{
+ face=tmp.face;
+ $('h1').width=$('h1').width;
+ if(face.photo)return true; // Keep any previously saved cartoon intact.
+ let best=1e9;C.skin.forEach((h,n)=>{const e=[1,3,5].reduce((a,p,j)=>a+(parseInt(h.slice(p,p+2),16)-tmp.skin[j])**2,0);if(e<best){best=e;S.av[0]=n}});
+ S.fmeta=JSON.stringify(face.meta);S.face3=face.sheet.toDataURL('image/png');save();try{return(JSON.parse(localStorage.getItem('ghostcourt'))||{}).face3===S.face3}catch(e){return false}};
+$('drop').onclick=quitFace;
+$('keep').onclick=()=>{if(!tmp||busy||moved)return;const ok=keep();quitFace();if(!ok)say(t().full,'full');$('panel').scrollTop=0};
+{let p=null;const q=$('stage');q.addEventListener('pointerdown',e=>{if(mode==='edit'&&!e.target.closest('button')){p=e.clientX;q.setPointerCapture(e.pointerId)}});q.addEventListener('pointermove',e=>{if(p!==null){turn+=(e.clientX-p)*.012;p=e.clientX}});for(const n of['pointerup','pointercancel'])q.addEventListener(n,()=>p=null)}
+$('mix').onclick=()=>{const p=n=>Math.floor(Math.random()*n);S.av=[p(6),p(6),p(5),p(6),p(2),S.av[5]];S.ex=[p(4),p(4),p(4)];dress();save();text()};
+$('toEdit').onclick=()=>{fill();show('edit')};$('toTrain').onclick=()=>{fill();hub.training();show('train')};$('toCode').onclick=()=>{$('codeErr').textContent='';show('code')};
+document.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>show('home'));
+$('bots').onclick=e=>{const b=e.target.closest('[data-bot]');if(b){rival=bot(+b.dataset.bot);foe();text()}};
+$('opts').onclick=e=>{const b=e.target.closest('[data-o]');if(b){const k=b.dataset.o,[n,i]=k.split(',').map(Number);n<5?S.av[n]=i:S.ex[n-5]=i;dress();save();text();$('opts').querySelector(`[data-o="${k}"]`).focus({preventScroll:true})}};
+$('nick').oninput=()=>{S.name=clean($('nick').value)||'Player';save();hub.card()};
+$('nick').onchange=()=>{$('nick').value=S.name};
+$('num').oninput=()=>{S.av[5]=Math.max(0,Math.min(99,parseInt($('num').value)||0));save();hub.card()};
+$('num').onchange=()=>{$('num').value=S.av[5];dress()};
+
+
+$('codeGo').onclick=()=>{const r=dec($('codeIn').value);if(r){hub.quick();rival=r;foe();if(r.vibe!==null)S.vibe=r.vibe;show('home')}else $('codeErr').textContent=t().bad};
+$('send').onclick=async()=>{const m=t().msg(fin.me.sum,(own?location.href.split('#')[0]:PAGE)+'#'+enc(S.name,S.av,fin.b,fin.q,fin.old));let ok=false;try{await navigator.clipboard.writeText(m);ok=true}catch(e){}
+ $('sent').hidden=$('link').hidden=false;$('sent').textContent=ok?t().copied:t().copy;$('link').value=m;if(!ok)$('link').select()};
+
+$('watch').onclick=()=>{Beat.wake();startClip(false)};
+$('video').onclick=()=>{Beat.wake();$('vidrow').hidden=true;$('sent').hidden=false;$('sent').textContent=own?t().recing:t().novid;if(own)startClip(true)};
+$('vshare').onclick=()=>navigator.share({files:[blob],title:'Ghost Court'}).catch(()=>{});
+$('vibes').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;S.vibe=+b.dataset.v;save();text();Beat.wake();const go=()=>{for(let i=0;i<16;i++)Beat.step(i,i*Beat.STEP/1000+.05,S.vibe,[4,4,4,4,4],false)};Beat.ready?go():setTimeout(go,120)};
+$('stage').addEventListener('pointerdown',e=>{if(G&&!e.target.closest('button')){e.preventDefault();tap()}});
+addEventListener('keydown',e=>{if(G&&(e.code==='Space'||e.code==='Enter')&&!e.repeat&&!e.target.closest('button')){e.preventDefault();tap()}});
+addEventListener('hashchange',()=>{const r=dec(location.hash);if(r&&!G&&!CL){hub.quick();rival=r;foe();show('home')}});
+const changeFive=i=>{
+ team.run.forEach(({line},k)=>{
+  const p=line[i],a=p.a.slice();a[3]=(k?team.b:team.a).c;
+  if(k)World.rival(a,p.e);else World.player(a,p.e,null);
+  $('n'+(1+k)).textContent=League.pos[4-(i>>1)]+' · '+p.n;World.chip($('h'+(1+k)),a,p.e,null);
+ });
+};
+hub=createHub({$,S,T,t,day,show,save,tally,esc,
+ choose:r=>{if(r===null){dress();text();return}rival=typeof r==='number'?bot(r):r;foe()},
+ startTeam:(a,b)=>{team={a,b,run:League.play(a,b)};start()}});
+try{World.init($('gl'))}catch(e){lost=true;console.warn(e)}
+const sizer=new ResizeObserver(size);sizer.observe($('stage'));
+$('gl').addEventListener('webglcontextlost',event=>{event.preventDefault();lost=true;hid=hid||performance.now();$('storage').hidden=false;$('storage').textContent=t().gl});
+$('gl').addEventListener('webglcontextrestored',()=>{lost=false;if(hid&&!document.hidden){gap+=performance.now()-hid;hid=0}$('storage').hidden=true;size()});
+const hot=window.claude&&window.claude.hot;
+if(hot&&hot.snapshot)hot.snapshot(()=>({S,rival}));
+const boot=d=>{if(d&&d.S){merge(d.S);if(d.rival)rival=d.rival}if(rival.real&&rival.vibe!==null&&rival.vibe!==undefined)S.vibe=rival.vibe;Beat.mute(!S.snd);hub.init(!!rival.real);useFace();foe();fill();show('home');if(lost){$('vsub').textContent=t().gl;$('play').disabled=true;$('match').disabled=true}};
+dress();foe();
+(document.fonts?Promise.race([document.fonts.load('400 40px Anton'),new Promise(r=>setTimeout(r,2500))]).catch(()=>{}):Promise.resolve()).then(()=>{dress()});
+/* start at once; restored data may come late and must not pull the player out of what they are doing */
+boot();if(hot&&hot.ready)hot.ready(d=>{if(d&&d.S&&!face?.photo&&mode==='home'&&!G&&!CL&&!shot0)boot(d)});else if(hot&&hot.data)boot(hot.data);
+requestAnimationFrame(frame);
+}
+</script></body></html>
