@@ -20,7 +20,8 @@ function posture(kind,points,w,h){
  if(kind===3){
   if(confidence([11,12,15,16,23,24,27,28])<.52)return null;
   const span=dist(p[11],p[12]),gap=Math.abs(p[27].x-p[28].x);
-  if(span<.06*w||p[27].y-p[11].y<.35*h)return null;
+  if(span<.06*w||[0,1].some(i=>p[27+i].y-p[11+i].y<.35*h||
+     p[23+i].y<=p[11+i].y||p[23+i].y>=p[27+i].y))return null;
   const high=p[15].y<p[11].y-.38*span&&p[16].y<p[12].y-.38*span;
   const low=p[15].y>p[11].y+.5*span&&p[16].y>p[12].y+.5*span;
   const wide=gap>span*1.36,closed=gap<span*1.28;

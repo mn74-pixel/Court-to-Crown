@@ -9,6 +9,7 @@ const random=()=>randomBytes(24).toString('base64url');
 function ensure(ok,code='invalid',status=400){
  if(!ok)throw Object.assign(Error(code),{publicCode:code,status});
 }
+const competition=require('./competition.cjs');
 const schema=`
  CREATE TABLE IF NOT EXISTS gc_clubs(
   id uuid PRIMARY KEY, title text NOT NULL, owner_id uuid UNIQUE NOT NULL,
@@ -22,7 +23,7 @@ const schema=`
  CREATE TABLE IF NOT EXISTS gc_sessions(
   digest text PRIMARY KEY, player uuid REFERENCES gc_players(id) ON DELETE CASCADE NOT NULL,
   expires timestamptz NOT NULL);
- CREATE INDEX IF NOT EXISTS gc_expiry ON gc_sessions(expires);`;
+ CREATE INDEX IF NOT EXISTS gc_expiry ON gc_sessions(expires);`+competition.schema;
 const normalize=d=>{
  ensure(d?.world?.journey&&Array.isArray(d.world.practice)&&d.world.practice.length===4);
  try{return CareerData.pack(d.player,d.world,d.league,d.done)}catch{ensure(false)}
@@ -65,10 +66,11 @@ function accounts({pool,origin,findGame,play}){
     await q('DELETE FROM gc_sessions WHERE digest=$1',session);
     return {token:'',body:{}};
    }
-   if(['found','join','invite','remove','transfer','leave','delete','play'].includes(op))
+   if(competition.ops.includes(op)||['found','join','invite','remove','transfer','leave','delete','play'].includes(op))
     await q('SELECT pg_advisory_xact_lock(353510)');
    [p]=await q('SELECT p.* FROM gc_players p JOIN gc_sessions s ON p.id=s.player WHERE digest=$1 AND expires>now() FOR UPDATE OF p',session);
    ensure(p&&m.id===p.id,'session',401);
+   if(competition.ops.includes(op))return {body:await competition.handle(q,p,m,{findGame,play})};
    if(op==='save'){
     const data=normalize(m.data);
     // A lost response or a different JSON key order must not create a false conflict.
@@ -85,6 +87,7 @@ function accounts({pool,origin,findGame,play}){
     ensure(!p.club&&eligible(p),'captain',403);
     const title=Leadership.name(m.title);
     ensure(title,'name');
+    await competition.clearMarket(q,p.id);
     p.club=randomUUID();
     await q('INSERT INTO gc_clubs(id,title,owner_id) VALUES($1,$2,$3)',p.club,title,p.id);
     await q('UPDATE gc_players SET club=$1 WHERE id=$2',p.club,p.id);
@@ -94,6 +97,7 @@ function accounts({pool,origin,findGame,play}){
     ensure(target,'invite');
     const list=await q('SELECT id FROM gc_players WHERE club=$1',target.id);
     ensure(list.length<12,'full');
+    await competition.clearMarket(q,p.id);
     p.club=target.id;
     await q('UPDATE gc_clubs SET invite=NULL WHERE id=$1',p.club);
     await q('UPDATE gc_players SET club=$1 WHERE id=$2',p.club,p.id);
@@ -108,13 +112,18 @@ function accounts({pool,origin,findGame,play}){
     if(op==='play'){
      const list=await q('SELECT id FROM gc_players WHERE club=$1',p.club);
      const existing=findGame(p.club);
+     ensure(!existing?.fixture,'playing',409);
      ensure(existing?existing.phase==='lobby'&&existing.seats.filter(Boolean).length<existing.size*2&&m.code===existing.code:!m.code&&[1,2,3].includes(m.size)&&list.length>=2*m.size,'room');
      return {body:play(p,c,existing,m.size)};
     }
     if(op==='leave'){
-     ensure(!findGame(p.club)?.seats.some(s=>s?.account===p.id),'room');
+     const active=findGame(p.club);
+     ensure(!active?.seats.some(s=>s?.account===p.id)&&!active?.lineup?.some(s=>s.player===p.id),'playing',409);
+     await competition.clearMarket(q,p.id);
      if(owner){
       ensure((await q('SELECT id FROM gc_players WHERE club=$1',p.club)).length===1,'transfer');
+      ensure(!active,'playing',409);
+      await q('DELETE FROM gc_fixtures WHERE finished IS NULL AND (home=$1 OR away=$1)',p.club);
       await q('DELETE FROM gc_clubs WHERE id=$1',p.club);
      }else await q('UPDATE gc_players SET club=NULL WHERE id=$1',p.id);
      p.club=null;
@@ -127,11 +136,14 @@ function accounts({pool,origin,findGame,play}){
       ensure(['remove','transfer'].includes(op)&&typeof m.member==='string'&&m.member!==p.id);
       const [other]=await q('SELECT * FROM gc_players WHERE club=$1 AND id::text=$2 FOR UPDATE',p.club,m.member);
       ensure(other,'club');
+      await competition.clearMarket(q,other.id);
       if(op==='transfer'){
+       await q('DELETE FROM gc_offers WHERE club=$1',p.club);
        ensure(eligible(other),'captain');
        await q('UPDATE gc_clubs SET owner_id=$1,invite=NULL WHERE id=$2',other.id,p.club);
       }else{
-       ensure(!findGame(p.club)?.seats.some(s=>s?.account===other.id),'room');
+       const active=findGame(p.club);
+       ensure(!active?.seats.some(s=>s?.account===other.id)&&!active?.lineup?.some(s=>s.player===other.id),'playing',409);
        await q('UPDATE gc_players SET club=NULL WHERE id=$1',other.id);
       }
      }
@@ -145,11 +157,18 @@ function accounts({pool,origin,findGame,play}){
    const game=findGame(p.club);
    club={id:p.club,title:c.title,owner:c.owner_id,roster:roster.map(r=>({
     id:r.id,name:r.data.player.name,av:r.data.player.av,earned:eligible(r)
-   })),game:game&&{code:game.code,size:game.size,phase:game.phase,n:game.seats.filter(Boolean).length}};
+   })),game:game&&{ranked:!!game.fixture,code:game.code,size:game.size,phase:game.phase,n:game.seats.filter(Boolean).length}};
   }
-  return {token,body:{id:p.id,data:p.data,rev:p.rev,updated:p.updated,club,invite,login}};
+  let alerts;
+  if(op==='me'){
+   [alerts]=await q(`SELECT count(*)::int AS games,
+    (array_agg(size ORDER BY accepted DESC,created DESC))[1] AS size,
+    (SELECT count(*)::int FROM gc_offers WHERE player=$1 AND NOT declined AND expires>now()) AS offers
+    FROM gc_fixtures WHERE season=$2 AND finished IS NULL AND (home=$3 OR away=$3)`,p.id,competition.month(),p.club);
+  }
+  return {token,body:{id:p.id,data:p.data,rev:p.rev,updated:p.updated,club,invite,login,alerts}};
  }
- return async(req,res)=>{
+ const endpoint=async(req,res)=>{
   res.setHeader('Content-Type','application/json');
   try{
    ensure(enabled,'unavailable',503);
@@ -176,5 +195,7 @@ function accounts({pool,origin,findGame,play}){
    res.end(JSON.stringify({error:e.publicCode||'unavailable'}));
   }
  };
+ endpoint.settle=r=>transaction(q=>competition.settle(q,r));
+ return endpoint;
 }
 module.exports=accounts;

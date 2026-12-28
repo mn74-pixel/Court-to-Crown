@@ -67,3 +67,20 @@ for(const kind of [1,2,3,4]){
  assert.equal(counter.frame(0,null,640,480).count,0);
  assert.equal(counter.stale(800).count,0);
 }
+// A camera jump during descent must not splice two partial repetitions.
+const cut=new RepTracking(1);
+let ct=0,all=0;
+function frames(depth,n,dx=0){
+ for(let i=0;i<n;i++){
+  const pose=person(depth);
+  for(const a of pose)if(a)a.x+=dx;
+  all+=cut.frame(ct+=83,pose,480,640).count;
+ }
+}
+frames(0,8);frames(.13,6);frames(0,7,.28);assert.equal(all,0);
+frames(.12,6,.28);frames(0,7,.28);assert.equal(all,1);
+const floating=person(0);
+floating[15]={x:.3,y:.1,visibility:1};floating[16]={x:.7,y:.1,visibility:1};
+floating[28].y=.32;
+assert.equal(Movement.posture(3,floating,480,640),null);
+console.log('Torso continuity, interrupted squat and partial jack checks OK');

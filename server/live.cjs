@@ -13,6 +13,7 @@ const fields='score clock sc ot sequence phase time elapsed attack shooter side 
 class Live extends T.Game{
  constructor(players,size,captains){
   super(T.load(), 'match',0);
+  this.buckets=Array(6).fill(0);
   this.network=true;this.players=players;this.size=size;this.clock=120;
   this.round=2;this.turns=captains.map(i=>i==null?0:i%3);this.serial=0;this.notice='';
   this.newPoss(randomInt(2),'check');this.time=-2.15;
@@ -68,6 +69,11 @@ class Live extends T.Game{
   return false;
  }
  clearDefense(){this.call=this.deny=this.jump=-1;this.read=0}
+ scoreBall(){
+  const slot=this.order[this.attack*3+this.shooter],before=this.score[this.attack];
+  super.scoreBall();
+  this.buckets[slot]+=this.score[this.attack]-before;
+ }
  endFlight(){
   if(Math.max(...this.score)>=7){this.finishClock();return}
   super.endFlight();
@@ -103,7 +109,12 @@ class Room{
  reset(){for(const p of this.seats)if(p)Object.assign(p,fresh());this.version++}
  leave(id){
   this.seats[id]=null;
-  if(this.phase==='live'){this.phase='ended';this.reason='left'}
+  if(this.phase==='live'){
+   this.phase='ended';this.reason='left';
+   if(this.fixture){
+    this.reason='forfeit';this.game.score=id<3?[0,7]:[7,0];
+   }
+  }
   this.reset();
  }
  leaders(){
@@ -133,6 +144,7 @@ class Room{
   }else if(op==='ready'){
    p.ready=!!value;
    if(this.seats.filter(s=>s&&s.ready).length===2*this.size){
+    if(this.fixture)this.lineup=this.seats.map((s,slot)=>s&&({slot,player:s.account})).filter(Boolean);
     this.captains=this.leaders();
     this.game=new Live(this.seats,this.size,this.captains);this.phase='live';this.started=now;
    }
@@ -141,6 +153,10 @@ class Room{
  }
  tick(now,dt){
   const age=Math.max(0,...this.seats.map(s=>s?now-s.last:0));
+  // A simultaneous connection loss is a void game, not a win for the last slot.
+  if(this.fixture&&this.phase==='live'&&[0,3].every(i=>this.seats.slice(i,i+3).some(s=>s&&now-s.last>20000))){
+   this.phase='ended';this.reason='timeout';this.version++;
+  }
   for(let i=0;i<6;i++)if(this.seats[i]&&now-this.seats[i].last>20000)this.leave(i);
   if(this.phase==='live'){
    this.hold=age>4000;
@@ -154,7 +170,7 @@ class Room{
  }
  state(id){
   const captains=this.captains||this.leaders();
-  return {clubGame:!!this.clubId,quick:!!this.quick,clubs:captains.map(i=>this.seats[i]?.club||''),code:this.code,id,size:this.size,version:this.version,phase:this.phase,reason:this.reason,hold:this.hold,
+  return {ranked:!!this.fixture,saving:!!this.saving,clubGame:!!this.clubId,quick:!!this.quick,clubs:this.fixture?[this.fixture.left_title,this.fixture.right_title]:captains.map(i=>this.seats[i]?.club||''),code:this.code,id,size:this.size,version:this.version,phase:this.phase,reason:this.reason,hold:this.hold,
    players:this.seats.map(p=>p&&({name:p.name,av:p.av,levels:p.levels,ready:p.ready,vote:p.vote,earned:p.earned})),
    captains,game:this.phase==='ended'?{score:this.game.score}:this.game?.packet()};
  }

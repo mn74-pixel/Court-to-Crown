@@ -74,13 +74,21 @@ window.CourtCrew=(()=>{
     }
     return '<div><strong>'+esc(sides()[t])+(room.captains[t]===null?' · Reed':'')+'</strong>'+rows+'</div>';
    }).join('');
-   return (room.clubGame?'<div class="intro28"><h2>'+tr('Club scrimmage','Partido interno')+' · '+size+'×'+size+'</h2></div>'+tr('Teammates join from Account & club.','Tus compañeros entran desde Cuenta y club.'):'<div class="code28"><div><small>'+tr('Private room','Sala privada')+' · '+size+'×'+size+'</small><b>'+room.code+'</b></div>'+button('copy28',tr('Copy invite','Copiar enlace'))+'</div>')+
+   return (room.ranked?'<div class="intro28"><h2>'+tr('Club league','Liga de clubes')+' · '+size+'×'+size+'</h2></div>'+tr('Both teams join from League → Games. Equal skills.','Ambos equipos entran por Liga → Partidos. Nivel igualado.'):room.clubGame?'<div class="intro28"><h2>'+tr('Club scrimmage','Partido interno')+' · '+size+'×'+size+'</h2></div>'+tr('Teammates join from Account & club.','Tus compañeros entran desde Cuenta y club.'):'<div class="code28"><div><small>'+tr('Private room','Sala privada')+' · '+size+'×'+size+'</small><b>'+room.code+'</b></div>'+button('copy28',tr('Copy invite','Copiar enlace'))+'</div>')+
     '<div class="roster28">'+roster+'</div>'+'<small>'+(voters>1?tr('Tap an eligible teammate to vote. The captain (★) leads the first attack. Ties go to the first slot.','Vota a un candidato. El capitán (★) inicia el ataque. Desempata la primera plaza.'):voters?tr('★ Captain leads the first attack.','★ El capitán inicia el ataque.'):tr('Reed is your virtual captain. Only people play.','Reed es tu capitán virtual. Solo juegan personas.'))+'</small>'+
     button('ready28',(me.ready?tr('Ready ✓ · Undo','Listo ✓ · Cancelar'):tr('I’m ready','Estoy listo'))+' &nbsp; '+count+'/'+2*size,'go play28')+
     '<small>'+tr('New arrival? Confirm again. Everyone ready starts the game.','Si cambia la plantilla, confirma de nuevo. Todos listos inicia el partido.')+'</small>'+button('leave28',tr('Leave room','Salir de la sala'));
   }
   function result(){
    const win=room.game.score[Math.floor(room.id/3)]>room.game.score[1-Math.floor(room.id/3)];
+   if(room.ranked){
+    const counted=['score','forfeit'].includes(room.reason);
+    const heading=counted?(win?tr('Victory','Victoria'):tr('Defeat','Derrota')):tr('No result','Sin resultado');
+    const status=!counted?tr('Replay from League.','Repite desde Liga.'):room.saving?tr('Saving result…','Guardando resultado…'):
+     (room.reason==='forfeit'?tr('Forfeit · ','Abandono · '):'')+(win?tr('+3 league points','+3 puntos de liga'):tr('Result recorded','Resultado registrado'));
+    return '<div class="intro28"><div><small>'+tr('LEAGUE · FINAL','LIGA · FINAL')+'</small><h2>'+heading+'</h2></div><b>'+room.game.score.join(' : ')+'</b></div><p>'+status+'</p>'+
+      button('house35',tr('Account & club → League','Cuenta y club → Liga'),'go play28')+button('leave28',tr('Back to online','Volver a online'));
+   }
    const title=room.reason==='score'?(win?tr('Victory','Victoria'):tr('Defeat','Derrota')):room.reason==='left'?tr('A player left','Alguien ha salido'):tr('Room expired','La sala caducó');
    return '<div class="intro28"><div><small>'+tr('FRIENDLY · FINAL','AMISTOSO · FINAL')+'</small><h2>'+title+'</h2></div><b>'+room.game.score.join(' : ')+'</b></div><p>'+tr('Friendly games do not change career results.','Los amistosos no cambian la carrera.')+'</p>'+button('leave28',tr('Back to online','Volver a online'),'go play28')+button('tour',tr('Play solo','Jugar solo'));
   }
@@ -114,11 +122,11 @@ window.CourtCrew=(()=>{
    if($('worldDialog').open)return;
    if(room?.phase==='ended'){leave();return}
    const d=$('worldDialog');
-   $('worldQuestion').textContent=tr('Leave this room? A live game will end for everyone.','¿Salir de la sala? El partido en curso terminará para todos.');
+   $('worldQuestion').textContent=room?.ranked&&room.phase==='live'?tr('Leave and forfeit 0–7 for your club?','¿Salir y perder 0–7 para tu club?'):tr('Leave this room? A live game will end for everyone.','¿Salir de la sala? El partido en curso terminará para todos.');
    $('worldCancel').hidden=false;$('worldCancel').textContent=tr('Stay','Quedarme');$('worldCancel').onclick=()=>d.close();
    $('worldAccept').textContent=tr('Leave','Salir');$('worldAccept').onclick=()=>{d.close();leave();go('tour')};d.oncancel=null;d.showModal();
   }
-  function schedule(){clearTimeout(loop);if(room&&room.phase!=='ended')loop=setTimeout(()=>rpc('poll'),room.phase==='lobby'?650:55)}
+  function schedule(){clearTimeout(loop);if(room&&(room.phase!=='ended'||room.saving))loop=setTimeout(()=>rpc('poll'),room.phase==='live'?55:650)}
   async function rpc(op,value){
    const ticket=epoch,n=++seq,joining=op==='join'||op==='create'||op==='quick';
    if(joining&&busy||!joining&&!room)return;

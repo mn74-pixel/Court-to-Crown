@@ -31,7 +31,7 @@ window.Clubhouse=({S,p,tr,esc,button,online,go})=>{
  const privacy=()=>hint(ct('Use a nickname. Your profile, results, training totals and gear sync. Photos, audio and video stay on this device.','Usa un apodo. Se guardan perfil, resultados, entrenos y equipo. Fotos, audio y vídeo quedan en este dispositivo.'));
  const login=()=>input('access',ct('Private player key','Clave privada'),40,'',true)+act('login',ct('Sign in','Entrar'));
  function guest(){
-  if(store.staticSite)return page(ct('Online court','Cancha online'),hint(ct('Accounts are available on the game server. Your solo progress stays on this site.','Las cuentas están en el servidor del juego. Tu progreso local se queda aquí.'))+'<a href="https://ghost-court.onrender.com/?v=35" rel="noreferrer">'+ct('Open online court','Abrir cancha online')+' ↗</a>');
+  if(store.staticSite)return page(ct('Online court','Cancha online'),hint(ct('Accounts are available on the game server. Your solo progress stays on this site.','Las cuentas están en el servidor del juego. Tu progreso local se queda aquí.'))+'<a href="https://ghost-court.onrender.com/?v=36" rel="noreferrer">'+ct('Open online court','Abrir cancha online')+' ↗</a>');
   page(ct('Player account','Cuenta de jugador'),
    card(S,p,ct('GUEST','INVITADO'),ct('On this device','En este dispositivo'))+
    (link?hint(ct('Sign in or create a player to accept the club invitation.','Entra o crea tu cuenta para aceptar la invitación.')):'')+
@@ -70,10 +70,10 @@ window.Clubhouse=({S,p,tr,esc,button,online,go})=>{
  function roster(c){
   const me=store.id,owner=c.owner===me,n=c.roster.length,g=c.game;
   const members=c.roster.slice().sort((a,b)=>Number(b.id===c.owner)-Number(a.id===c.owner));
-  const buttons=g?(g.phase==='lobby'&&g.n<g.size*2?act('play0',ct('Join scrimmage','Entrar al partido')+' · '+g.n+'/'+2*g.size,'primary35'):hint(ct('Match in progress or full','En juego o completo'))):
+  const buttons=g?.ranked?hint(ct('League game · Open League to join','Partido de liga · Entra desde Liga')):g?(g.phase==='lobby'&&g.n<g.size*2?act('play0',ct('Join scrimmage','Entrar al partido')+' · '+g.n+'/'+2*g.size,'primary35'):hint(ct('Match in progress or full','En juego o completo'))):
    n>1?row(...[1,2,3].filter(i=>i*2<=n).map(i=>act('play'+i,i+' × '+i,'primary35'))):'';
-  return '<div class="badge35"><b>'+esc(c.title.slice(0,2).toUpperCase())+'</b><div><small>'+ct('PRIVATE CLUB','CLUB PRIVADO')+' · '+n+'/12</small><strong>'+esc(c.title)+'</strong></div></div>'+
-   (buttons?'<h3>'+ct('Club scrimmage','Partido interno')+'</h3>'+buttons+hint(ct('Members only · Refresh to join','Solo miembros · Actualiza para entrar')):'')+
+  return '<div class="badge35"><b>'+esc(c.title.slice(0,2).toUpperCase())+'</b><div><small>'+ct('PRIVATE CLUB','CLUB PRIVADO')+' · '+n+'/12 · #'+c.id.slice(0,5).toUpperCase()+'</small><strong>'+esc(c.title)+'</strong></div></div>'+
+   desk.links(remote)+(!g?.ranked&&buttons?'<h3>'+ct('Club scrimmage','Partido interno')+'</h3>' +buttons+hint(ct('Members only · Refresh to join','Solo miembros · Actualiza para entrar')):g?.ranked?buttons:'')+
    (owner&&n<12?act('invite',ct('Invite player','Invitar jugador'),buttons?'':'primary35')+hint(ct('One use · Replaces the last link · 48 h','Un uso · Sustituye el anterior · 48 h')):'')+
    members.map(r=>'<div class="member35">'+PlayerProfile.jersey(r.av)+'<div>'+esc(r.name)+(r.id===me?ct(' · You',' · Tú'):'')+'<small>'+(r.id===c.owner?ct('★ Club captain','★ Capitán del club'):r.earned?ct('Captain eligible','Puede ser capitán'):ct('Player','Jugador'))+'</small></div>'+(owner&&r.id!==me?act('manage:'+r.id,ct('Manage','Gestionar')):'')+'</div>').join('')+
    (owner&&n>1?hint(ct('Hand the club to an eligible member before leaving.','Pasa la capitanía antes de salir.')):act('askLeave',owner?ct('Close club','Cerrar club'):ct('Leave club','Salir del club'),'danger35'));
@@ -83,9 +83,15 @@ window.Clubhouse=({S,p,tr,esc,button,online,go})=>{
   if(remote.rev!==store.rev)return conflict();
   page(ct('My locker','Mi vestuario'),card(remote.data.player,remote.data.world,state(),new Date(remote.updated).toLocaleString([], {month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}))+
     row(act('open',ct('↻ Refresh','↻ Actualizar')),act('settings',ct('Account','Cuenta')))+
-    (remote.club?roster(remote.club):noClub()));
+    (remote.club?roster(remote.club):desk.links(remote)+noClub()));
  }
  const errorText=e=>tr(...({
+  playing:['Match in progress. Try again after the game.','Partido en curso. Inténtalo al terminar.'],
+  season:['New season. Refresh the league.','Nueva temporada. Actualiza la liga.'],
+  many:['Too many open offers or challenges. Close one first.','Demasiadas ofertas o retos. Cierra uno antes.'],
+  changed:['This is no longer available. Return to the locker and refresh.','Ya no está disponible. Vuelve al vestuario y actualiza.'],
+  short:['Both clubs need a full lineup.','Ambos clubes necesitan suficientes jugadores.'],
+  handover:['Hand over captaincy first.','Cede primero la capitanía.'],
   key:['Check your private player key.','Revisa tu clave privada.'],session:['Sign in again with your player key.','Vuelve a entrar con tu clave.'],
   invite:['Invalid, used or expired invitation.','Invitación no válida, usada o caducada.'],name:['Use 3–16 characters, including a letter.','Usa 3–16 caracteres con una letra.'],
   club:['Membership changed. Refresh.','La plantilla cambió. Actualiza.'],full:['Club is full.','Club completo.'],
@@ -106,7 +112,10 @@ window.Clubhouse=({S,p,tr,esc,button,online,go})=>{
  const confirm=(action,t)=>page(ct('Confirm','Confirmar'),hint(t)+act(action,ct('Confirm','Confirmar'),'primary35')+back());
  const val=n=>d.querySelector('[name="'+n+'"]').value.trim();
  function message(t){const el=d.querySelector('#msg35');el.textContent=t;el.scrollIntoView({block:'nearest'})}
+ const desk=CompetitionDesk({tr:ct,esc,act,page,api,remote:()=>remote,open,message,
+  enterRoom:r=>{d.close();go('crew');online.admit(r)}});
  async function handle(a){
+  if(a.startsWith('desk:'))return desk.handle(a.slice(5));
   const c=remote?.club,club=c?.id;
   if(a==='close'){d.close();return}
   if(a==='open')return open();
@@ -146,7 +155,7 @@ window.Clubhouse=({S,p,tr,esc,button,online,go})=>{
    if(a!=='detach')await api(a);else await api('logout').catch(()=>{});
    store.exit();location.reload();return;
   }
-  if(a==='askLeave')return confirm('leave',ct('Leave this club? A club with no members will close.','¿Salir del club? Sin miembros se cerrará.'));
+  if(a==='askLeave')return confirm('leave',ct('Leave this club? Your offers close. An empty club will close and leave the standings.','¿Salir del club? Se eliminan tus ofertas. Sin miembros el club se cerrará y saldrá de la tabla.'));
   const [op,member]=a.split(':');
   if(op==='manage'){
    const r=c.roster.find(x=>x.id===member);

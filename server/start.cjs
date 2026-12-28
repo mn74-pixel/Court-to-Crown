@@ -11,15 +11,21 @@ function service(options={}){
  }):null);
  if(pool&&!options.pool)pool.on('error',()=>console.error('Database connection lost'));
  const accounts=require('./accounts.cjs')({pool,origin:options.origin||process.env.GC_ORIGIN,
-  findGame:id=>Array.from(rooms.values()).find(r=>r.clubId===id&&r.phase!=='ended'&&r.seats.some(Boolean)),
-  play(p,c,existing,size){
+  findGame:id=>Array.from(rooms.values()).find(r=>(r.clubId===id||r.fixture?.away===id)&&(r.saving||r.phase!=='ended'&&r.seats.some(Boolean))),
+  play(p,c,existing,size,fixture){
    const {world,player}=p.data,now=Date.now();
    const r=existing||new Room(size,now);
    if(!existing&&(rooms.size>=150||rooms.has(r.code))||r.seats.some(s=>s?.account===p.id))
     throw Object.assign(Error('room'),{status:409,publicCode:'room'});
-   r.clubId=c.id;
-   const id=r.join({name:player.name,av:player.av,lead:{...Leadership.claim(world),club:c.title},
-    levels:Tour.drill.map((_,i)=>Tour.level(world,i))},now);
+   r.clubId=fixture?.home||c.id;
+   const team=fixture?Number(c.id===fixture.away):undefined;
+   if(fixture){
+    r.fixture=fixture;
+    if(r.seats.slice(3*team,3*team+3).filter(Boolean).length>=size)
+     throw Object.assign(Error('room'),{status:409,publicCode:'room'});
+   }
+   const id=r.join({team,name:player.name,av:player.av,lead:{...Leadership.claim(world),club:c.title},
+    levels:fixture?[5,5,5,5]:Tour.drill.map((_,i)=>Tour.level(world,i))},now);
    r.seats[id].account=p.id;
    rooms.set(r.code,r);
    return {...r.state(id),token:r.seats[id].token};
@@ -57,12 +63,26 @@ function service(options={}){
   if(now-(s.start||0)>=1000){s.start=now;s.n=0}
   if(++s.n>50)throw Error('busy');
   r.command(id,m,now);
+  finalize(r,now);
   return op==='leave'?{}:r.state(id);
+ }
+ function finalize(r,now){
+  if(!r.fixture||r.phase!=='ended'||!['score','forfeit'].includes(r.reason)||r.saved||r.writing||now<r.retryAt)return;
+  r.writing=r.saving=true;
+  accounts.settle(r).then(()=>{
+   r.saved=true;r.saving=false;r.version++;
+  }).catch(()=>{
+   r.retryAt=Date.now()+3000;
+   console.error('League result pending. Retrying.');
+  }).finally(()=>{r.writing=false});
  }
  let last=performance.now();
  const tick=setInterval(()=>{
   const t=performance.now(),dt=Math.min(.1,(t-last)/1000),now=Date.now();last=t;
-  for(const [code,r] of rooms)if(!r.tick(now,dt))rooms.delete(code);
+  for(const [code,r] of rooms){
+   const keep=r.tick(now,dt);finalize(r,now);
+   if(!keep&&!r.saving)rooms.delete(code);
+  }
   for(const [ip,r] of limits)if(now-r.time>60000)limits.delete(ip);
  },20);
  const app=http.createServer(async(req,res)=>{
