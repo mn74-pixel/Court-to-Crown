@@ -8,6 +8,22 @@ Plain HTML, CSS and JavaScript with no build step. To run it locally:
 
 Then open http://localhost:8000. Opening index.html directly also works with manual face fitting. Automatic fitting needs the local web server.
 
+## Private live games
+
+Run the static game and the live endpoint together in one Node.js process (tested with the local Node runtime, no external packages).
+
+    node server/start.cjs
+
+Open http://127.0.0.1:8828/ and select **Career → Online · Crew**. Create a private 1×1, 2×2 or 3×3 room and share the invitation with friends who can reach the same host. Players choose sides, vote for a captain and confirm they are ready. Each roster change clears votes and readiness. The captain starts the first attack. The ball handler rotates on later possessions. Games last two minutes or until one side reaches seven points, with overtime for a tie. A lost connection pauses play after four seconds and ends the match after twenty. Leaving ends the game immediately. No bots fill seats. Friendly matches do not award career credits.
+
+The default address is local to the host computer. For testing on a private host, set HOST and PORT and use a single server behind HTTPS preserving the original Host. Serve the app at the root and route GET and POST /court28 to the same process. Room codes grant access, so share them privately. The server holds rooms in memory only. Nicknames, avatar parameters and the four local skill levels are visible to other players. Skill levels are bounded but self-reported. No ranked play, public matchmaking or persistent accounts. Review rate limits for the actual proxy and test real network latency before wider release.
+
+Static hosting including GitHub Pages supports CPU matches and ten-shot replay challenges. Live play requires the Node service. On HTTPS or localhost the browser can save a standalone copy of the solo game after the first successful load. This depends on browser storage and does not include camera models or live rooms. New offline bundles need a new cache suffix in offline.js.
+
+Run the room and six-client regression tests with Node.js.
+
+    node tests/live.js
+
 ## Player profile
 
 On a fresh visit, choose a nickname and jersey number, club, position and playing style. **Look** changes the avatar. **Photo** is optional. **Later** starts the warm-up with the current settings. **Career** keeps the player card directly below the navigation. Tap it to finish or edit the profile at any time.
@@ -59,7 +75,7 @@ The background is an AI reconstruction based on a supplied driveway image. The b
 
 ## Captain mode
 
-Open **Career → Captain mode** for a CPU exhibition between the Comets and the Waves. Both teams play automatically. Change the viewing speed from 1× to 2× or 3×. Choose **Balanced**, **Drive** or **Two-point** to influence the next Comets attack. The ball handler, defender, energy and shot selection affect the odds. The game has no multiplayer connection.
+Open **Career → Captain mode** for a CPU exhibition between the Comets and the Waves. Both teams play automatically. Change the viewing speed from 1× to 2× or 3×. Choose **Balanced**, **Drive** or **Two-point** to influence the next Comets attack. The ball handler, defender, energy and shot selection affect the odds. Captain mode runs locally.
 
 **Substitutions** pauses the simulation. The reserve appears at the top. Tap an active player to request a swap or reopen the panel to cancel the request. Changes happen before the next check ball, including after an out-of-bounds play. A made basket or live rebound does not interrupt play. A queued substitution can expire at the end of the game. The reserve regains energy while resting.
 

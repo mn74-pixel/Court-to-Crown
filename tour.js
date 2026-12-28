@@ -366,6 +366,7 @@ class Game{
   // Reserve enough time for the previous bounce, even at the fastest pace.
   if(this.handles&&this.cool>this.period*.23)return;
   this.posTime+=dt;
+  if(this.network)return;
   if(this.exhibition){this.autoPlay();return}
   if(this.attack){
    if(!this.aiMoved&&this.posTime>=this.delay*.44){

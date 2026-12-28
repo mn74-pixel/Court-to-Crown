@@ -3,6 +3,7 @@ window.CourtCoach=(()=>{
  const key='ghostcourt.coach.';
  const seen=new Set();
  const copy={
+  crew:['Share the code privately. Each player joins from their own browser. The game starts when all seats are ready.','Comparte el código en privado. Cada persona entra desde su navegador. El partido empieza cuando todos estén listos.'],
   tour:['Tap Play to start 3×3. For an easier shot, pass to the marked side first.','Pulsa Jugar para empezar el 3×3. Pasa al lado marcado para facilitar el tiro.'],
   gym:['Real training uses your phone’s sensors. Choose Driveway to play on screen.','Entreno físico usa los sensores. Elige Entrada para jugar en pantalla.'],
   route3:['▶ is your next game. Replay a ✓ court without losing your place.','▶ es tu próximo partido. Repite una pista ✓ sin perder tu puesto.'],

@@ -3,7 +3,7 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost})=>{
  let profile,snapshot=null;
  try{snapshot=localStorage.getItem(key);profile=T.load(JSON.parse(snapshot))}catch{profile=T.load()}
  const p=profile;
- let circuit=null,game=null,tab='tour',last=0,activeUntil=0,paused=false,oldTime=0,notice='',selected=-1,fromTour=false,music=0,step=0,clockSave=0;
+ let circuit=null,game=null,tab=CourtCrew.invite?'crew':'tour',last=0,activeUntil=0,paused=false,oldTime=0,notice='',selected=-1,fromTour=false,music=0,step=0,clockSave=0;
  const stage=()=>Math.min(14,p.round),venue=i=>Math.floor(i/3);
  const dialog=$('worldDialog');
  let stale=false;
@@ -164,15 +164,31 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost})=>{
    return null;
   },shop:()=>go('care')});
  }
+ const online=CourtCrew.create({$,S,tr,esc,p,T,button,go,lost,menu,now,
+  start(g){
+   game=g;paused=false;circuit=null;last=now();selected=-1;
+   $('pause3').hidden=true;$('pauseGame').textContent='×';$('pauseGame').setAttribute('aria-label',tr('Leave game','Salir'));
+   show('run');lens.hidden=true;map.hidden=true;
+   World.venue(0,S.lang,'GHOST   /   LIVE',false,2);World.lineup(S.av,2,g);
+  },
+  stop(){World.bench();game=null;paused=false;$('pause3').hidden=true;go('crew')}
+ });
  function menu(){
   day();World.shoes(T.shoes[p.kicks].color);const i=stage(),v=venue(i),win=p.round===15;
-  let html='<div class="nav3">'+nav()+CourtCoach.button+'</div>'+(tab==='tour'?profileUI.card(position()):'')+CourtCoach.box;
+  const live=tab==='crew';
+  online.art(live);
+  let html='<div class="nav3">'+nav()+CourtCoach.button+'</div>'+(tab==='tour'||live?online.selector(live):'')+(tab==='tour'?profileUI.card(position()):'')+CourtCoach.box;
+  if(live){
+   $('tour').innerHTML=html+'<div id="crew28" class="col"></div>';
+   CourtCoach.mount($('tour'),tab,tr,false);World.venue(0,S.lang,'GHOST   /   CREW',false,2);
+   online.mount();return;
+  }
   if(tab==='tour'){
    html+='<div class="seasonHead"><div><small>3×3 &nbsp; / &nbsp; '+(win?'★ '+p.cups:num(i+1)+' / 15 · '+careerCourts[i][0])+'</small><h2>'+(win?champ():name(v))+'</h2></div>'+coin()+'</div>';
    if(!win){
-    html+='<p class="sub">'+story(v)+'</p>'+button('match','<span>'+tr('Play','Jugar')+' &nbsp; / &nbsp; '+T.clubs[i]+'<small class="style26">'+tr(...MatchReview.scout(i).tag)+'</small></span><small>'+title(i)+' ↗</small>','go seasonCTA',lost());
+    html+='<p class="sub">'+(i===0?tr('Reed: “They passed on you. I didn’t. Let’s give this block a team.”','Reed: «Ellos no te eligieron. Yo sí. Vamos a darle un equipo al barrio».'):story(v))+'</p>'+button('match','<span>'+tr('Play','Jugar')+' &nbsp; / &nbsp; '+T.clubs[i]+'<small class="style26">'+tr(...MatchReview.scout(i).tag)+'</small></span><small>'+title(i)+' ↗</small>','go seasonCTA',lost());
    }else html+='<p>'+tr('From the block to the world podium. Your trophies and skills stay with you.','Del barrio al podio mundial. Conservas tus trofeos y habilidades.')+'</p>'+button('again',tr('New season','Nueva temporada'),'go');
-   html+=captainCTA()+button('gym',dailyBlock(),'training3')+button('old',tr('Shooting duels','Duelos de tiro'))+rules();
+   html+=online.duels()+online.skillCard()+captainCTA()+button('gym',dailyBlock(),'training3')+rules();
   }else if(tab==='gym'){
    html+=reviewUI.plan(p.focus)+realCard()+drivewayCard()+dailyBlock();
    const dailyExplanation='<p class="sub">'+tr('Practice without limits. Active play adds up across sessions. Menus, pauses and idle time do not count.','Entrena sin límite. El tiempo activo se acumula entre sesiones. Menús, pausas e inactividad no cuentan.')+'</p>';
@@ -288,6 +304,8 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost})=>{
   dot(ball.x*8.6,ball.z*6.15,2.4,'#ffcc39','#1c1720',.7);
  }
  function screen(m){
+  if(m!=='run')$('bucket28').hidden=true;
+  if(m!=='tour')online.art(false);
   lensUI(m==='run');
   const watching=!!(m==='run'&&game.exhibition);
   $('captain21').hidden=!watching;$('dock3').hidden=watching;
@@ -303,8 +321,9 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost})=>{
  function actions(e){
   const b=e.target.closest('[data-do]');if(!b||b.disabled)return;
   if(!current())return;const a=b.dataset.do;
+  if(online.action(a))return;
   if(a==='player'||a==='log'){fromTour=true;fill();if(a==='player')profileUI.open();show(a==='player'?'edit':'train')}
-  else if(a==='old'){fromTour=false;show('home')}
+  else if(a==='old'){fromTour=false;if($('duel').getAttribute('aria-pressed')==='true')show('home');else $('duel').click()}
   else if(a==='again')ask(tr('Start from the block? This resets the bracket and locks replays until you advance again. You keep trophies, skills and credits.','¿Volver al barrio? Se reinicia el cuadro y se bloquean las repeticiones hasta que avances. Conservas trofeos, habilidades y créditos.'),tr('Start season','Empezar'),()=>{
    if(!current())return;p.round=0;p.bracket=[];p.focus=null;save();go('tour')
   });
@@ -322,6 +341,7 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost})=>{
  }
  $('tour').onclick=$('recap').onclick=actions;
  function begin(mode,i,focus){
+  $('pauseGame').setAttribute('aria-label',tr('Pause','Pausa'));
   const watch=mode==='captain';
   if(lost()||(!watch&&i>p.round)||!current())return;
   day();const train=mode!=='match'&&!watch;
@@ -428,6 +448,7 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost})=>{
  }
  function graphics(ready){
   if($('run').hidden)return;
+  if(game?.network){if(!ready)online.leave();return}
   if(!ready)pause(true);
   $('resume3').disabled=!ready;
   $('restHint').textContent=ready?tr('Graphics restored. Resume when ready.','Gráficos recuperados. Puedes continuar.'):tr('Graphics interrupted. Game paused until the picture returns.','Se interrumpieron los gráficos. Juego en pausa hasta que vuelva la imagen.');
@@ -444,6 +465,7 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost})=>{
   Beat.music=!Beat.music;courtMix();
  };
  function pause(b){
+  if(game?.network){if(b&&!document.hidden)online.confirmLeave();return}
   if(b&&bench.open)bench.close();
   if(!b&&(lost()||!current()))return;
   if(!b)Beat.wake();
@@ -453,6 +475,7 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost})=>{
  $('leave3').onclick=()=>{if(game.training)end();else{World.bench();go('tour')}};
  function act(k){
   if(!game||game.exhibition||paused||document.hidden||lost()||$('run').hidden)return;
+  if(game.network){online.send(k);return}
   if(game.setGoal&&(game.good>=game.setGoal.target||game.reps>=game.setGoal.limit))return;
   if(game.act(k)){activeUntil=now()+6500;drawUI()}
  }
@@ -482,10 +505,11 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost})=>{
  $('keys3').onclick=e=>{const k=e.target.closest('[data-key]')?.dataset.key;if(!e.detail&&k)act(k)};
  window.addEventListener('keydown',e=>{if($('run').hidden||e.repeat||e.metaKey||e.ctrlKey||e.altKey||stale)return;if(bench.open||game.exhibition&&e.code!=='Escape'||e.target===switcher&&e.code==='Space')return;if(e.code==='Escape'){pause(!paused);return}const k={KeyA:'crossL',KeyD:'crossR',KeyQ:'passL',KeyE:'passR',Space:'shoot',ArrowLeft:'crossL',ArrowRight:'crossR'}[e.code];if(k&&!paused){e.preventDefault();act(k)}});
  document.addEventListener('visibilitychange',()=>{
+  if(tab==='crew'&&($('tour').hidden===false||game?.network))return;
   if(document.hidden){activeUntil=0;if(!$('run').hidden)pause(true);save()}
   else if(current()){day();if(!$('tour').hidden)menu()}
  });
- addEventListener('pagehide',save);
+ addEventListener('pagehide',()=>{if(tab!=='crew')save()});
  function count(n,dt){
   if(dt<=0||dt>1||n>activeUntil||!document.hasFocus())return 0;
   const d=T.dateId();if(d<p.day)T.calendar(p,d);
@@ -494,6 +518,7 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost})=>{
  }
  function frame(n){
   const dt=(n-last)/1000;last=n;
+  if(game?.network){online.frame(dt);return}
   if(paused)return;
   if(dt>1){pause(true);return}
   const active=game.exhibition?0:count(n,dt),sim=dt*(game.exhibition?game.speed:1);
@@ -505,7 +530,7 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost})=>{
   }
   const g=game;
   for(const a of g.events.splice(0)){
-   if(a==='net'){Beat.hit('swish',g.flight?.clean);Beat.crowd(g.training?0:venue(g.round),g.range===2)}
+   if(a==='net'){CourtCrew.bucket(g.flight?.points||g.range,g.attack,g.flight?.clean);Beat.hit('swish',g.flight?.clean);Beat.crowd(g.training?0:venue(g.round),g.range===2)}
    else if(a==='catch')Beat.hit('catch')
   }
   if(g.done||MatchReview.check(g)){end();return}

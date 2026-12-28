@@ -447,7 +447,13 @@ function bench(){
 function lineup(av,round,g){
   bench();if(trophy)trophy.visible=false;me.mood('focus');
   const alt=[1,0,1,1,2,3][av[3]],numbers=[4,8,11].filter(n=>n!==+av[5]);
-  if(g?.exhibition){
+  if(g?.network){
+    me.g.visible=false;
+    for(const slot of g.players){
+      const p=new Player(slot?.av||av,[0,0,0],null);
+      scene.add(p.g);squad.push(p);p.g.visible=false;
+    }
+  }else if(g?.exhibition){
     for(const a of g.people.slice(1)){
       const i=a.id,seed=i+round;
       const p=new Player([(seed*5+1)%6,(seed*3+i)%6,seed%5,i<4?av[3]:alt,i%2,a.no],[i%4,0,0],null);
@@ -559,7 +565,7 @@ function handlePose(g,calm){
 }
 
 function halfCourt(g,dt,close,map){
-  const pool=[me,...squad],ps=g.exhibition?g.active.map(i=>pool[i]):pool;
+  const pool=[me,...squad],ps=g.network?g.order.map(i=>squad[i]):g.exhibition?g.active.map(i=>pool[i]):pool;
   if(g.exhibition)for(const row of g.order){const sub=pool[row[3]];sub.g.visible=false;sub.onCourt=false}
   const off=3*g.attack,def=3-off,owner=off+g.shooter;
   const t=g.elapsed,ui={t,beat:t*1.6667%1,levels:[2,2,1,0,0],calm:matchMedia('(prefers-reduced-motion: reduce)').matches};
@@ -587,7 +593,7 @@ function halfCourt(g,dt,close,map){
   const passSpan=clear?.73:aiPass?.38:(g.lastPass?.duration??.42);
   for(let i=0;i<6;i++){
     const p=ps[i],a=p.g,j=i%3,guard=i>=def&&i<def+3;
-    a.visible=(solo||range)?i===0:!pass||i!==def;
+    a.visible=g.network?j<g.size:(solo||range)?i===0:!pass||i!==def;
     if(!a.visible)continue;
     let [x,z]=g.pos[j];
     const has=i===owner,mark=guard&&j===g.shooter;
@@ -645,8 +651,8 @@ function halfCourt(g,dt,close,map){
     const heading=Math.atan2(x-a.position.x,z-a.position.z)-a.rotation.y;
     const dx=.22*walk*Math.sin(heading),dz=.32*walk*Math.cos(heading);
     let leap=0;
-    if(mark&&g.attack&&g.jump>=0)leap=clamp((g.posTime-g.jump+(air?g.time:0))/.68,0,1);
-    else if(mark&&!g.attack&&air&&!g.open)leap=clamp((g.time-.03)/.73,0,1);
+    if(mark&&(g.network||g.attack)&&g.jump>=0)leap=clamp((g.posTime-g.jump+(air?g.time:0))/.68,0,1);
+    else if(!g.network&&mark&&!g.attack&&air&&!g.open)leap=clamp((g.time-.03)/.73,0,1);
     const jump=4*leap*(1-leap);
     const pose={...P.idle,c:(guard?.19:.105)+sway+run*.036*Math.cos(2*p.stride)-jump*.1,l:(guard?.12:.16)+run*.08,y:.39*jump,
       tw:.13*walk,roll:-.08*run*Math.sin(heading),
@@ -682,8 +688,11 @@ function halfCourt(g,dt,close,map){
     Tour.spacePlayers(ps.map(p=>p.g.visible?p.g.position:null),owner);
     for(const p of ps)if(p.g.visible)p.g.updateMatrixWorld();
     if(g.phase!=='tip')dot(0,clear&&g.time<.69?off+1:owner);
-    if(!g.exhibition&&!g.attack&&!air)dot(1,target);
-    if(!g.exhibition&&g.attack)dot(2,def+g.shooter)
+    if(g.network){
+      dot(1,g.order.indexOf(g.mine));markers[1].scale.setScalar(1.31);
+      if(g.call>=0&&g.phase==='live')dot(2,off+g.call);
+    }else if(!g.exhibition&&!g.attack&&!air)dot(1,target);
+    if(!g.network&&!g.exhibition&&g.attack)dot(2,def+g.shooter)
   }
   const who=ps[owner].g;
   trail.forEach(o=>o.visible=false);
@@ -696,11 +705,11 @@ function halfCourt(g,dt,close,map){
       lastShot.path??=BallSim.courtShot(p.x,p.z,lastShot);
     }
     Beat.contacts(lastShot,lastShot.path,u);
-    if(!ui.calm&&u>.15&&u<1)for(let i=0;i<7;i++){
+    if(!ui.calm&&u>.15&&u<1)for(let i=0;i<(lastShot.clean?13:7);i++){
       const q=u-.013*(i+1);
       if(q>BallSim.LIFT){
         arc(trail[i],lastShot.at,q,lastShot.path,false);
-        trail[i].material.opacity=.33*(1-i/7)*clamp((1-u)/.15,0,1);
+        trail[i].material.opacity=(lastShot.clean?.56*(1-i/13):.33*(1-i/7))*clamp((1-u)/.15,0,1);
         trail[i].visible=true;
       }
     }
