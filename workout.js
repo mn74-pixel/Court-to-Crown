@@ -18,26 +18,26 @@ function open({tr,T,p,menu,day,earn,shop}){
  const names=tr(['Real dribbling','Squats','Push-ups','Jumping jacks','Plank'],['Bote real','Sentadillas','Flexiones','Saltos de tijera','Plancha']);
  const instructions=tr([
   'Set the phone out of the way. Wait for GO, then dribble one ball at a steady pace. The first three bounces count together. Other impacts can fool the mic.',
-  'Prop up the phone. Keep your shoulders, hips and feet in view. Start standing, bend your knees and stand again.',
+  'Keep the phone still. Stand with shoulders and feet in view. Wait for READY, then squat and stand back up.',
   'Place the phone to your side, low and steady. Show your whole body. Start with arms extended, lower and return.',
   'Face the phone. Keep hands and feet in view. Start feet together, open wide with hands overhead, then return.',
   'Place the phone to your side. Keep shoulders, hips and feet in view. Hold a plank. The timer pauses between holds.'
  ],[
   'Aparta el móvil. Espera la señal y bota un balón a ritmo constante. Los tres primeros botes cuentan juntos. Otros golpes pueden confundir al micro.',
-  'Apoya el móvil. Muestra hombros, caderas y pies. Empieza de pie, flexiona las rodillas y vuelve a subir.',
+  'Apoya el móvil. De pie, muestra hombros y pies. Espera la señal LISTO, baja y vuelve a subir.',
   'Coloca el móvil a un lado, bajo y estable. Muestra todo el cuerpo. Empieza con los brazos extendidos, baja y vuelve a subir.',
   'Mira al móvil. Muestra manos y pies. Empieza con pies juntos, abre las piernas y eleva las manos, luego vuelve.',
   'Coloca el móvil a un lado. Muestra hombros, caderas y pies. Mantén la plancha. El reloj se pausa entre intentos.'
  ]);
  const help=tr([
   'Use a firm floor in a quiet spot. Wait for the meter to settle. If you pause, start with three steady bounces again.',
-  'Face the camera or turn sideways. Watch for the green outline. A full return to standing completes one rep.',
+  'Face the phone or turn sideways. The vertical bar follows your movement. If tracking stops, stand still to recalibrate. Your count stays saved.',
   'Try landscape mode for more space. The counter needs to see your shoulders, elbows and wrists throughout the move.',
   'Leave room above your head. The counter checks both hands and both feet before it counts the return.',
   'Use landscape mode to fit your whole body in the frame. Each full second counts, even across several holds.'
  ],[
   'Busca un suelo firme y un lugar tranquilo. Espera al medidor. Tras una pausa, vuelve a dar tres botes seguidos.',
-  'Mira a la cámara o ponte de lado. Busca el contorno verde. Vuelve a ponerte de pie para completar cada repetición.',
+  'Mira al móvil o ponte de lado. La barra sigue tu movimiento. Si pierdes la señal, quédate de pie para recalibrar. Conservas tus repeticiones.',
   'Prueba el modo horizontal. El contador tiene que ver hombros, codos y muñecas durante todo el movimiento.',
   'Deja espacio sobre la cabeza. El contador comprueba ambas manos y ambos pies antes de contar el regreso.',
   'Usa el modo horizontal para mostrar todo el cuerpo. Cada segundo completo cuenta aunque hagas pausas.'
@@ -104,8 +104,8 @@ function open({tr,T,p,menu,day,earn,shop}){
   if(T.dateId()!==p.day||p.day!==p.repDay){setup('day');return}
   run=new AbortController();const {signal}=run;
   const [goal]=T.physical[k];
-  let value=p.reps[k],bonus=0,last=performance.now(),lastSignal=last,started=false;
-  layout(tr('Stop','Parar'),'<div class="wkLive"><div class="wkMonitor">'+(k?'<video id="wkVideo" autoplay muted playsinline></video><canvas id="wkBones"></canvas>':'<div class="wkBall">'+icon(0)+'</div><div id="wkLevel"></div>')+'</div><div class="wkScore"><small>'+names[k]+' · '+(k?cam:mic)+'</small><div><strong id="wkValue">'+value+'</strong> / '+goal+unit(k)+'</div><progress id="wkBar" value="'+value+'" max="'+goal+'"></progress><p id="wkCue" role="status"></p><button id="wkPause">'+tr('Pause & save','Pausa y guarda')+'</button></div></div>',true);
+  let recent=false,value=p.reps[k],bonus=0,last=performance.now(),lastSignal=last,started=false;
+  layout(tr('Stop','Parar'),'<div class="wkLive"><div class="wkMonitor">'+(k?'<video id="wkVideo" autoplay muted playsinline></video><canvas id="wkBones"></canvas>'+(k===1?'<div id="wkDepth" aria-hidden="true"><i></i></div>':''):'<div class="wkBall">'+icon(0)+'</div><div id="wkLevel"></div>')+'</div><div class="wkScore"><small>'+names[k]+' · '+(k?cam:mic)+'</small><div><strong id="wkValue">'+value+'</strong> / '+goal+unit(k)+'</div><progress id="wkBar" value="'+value+'" max="'+goal+'"></progress><p id="wkCue" role="status"></p><button id="wkPause">'+tr('Pause & save','Pausa y guarda')+'</button></div></div>',true);
   const cue=get('wkCue');
   const prompts={
    allow:tr('Allow access to start','Permite el acceso'),loading:tr('Loading movement tracker…','Cargando seguimiento…'),
@@ -113,6 +113,14 @@ function open({tr,T,p,menu,day,earn,shop}){
    down:k===3?tr('Open','Abre'):tr('Lower','Baja'),up:k===3?tr('Close','Cierra'):tr('Come up','Sube'),hold:tr('Holding','Mantén'),
    quiet:tr('Quiet for 1 second','Silencio 1 segundo'),go:tr('GO · 3 steady bounces','YA · 3 botes seguidos'),rhythm:tr('Keep the rhythm','Sigue el ritmo')
   };
+  if(k===1)Object.assign(prompts,{
+   frame:tr('Show shoulders and feet','Muestra hombros y pies'),
+   start:tr('Stand tall to reset','Ponte de pie para calibrar'),
+   calibrating:tr('Stay still…','Sin moverte…'),
+   down:tr('READY · Squat','LISTO · Baja'),up:tr('Stand back up','Vuelve a subir'),
+   lower:tr('Squat','Baja'),counted:tr('Counted ✓','Repetición ✓')
+  });
+  const depth=get('wkDepth');
   function status(s){if(!signal.aborted&&cue.textContent!==prompts[s])cue.textContent=prompts[s]}
   function fail(s){if(!signal.aborted)setup(s)}
   function update(data){
@@ -120,7 +128,12 @@ function open({tr,T,p,menu,day,earn,shop}){
    const now=performance.now();lastSignal=now;
    if(!started){last=now;started=true}
    if(k===0)get('wkLevel').style.setProperty('--level',data.meter);
-   if(now-last>7500&&!data.count){
+   if(k===1){
+    depth.style.setProperty('--progress',data.depth);
+    depth.dataset.phase=data.cue;
+    status(data.cue!=='down'?data.cue:data.depth>.34?'lower':data.count||now-last<430&&value>0&&started&&recent?'counted':'down');
+    if(data.count)recent=true;
+   }else if(now-last>7500&&!data.count){
     const advice=tr(['Try a quieter spot. Keep a steady beat.','Step back and show your feet.','Turn sideways. Show both hands.','Keep hands and feet in view.','Turn sideways. Show your feet.'],
       ['Busca silencio y mantén el ritmo.','Aléjate hasta mostrar los pies.','Ponte de lado. Muestra las manos.','Muestra manos y pies.','Ponte de lado. Muestra los pies.'])[k];
     if(cue.textContent!==advice)cue.textContent=advice;

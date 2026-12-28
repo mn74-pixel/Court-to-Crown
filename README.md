@@ -8,6 +8,12 @@ Plain HTML, CSS and JavaScript with no build step. To run it locally:
 
 Then open http://localhost:8000. Opening index.html directly also works with manual face fitting. Automatic fitting needs the local web server.
 
+## Match coach
+
+After a completed career match, the coach can suggest one practice set based on at least three decisions in a skill. The coach checks dribble timing and direction, open passing lanes, shot timing and defensive positioning plus jump timing. Expand the shot map for makes and attempts by location. Choose **Train now** or find the same plan in **Practice**. Meet the target within six attempts to compare the skill in the next completed match. The local save keeps the plan and totals, not a replay. Captain mode and abandoned games do not replace it.
+
+Opponents vary in how often they drive, pass or shoot from distance. In 3×3 the flight time depends on range, with constant gravity and timing-dependent aim. Selected passes now bounce on the court.
+
 ## Real training
 
 Open **Practice → Real training** on HTTPS or localhost. The first tip in each section can be dismissed. Select **?** to see it again. Choose a set and then **Start microphone** or **Start camera**. Permissions are optional. Ordinary practice still works without sensors.
@@ -22,10 +28,11 @@ Open **Practice → Real training** on HTTPS or localhost. The first tip in each
 
 - Put the device clear of the ball. Wait for the room noise check and then dribble steadily. Three similar impacts start the counter and all three count. Quiet or irregular bounces may be missed. Other rhythmic thumps may count. This is a sound estimate, not ball identification.
 - For camera exercises use good light, keep your whole body visible and prop the device up. Try landscape for floor exercises. The counter looks for a complete outward and return movement, or a held position for the plank. It estimates repetitions, not exercise safety or form.
+- For squats, wait for **READY** while standing. The vertical bar follows movement relative to this position. A rep ends once standing again. After longer tracking gaps, return to standing to recalibrate. Completed reps stay saved.
 - Pause at any time and continue the same day. Progress is local. Each set pays once per day, up to 39 credits total. Activity time is estimated only on accepted events, separately from the existing 10-minute daily goal. Camera or microphone access ends on pause, exit, backgrounding, inactivity or completion.
 - **Recovery** lets you buy and equip two permanent cosmetic shoe colors and a fictional one-game shake that gives a wider crossover window. All purchases use game credits. The local save and counters are not suitable for real-money transactions or verified competitions.
 
-The exercise catalog and payout limits are in `real-rules.js`. Append new slots to preserve old saves. `sensors.js` handles permissions and stream lifetime. `movement.js` and `bounce.js` are pure counters testable without devices. `workout.js` and `coach.js` handle controls and hints. Run `node tests/physical.js` for sensor and reward regression checks.
+The exercise catalog and payout limits are in `real-rules.js`. Append new slots to preserve old saves. `sensors.js` handles permissions and stream lifetime. `movement.js`, `squat.js` and `bounce.js` are pure counters testable without devices. `workout.js` and `coach.js` handle controls and hints. Run `node tests/physical.js` and `node tests/squat.js` for sensor and reward regression checks. Run `node tests/review.js` for coach and ball checks.
 
 ## The driveway
 

@@ -48,7 +48,7 @@ const step = (b, g, hit) => {
 
 /* a shot from s towards the rim, landing `along` metres long (minus = short) and `side` metres to the right */
 const throwAt = (o, along, side) => {
-  const T = (1 - LIFT) * SEC, g = 8 * o.h / (T * T), e = [o.f[0] * along - o.f[1] * side, RIM_Y, o.f[1] * along + o.f[0] * side];
+  const T = (1 - LIFT) * (o.seconds||SEC), g = 8 * o.h / (T * T), e = [o.f[0] * along - o.f[1] * side, RIM_Y, o.f[1] * along + o.f[0] * side];
   return { g, b: { p: [...o.s], v: [(e[0] - o.s[0]) / T, (e[1] - o.s[1]) / T + g * T / 2, (e[2] - o.s[2]) / T], w: [-o.f[1] * 13, 0, o.f[0] * 13], in: false, y: o.s[1] } };
 };
 
@@ -56,11 +56,13 @@ const throwAt = (o, along, side) => {
    so what the player sees is what the points say. A miss must drop well to the side: from behind the shooter a ball
    falling just in front of the net looks like a basket */
 const fits = (o, along, side, touch) => {
-  const { g, b } = throwAt(o, along, side); let touched = false, felt = false; const m = Math.round((.85 - LIFT) * SEC / DT), last = (o.ok ? 1.24 : END) * SEC;
+  const SEC=o.seconds||1.2;
+  const { g, b } = throwAt(o, along, side); let touched = false, felt = false; const m = Math.round((.85 - LIFT) * SEC / DT), last = o.ok ? 1.24 * SEC : o.seconds ? 1.76 : END * SEC;
   /* nothing is in the way before u = .85: jump there in one go, landing exactly where the steps would */
   for (let i = 0; i < 3; i++) b.p[i] += b.v[i] * m * DT; b.p[1] -= g * DT * DT * m * (m + 1) / 2; b.v[1] -= g * m * DT; b.y = b.p[1];
   for (let t = .85 * SEC; t < last; t += DT) { step(b, g, (kind, speed) => { if (kind !== 'floor') { touched = true; if (speed > .7) felt = true; } }); if (b.in) return o.ok && (o.pf ? !touched : felt) && t < 1.2 * SEC; if (!o.ok && b.p[1] < RIM_Y - .1) { if (Math.abs(b.p[2] * o.f[0] - b.p[0] * o.f[1]) < .3) return false; } if (b.p[1] < RIM_Y - NET - BALL && t > SEC) return !o.ok && (felt || !touch); }
-  return !o.ok && (felt || !touch);
+  // Reject unresolved rattles before the 3×3 rebound handoff.
+  return !o.seconds && !o.ok && (felt || !touch);
 };
 
 /** o: {s:[x,y,z] release point, f:[x,z] direction to the rim, h arc height, v timing in 10 ms steps or null, win half window, ok, pf} */
@@ -74,6 +76,7 @@ const plan = o => {
 };
 
 const fly = o => {
+  const SEC=o.seconds||1.2;
   const aim = plan(o), { g, b } = throwAt(o, ...(aim || [0, 0])), n = Math.ceil((END - LIFT) * SEC / DT / KEEP) + 1, P = new Float32Array(n * 3), Q = new Float32Array(n * 4), ev = [], seen = {}; let q = [0, 0, 0, 1], through = null, i = 0;
   const now = () => LIFT + i * DT / SEC;
   for (let k = 0; k < n; k++) { P.set(b.p, k * 3); Q.set(q, k * 4);
@@ -82,7 +85,7 @@ const fly = o => {
       if (b.in && through === null) through = now();
       const [x, y, z] = b.w, l = Math.hypot(x, y, z), a = l * DT / 2; if (l > 1e-6) { const s = Math.sin(a) / l, X = x * s, Y = y * s, Z = z * s, W = Math.cos(a), [c, d, e, f] = q; q = [W * c + X * f + Y * e - Z * d, W * d + Y * f + Z * c - X * e, W * e + Z * f + X * d - Y * c, W * f - X * c - Y * d - Z * e]; const r = Math.hypot(...q); q = q.map(j => j / r); } } }
   const place = u => clamp((u - LIFT) * SEC / (DT * KEEP), 0, n - 1.001);
-  return { aim, ev, through, clean: !ev.some(e => e.kind !== 'floor' && e.kind !== 'wall'),
+  return { entry:o.f, seconds:SEC, aim, ev, through, clean: !ev.some(e => e.kind !== 'floor' && e.kind !== 'wall'),
     /** writes the ball's centre into pos and, when given, its turn into quat */
     at(u, pos, quat) { const a = place(u), k = a | 0, r = a - k, m = (A, w, j) => A[k * w + j] + (A[(k + 1) * w + j] - A[k * w + j]) * r; pos.set(m(P, 3, 0), m(P, 3, 1), m(P, 3, 2)); if (quat) quat.set(m(Q, 4, 0), m(Q, 4, 1), m(Q, 4, 2), m(Q, 4, 3)).normalize(); return pos; } };
 };
@@ -96,12 +99,33 @@ function passAt(out,from,to,seconds,duration){
 // Use the same release, spin and contact path for the renderer and rebound logic.
 function courtShot(x,z,f){
  const d=Math.hypot(x,z)||1,fx=-x/d,fz=-z/d;
- const path=fly({s:[x+.33*fx-.1*fz,2.18,z+.33*fz+.1*fx],f:[fx,fz],h:1.05+d*.16,
-  v:f.ok?0:(f.error||10)*f.dir,win:7,ok:f.ok,pf:f.clean});
+ // Keep gravity constant. Vary hang time instead of gravity with distance.
+ // 1/30 s aligns both the lift point and the search shortcut to physics ticks.
+ const seconds=Math.round(clamp(1+d*.047,1.08,1.4)*30)/30;
+ const h=9.81*((1-LIFT)*seconds)**2/8;
+ const path=fly({s:[x+.33*fx-.1*fz,2.18,z+.33*fz+.1*fx],f:[fx,fz],h,seconds,
+  v:(f.clean?Math.min(2,f.error||0):f.error??(f.ok?0:10))*f.dir,win:7,ok:f.ok,pf:f.clean});
  const end={set(x,y,z){this.x=x;this.y=y;this.z=z}};
- path.at(1.76/SEC,end);
+ path.at(1.76/seconds,end);
  path.drop={x:end.x,y:end.y,z:end.z};
  return path;
 }
-root.BallSim = { passAt,courtShot,fly, BALL, RIM_Y, RING, NET, LIFT, SEC, END };
+// Two ballistic arcs meet at BALL above the floor. Solve the impact time
+// from the restitution constraint, including different release/catch heights.
+function bouncePass(from,to,duration){
+ const a=from.y-BALL,b=to.y-BALL,e=.74;
+ let lo=0,hi=duration;
+ for(let i=0;i<18;i++){
+  const t=(lo+hi)/2,r=duration-t;
+  if(e*(a/t+4.905*t)>b/r+4.905*r)lo=t;else hi=t;
+ }
+ const impact=(lo+hi)/2;
+ return {impact,at(out,t){
+  const u=clamp(t,0,duration),q=u/duration,dt=u-impact;
+  const vy=dt<0?-a/impact-4.905*impact:b/(duration-impact)+4.905*(duration-impact);
+  out.set(from.x+(to.x-from.x)*q,BALL+dt*(vy-4.905*dt),from.z+(to.z-from.z)*q);
+  return out;
+ }};
+}
+root.BallSim = { bouncePass,passAt,courtShot,fly, BALL, RIM_Y, RING, NET, LIFT, SEC, END };
 })(typeof window === 'undefined' ? globalThis : window);

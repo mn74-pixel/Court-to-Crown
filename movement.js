@@ -2,6 +2,7 @@
    player's own limb lengths. No frame history or biometric templates. */
 (function(host){
 'use strict';
+if(!host.Squat&&typeof require==='function')require('./squat.js');
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 function angle(a,b,c){
  const cos=((a.x-b.x)*(c.x-b.x)+(a.y-b.y)*(c.y-b.y))/(dist(a,b)*dist(b,c));
@@ -11,7 +12,7 @@ function posture(kind,points,w,h){
  if(!points||points.length<29)return null;
  const p=points.map(a=>({x:a.x*w,y:a.y*h,v:a.x>.005&&a.x<.995&&a.y>.005&&a.y<.995?a.visibility??1:0}));
  const confidence=ids=>Math.min(...ids.map(i=>p[i].v));
- const sq=kind===1;
+ if(kind===1)return host.Squat.read(p,h,angle);
  if(kind===3){
   if(confidence([11,12,15,16,23,24,27,28])<.52)return null;
   const span=dist(p[11],p[12]),gap=Math.abs(p[27].x-p[28].x);
@@ -20,21 +21,11 @@ function posture(kind,points,w,h){
   const low=p[15].y>p[11].y+.5*span&&p[16].y>p[12].y+.5*span;
   return {top:low&&gap<span*1.28,bottom:high&&gap>span*1.36};
  }
- const need=sq?[11,23,25,27]:kind===2?[11,13,15,23]:[11,13,23,27];
+ const need=kind===2?[11,13,15,23]:[11,13,23,27];
  const left=confidence(need),right=confidence(need.map(i=>i+1));
  if(Math.max(left,right)<.53)return null;
  const k=right>left?1:0;
  const [s,e,r,b,n,a]=[11,13,15,23,25,27].map(i=>p[i+k]);
- if(sq){
-  const leg=dist(b,n)+dist(n,a),knee=angle(b,n,a);
-  if(leg<.21*h||s.y>=b.y||b.y>=a.y||n.y>=a.y||Math.abs(b.x-a.x)>leg*.75)return null;
-  // Looking straight on, the thigh foreshortens before the knee angle
-  // is apparent. Compare both thighs against the visible shins.
-  const front=confidence([23,24,25,26,27,28])>.55&&dist(p[11],p[12])>leg*.24;
-  const ratio=(p[25].y+p[26].y-p[23].y-p[24].y)/Math.max(1,p[27].y+p[28].y-p[25].y-p[26].y);
-  const reach=(a.y-b.y)/leg;
-  return {top:knee>149&&reach>.82&&(!front||ratio>.87),bottom:knee<121&&reach<.84||front&&ratio<.74};
- }
  // Require a near-horizontal torso and aligned legs to reject curls or
  // standing arm movements. The elbow must bend AND the shoulder descend.
  const length=dist(s,a);
@@ -55,7 +46,7 @@ function posture(kind,points,w,h){
  return {top:elbow>146&&reach>.68,bottom:elbow<117&&reach<.8};
 }
 class Counter{
- constructor(kind){this.kind=kind;this.last=null;this.fraction=0;this.reset()}
+ constructor(kind){if(kind===1)return new host.Squat.Tracker();this.kind=kind;this.last=null;this.fraction=0;this.reset()}
  reset(){this.ref=null;this.phase='start';this.candidate=null;this.valid=null;this.held=false}
  step(t,pose){
   const dt=this.last===null?0:t-this.last;this.last=t;

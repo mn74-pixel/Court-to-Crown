@@ -77,3 +77,8 @@
  .wkScore small{font-size:13px}
  #wkValue{font-size:44px}
 }
+
+#wkDepth{position:absolute;right:4%;height:55%;width:14px;border:2px solid #ecf7ff77;border-radius:12px;background:#071727bf;overflow:hidden}
+#wkDepth i{display:block;height:100%;background:var(--gold);transform:scaleY(var(--progress,0));transform-origin:top}
+#wkDepth[data-phase=up] i{background:var(--green)}
+#wkDepth[data-phase=frame]{border-color:#ff9454}

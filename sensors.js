@@ -58,6 +58,7 @@ window.WorkoutSensors={async capture({kind,signal,video,canvas,update,fail,statu
   const w=Math.round(video.videoWidth*scale),h=Math.round(video.videoHeight*scale);
   if(!w||!h)return;
   if(w!==feed.width||h!==feed.height){
+   if(kind===1)counter.reset();
    canvas.width=feed.width=w;canvas.height=feed.height=h;
   }
   try{
@@ -65,8 +66,9 @@ window.WorkoutSensors={async capture({kind,signal,video,canvas,update,fail,statu
    const p=model.detectForVideo(feed,t).landmarks[0];
    const state=Movement.posture(kind,p,w,h);
    overlay.clearRect(0,0,w,h);
+   const result=counter.step(t,state);
    if(p){
-    overlay.lineWidth=4;overlay.lineCap='round';overlay.strokeStyle=state?'#7effd3':'#ffb341';
+    overlay.lineWidth=4;overlay.lineCap='round';overlay.strokeStyle=state&&(kind!==1||result.ready)?'#7effd3':'#ffb341';
     overlay.beginPath();
     for(const [a,b] of edges){
      if(p[a].visibility<.53||p[b].visibility<.53)continue;
@@ -74,7 +76,7 @@ window.WorkoutSensors={async capture({kind,signal,video,canvas,update,fail,statu
     }
     overlay.stroke();
    }
-   update(counter.step(t,state));
+   update(result);
   }catch{fail('model')}
  }
  frame();

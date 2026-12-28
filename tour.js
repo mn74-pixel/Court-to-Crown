@@ -6,7 +6,8 @@ const homeMax=6;
 const total=clubs.length, goal=600, prices=[8,18,12,10];
 const trainingXP=3;
 if(!host.RealRules&&typeof require==='function')require('./real-rules.js');
-const R=host.RealRules;
+if(!host.MatchReview&&typeof require==='function')require('./review.js');
+const R=host.RealRules,Review=host.MatchReview;
 const {physical,shoes,wear}=R;
 const physicalRep=(p,i,n,seconds)=>R.physicalRep(p,i,n,seconds,add);
 const rewards=[40,16,6,4];
@@ -16,11 +17,12 @@ const num=(n,max=1e8)=>Number.isInteger(n)&&n>=0&&n<=max?n:0;
 function load(s={},day=dateId()){
  s=s||{};
  const arr=(x,l,m)=>Array.from({length:l},(_,i)=>num(x?.[i],m));
- const p={driveway:s.driveway===true,homeCleared:s.driveway===true?Math.max(1,num(s.homeCleared,homeMax)):0,day:num(s.day)||day,active:Number.isFinite(s.active)?clamp(s.active,0,86400):0,
+ const p={focus:Review.load(s.focus),driveway:s.driveway===true,homeCleared:s.driveway===true?Math.max(1,num(s.homeCleared,homeMax)):0,day:num(s.day)||day,active:Number.isFinite(s.active)?clamp(s.active,0,86400):0,
   practice:arr(s.practice,4,1e8),previous:null,round:num(s.round,total),start:num(s.start),missed:num(s.missed),streak:num(s.streak),days:num(s.days),
   coins:num(s.coins),wins:num(s.wins),played:num(s.played),skills:arr(s.skills,4,1e8),
   ...R.loadProgress(s,day),
   boosts:arr(s.boosts,4,5),cups:num(s.cups),records:[],bracket:[]};
+ if(p.focus&&p.focus.round>p.round)p.focus=null;
  if(Array.isArray(s.bracket))p.bracket=s.bracket.slice(0,3).map(x=>arr(x,2,1000));
  if(Array.isArray(s.records))p.records=s.records.filter(x=>Array.isArray(x)&&x.length===5&&x.every(y=>Number.isInteger(y)&&y>=0&&y<10000)&&x[0]<total).slice(0,40);
  if(s.previous&&num(s.previous.day)&&s.previous.day<p.day){
@@ -76,7 +78,7 @@ function buy(p,i){
 }
 function settle(p,g){
  if(g.exhibition||g.done!==true||g.claimed||g.mode!=='match')return;
- g.claimed=true;
+ g.claimed=true;Review.finish(p,g);
  const win=g.score[0]>g.score[1],money=win?14:5;
  p.coins+=money;p.played++;
  p.records.unshift([g.round,...g.score,g.stats[0].made,g.stats[0].fg]);p.records.length=Math.min(40,p.records.length);
@@ -122,6 +124,7 @@ const drill=['handle','pass','shoot','guard'];
 class Game{
  constructor(profile,mode='match',round=profile.round,rng=Math.random){
   this.p=profile;this.mode=mode;this.round=clamp(round,0,total-1);this.rng=rng;this.training=mode!=='match';
+  this.book=this.training?null:Review.observe();
   this.score=[0,0];this.stats=[stats(),stats()];this.clock=600;this.elapsed=0;this.ot=null;
   this.good=0;this.reps=0;this.combo=0;this.best=0;this.sequence=0;this.events=[];
   this.attack=0;this.shooter=0;this.done=false;this.cool=0;this.feedback='';this.flash=0;
@@ -143,8 +146,9 @@ class Game{
   this.pos=base.map(a=>[...a]);this.flight=null;this.posTime=0;this.lastPass=null;
   if(this.mode==='handle')this.pos[0]=[0,7.65];
   if(this.mode==='shoot')this.pos[0]=spots[this.reps%spots.length].slice();
-  this.plan=this.rng()<.44?'deep':this.rng()<.55?'cut':'kick';
+  this.plan=side&&!this.training&&!this.exhibition?Review.play(this.round,this.rng()):this.rng()<.44?'deep':this.rng()<.55?'cut':'kick';
   this.delay=this.training?2.45:2.55-this.diff*.74+this.rng()*.55;
+  if(side&&!this.training&&!this.exhibition)this.delay+=Review.scout(this.round).pace;
   this.phaseTo(how==='clear'?'clear':how==='board'?'board':how==='check'&&!this.training?'check':'live');
   if(how==='board'){this.pos[0]=[this.side*1.3,1.8];this.drive=1;this.plan='putback'}
  }
@@ -265,6 +269,7 @@ class Game{
   }
   if(key.startsWith('cross')&&this.mode==='match'&&!this.drive){
    const ok=correct&&this.dist<=this.crossWindow;
+   Review.mark(this.book,0,!correct?'side':ok?null:this.needle<this.center?'early':'late');
    this.oldHand=-this.side;this.hand=dir;this.handAt=this.elapsed;
    if(!ok){this.turnover(correct?'steal':'trap');return true}
    this.throughLegs=this.dist<=.065;
@@ -275,21 +280,25 @@ class Game{
   if(key.startsWith('pass')&&['pass','match'].includes(this.mode)){
    const target=this.recipients[dir<0?0:1];
    const ok=correct||(!this.training&&this.rng()<(.24+level(this.p,1)*.025)*form(this.p));
-   this.lastPass={from:this.shooter,to:target,ok,correct};
+   const bounce=ok&&(this.training?this.reps%2===1:!!this.drive||this.shooter!==0&&target!==0);
+   this.lastPass={from:this.shooter,to:target,ok,correct,bounce,duration:bounce?.56:.42};
    this.phaseTo('pass');return true;
   }
   if(key==='shoot'&&['shoot','match'].includes(this.mode)){
    const ok=this.dist<=this.width;
-   this.release(ok,this.dist<Math.min(.045,this.width*.55),this.needle<this.center?-1:1);return true;
+   const dir=this.needle<this.center?-1:1;
+   Review.mark(this.book,2,ok?null:dir<0?'early':'late',this.pos[this.shooter]);
+   const error=ok?Math.round(7*this.dist/this.width):Math.min(16,8+Math.round(28*(this.dist-this.width)));
+   this.release(ok,this.dist<Math.min(.045,this.width*.55),dir,error);return true;
   }
   return false;
  }
  turnover(msg){this.stolen=msg!=='clock';this.stats[this.attack].to++;this.say(msg);this.phaseTo('lost')}
- release(ok,clean,dir){
+ release(ok,clean,dir,error){
   const z=this.stats[this.attack],points=this.range;
   z.fg++;if(points===2)z.long++;
-  this.flight={ok,points,clean:ok&&clean,dir,scored:false,ev:0};
-  if(host.BallSim&&this.mode==='match')this.flight.path=host.BallSim.courtShot(...this.pos[this.shooter],this.flight);
+  this.flight={ok,points,clean:ok&&clean,dir,error,scored:false,ev:0};
+  if(host.BallSim)this.flight.path=host.BallSim.courtShot(...this.pos[this.shooter],this.flight);
   this.phaseTo('air');
  }
  scoreBall(){
@@ -310,7 +319,10 @@ class Game{
   if(this.training){this.newPoss(this.attack,'rep');return}
   if((this.ot?this.score[this.attack]-this.ot[this.attack]>=2:Math.max(...this.score)>=21||this.clock<=0)){this.finishClock();return}
   if(f.ok){this.newPoss(1-this.attack,'clear');return}
-  const keep=this.rng()<.18;
+  // Long rebounds give the wings a better chance than a short drop in traffic.
+  const drop=f.path?.drop;
+  const chance=drop?clamp(.11+.045*Math.hypot(drop.x,drop.z),.11,.36):.18;
+  const keep=this.rng()<chance;
   const side=keep?this.attack:1-this.attack;
   this.stats[side].reb++;this.newPoss(side,keep?'board':'clear');this.say(keep?'oreb':'dreb',.75)
  }
@@ -326,7 +338,9 @@ class Game{
   }
   if(!this.training&&!this.ot)this.clock=Math.max(0,this.clock-dt);
   if(this.phase==='air'){
-   if(this.time>=(this.flight.path?.through??1.07)*1.2)this.scoreBall();
+   const path=this.flight.path;
+   const contact=path?.through??path?.ev.find(e=>e.kind==='rim'||e.kind==='board')?.u??1.07;
+   if(this.time>=contact*(path?.seconds??1.2))this.scoreBall();
    if(this.time>=1.76){this.scoreBall();this.endFlight()}
    return;
   }
@@ -336,10 +350,11 @@ class Game{
   }
   if(this.phase==='clear'||this.phase==='board'){if(this.time>=(this.phase==='clear'?1.42:.58))this.phaseTo('live');return}
   if(this.phase==='pass'){
-   if(this.time>=.42){
+   if(this.time>=(this.lastPass.duration??.42)){
     const a=this.lastPass;
     if(a.ok)this.event('catch');
     if(this.training){this.train(1,a.ok);this.say(a.ok?'pass':'steal',.6);this.shooter=a.to;this.phaseTo('catch');return}
+    if(!this.exhibition)Review.mark(this.book,1,a.correct?null:'covered');
     if(!a.ok){this.turnover('steal');return}
     if(a.correct)this.p.skills[1]++;
     this.pos[a.from]=base[a.from].slice();this.shooter=a.to;this.assist=true;this.drive=0;this.open=+a.correct;this.side=this.rng()<.5?-1:1;
@@ -362,6 +377,7 @@ class Game{
    if(this.posTime>=this.delay){
     const jump=this.jump>=0&&this.delay-this.jump<=this.defenseWindow;
     const read=this.read===this.side,stop=jump&&read;
+    Review.mark(this.book,3,!read?'lane':this.jump<0?'jump':!jump?'early':null);
     if(this.training)this.train(3,stop);else if(stop)this.p.skills[3]++;
     const defense=level(this.p,3);
     const rate=(this.range===2?.56:.76)+this.diff*.18

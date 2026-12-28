@@ -274,6 +274,53 @@ function ground(players){
  }
 }
 
+// A single indexed mesh of round cords. Shared knot positions drive both
+// families of diagonals. Only the vertex buffer changes during a swish.
+function weaveNet(){
+  const nodes=[],edges=[],colors=[],indices=[],sides=6;
+  for(let k=0;k<=6;k++)for(let i=0;i<12;i++){
+    const theta=(i+(k%2)/2)*Math.PI/6,depth=k/6,r=.233-.096*Math.sin(1.7*depth);
+    nodes.push(Math.cos(theta)*r,-depth*BallSim.NET,Math.sin(theta)*r);
+    const j=12*k+i;
+    if(k<6)for(const step of [0,k%2?1:-1])edges.push([j,12*(k+1)+(i+step+12)%12]);
+    else edges.push([j,72+(i+1)%12]);
+  }
+  for(const [a,b] of edges){
+    const base=colors.length/3;
+    for(let i=0;i<sides;i++){
+      const n=base+i*2,m=base+(i+1)%sides*2;
+      indices.push(n,m,n+1,n+1,m,m+1);
+      const light=.76+.24*Math.cos(i*2*Math.PI/sides);
+      for(const j of [a,b])colors.push(light*.92,light*.96,light);
+    }
+  }
+  const geo=new T.BufferGeometry();
+  geo.setIndex(indices);
+  geo.setAttribute('position',new T.BufferAttribute(new Float32Array(colors.length),3));
+  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+  const mesh=new T.Mesh(geo,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}));
+  mesh.frustumCulled=false;
+  const rest=Float32Array.from(nodes),live=rest.slice(),start=V(),end=V(),dir=V(),normal=V(),binormal=V();
+  const offsets=Array.from({length:sides},(_,i)=>[Math.cos(i*Math.PI/3)*.005,Math.sin(i*Math.PI/3)*.005]);
+  function update(){
+    let n=0;
+    const pos=geo.attributes.position;
+    for(const [a,b] of edges){
+      start.fromArray(live,3*a);end.fromArray(live,3*b);
+      dir.subVectors(end,start).normalize();
+      normal.copy(start).setY(0).normalize();binormal.crossVectors(dir,normal).normalize();
+      normal.crossVectors(binormal,dir);
+      for(const [u,v] of offsets){
+        const x=normal.x*u+binormal.x*v,y=normal.y*u+binormal.y*v,z=normal.z*u+binormal.z*v;
+        pos.setXYZ(n++,start.x+x,start.y+y,start.z+z);
+        pos.setXYZ(n++,end.x+x,end.y+y,end.z+z);
+      }
+    }
+    pos.needsUpdate=true;
+  }
+  mesh.userData={rest,live,update};update();return mesh;
+}
+
 const build = () => {
   ramp = new T.DataTexture(new Uint8Array([88, 88, 88, 255, 176, 176, 176, 255, 255, 255, 255, 255]), 3, 1); ramp.magFilter = ramp.minFilter = T.NearestFilter; ramp.needsUpdate = true;
   scene.fog = new T.Fog('#c8604a', 26, 95);
@@ -328,7 +375,7 @@ const build = () => {
   bb.position.set(0,3.43,-.375);scene.add(bb);
   const bumper=mesh(new T.BoxGeometry(1.855,.086,.084),toon('#203750'),scene);bumper.position.set(0,2.93,-.4);
   const ring = mesh(new T.TorusGeometry(.235,.018,12,56),new T.MeshPhongMaterial({color:'#ff4813',specular:'#ffb074',shininess:24,emissive:0x681501}),scene); ring.rotation.x = Math.PI / 2; ring.position.copy(RIM); hoop = ring; const br = mesh(new T.BoxGeometry(.14, .06, .16), red, scene); br.position.set(0, 3.04, -.31);
-  const pts = []; const np = (a, k) => { const r = .23 - .085 * Math.sin(k * 1.5); return [Math.cos(a) * r, -k * .42, Math.sin(a) * r]; }; for (let i = 0; i < 12; i++) for (let k = 0; k < 5; k++) for (const s of [-1, 1]) pts.push(...np((i + (k % 2) / 2) / 12 * 6.283, k / 5), ...np((i + (k % 2) / 2 + s / 2) / 12 * 6.283, (k + 1) / 5)); const ng = new T.BufferGeometry(); ng.setAttribute('position', new T.Float32BufferAttribute(pts, 3)); net = new T.LineSegments(ng, new T.LineBasicMaterial({ color: '#f6f2ea' })); net.position.copy(RIM); net.frustumCulled = false; net.userData.rest = Float32Array.from(pts); scene.add(net);
+  net=weaveNet();net.position.copy(RIM);scene.add(net);
   const sound=scene.children.length;
   /* speakers and the five light tubes: one per layer of the track */
   const TC = ['#ff3d14', '#f0b429', '#f2efe9', '#4fb3d9', '#ff5fa0']; for (const s of [-1, 1]) for (let k = 0; k < 2; k++) { const b = mesh(new T.BoxGeometry(1.25, 1.25, .8), steel, scene); b.position.set(s * 3.6, .63 + k * 1.27, -1.7); const w = mesh(new T.CylinderGeometry(.44, .34, .1, 28), toon('#5a5457'), scene, false); w.rotation.x = Math.PI / 2; w.position.set(s * 3.6, .63 + k * 1.27, -1.27); const d = mesh(ballGeo(.14), toon('#f0b429'), w, false); d.position.y = .02; woof.push(w); }
@@ -343,19 +390,33 @@ const build = () => {
   const leather = (base, dark, lite) => tex(1024, 512, (c, w, h) => { c.fillStyle = base; c.fillRect(0, 0, w, h); for (let y = 0; y < 64; y++) for (let x = 0; x < 128; x++) { const X = x * 8 + (y % 2) * 4 + rnd() * 2, Y = y * 8 + rnd() * 2; c.fillStyle = dark; c.beginPath(); c.arc(X + 1, Y + 1, 2.3, 0, 7); c.fill(); c.fillStyle = lite; c.beginPath(); c.arc(X, Y, 1.7, 0, 7); c.fill(); }
     c.strokeStyle = '#1d0f0a'; c.lineWidth = 13; c.beginPath(); c.moveTo(0, 256); c.lineTo(w, 256); for (const x of [0, 512, 1024]) { c.moveTo(x, 0); c.lineTo(x, h); } c.stroke(); for (const x of [256, 768]) { c.beginPath(); c.ellipse(x, 256, 124, 184, 0, 0, 7); c.stroke(); } });
   skins = [leather('#dd601c', '#a8410f', '#ee7c34'), leather('#f0b91e', '#b07c08', '#ffe07a'), leather('#ff8620','#d3410c','#ffd05f')];
-  const bg = new T.SphereGeometry(.122, 28, 20); ball = mesh(bg, toon('#ffffff', skins[0]), scene); gball = mesh(bg, ghostMat, scene);
+  const bg = new T.SphereGeometry(.122, 40, 28);
+  const grain=tex(512,256,(c,w,h)=>{
+    c.fillStyle='#484848';c.fillRect(0,0,w,h);
+    for(let i=0;i<64;i++)for(let j=0;j<128;j++){
+      c.fillStyle='#999';c.beginPath();c.arc(4*j+(i%2)*2,4*i,1.35,0,7);c.fill();
+    }
+  });
+  ball = mesh(bg,new T.MeshPhongMaterial({map:skins[0],bumpMap:grain,bumpScale:.0012,specular:0x493024,shininess:13}),scene); gball = mesh(bg, ghostMat, scene);
   for (let i = 0; i < 16; i++) { const o = new T.Mesh(ballGeo(.1), new T.MeshBasicMaterial({ color: i % 2 ? '#ff7a2a' : '#ffc64a', transparent: true, opacity: .5 * (1 - i / 16), blending: T.AdditiveBlending, depthWrite: false })); o.scale.setScalar(1 - i / 20); o.visible = false; scene.add(o); trail.push(o); }
   const sg = new T.BufferGeometry(); sg.setAttribute('position', new T.Float32BufferAttribute(new Float32Array(270), 3)); sparks = new T.Points(sg, new T.PointsMaterial({ color: '#ffd77a', size: .08, map: tex(32, 32, c => { const g = c.createRadialGradient(16, 16, 2, 16, 16, 16); g.addColorStop(0, '#fff'); g.addColorStop(.5, '#fffc'); g.addColorStop(1, '#fff0'); c.fillStyle = g; c.fillRect(0, 0, 32, 32); }), transparent: true, blending: T.AdditiveBlending, depthWrite: false })); sparks.frustumCulled = false; sparks.userData = Array.from({ length: 90 }, () => { const a = rnd() * 6.283, s = 1 + rnd() * 3.4; return [Math.cos(a) * s, rnd() * 4.4 - .4, Math.sin(a) * s]; }); scene.add(sparks); flash = new T.PointLight('#ffb35a', 0, 9); flash.position.copy(RIM); scene.add(flash);
 };
 const shot = (pos, look, fov) => { cam.position.copy(pos); cam.fov = fov; cam.updateProjectionMatrix(); cam.lookAt(look); };
 /* the net: every knot is pushed out of the ball's way, dragged down with it, and whips back up after */
-const knots = (u, list) => { const rest = net.userData.rest, p = net.geometry.attributes.position, a = p.array; a.set(rest);
-  for (const f of list) { if (f.through === null || u < f.through - .1) continue; f.at(u, d0); const bx = d0.x, by = d0.y - RIM.y, bz = d0.z, k = Math.max(0, u - f.through - .09) * BallSim.SEC, whip = k > 0 ? Math.sin(k * 21) * Math.exp(-k * 6) : 0, R = BallSim.BALL + .012;
-    for (let i = 0; i < a.length; i += 3) { const deep = -rest[i + 1] / BallSim.NET, dy = rest[i + 1] - by; a[i + 1] += whip * .2 * deep * deep - .05 * deep * Math.exp(-dy * dy / .02); a[i] *= 1 + whip * .35 * deep; a[i + 2] *= 1 + whip * .35 * deep; if (Math.abs(dy) < R) { const x = a[i] - bx, z = a[i + 2] - bz, l = Math.hypot(x, z) || .001, need = Math.sqrt(R * R - dy * dy); if (l < need && deep > .02) { a[i] = bx + x / l * need; a[i + 2] = bz + z / l * need; } } } }
-  p.needsUpdate = true; };
+const knots = (u, list) => { const data=net.userData,{rest,live:a}=data;
+  const active=list.some(f=>f.through!==null&&u>=f.through-.1&&u<f.through+1);
+  if(!active&&!data.moving)return;
+  data.moving=active;a.set(rest);
+  if(!active){data.update();return}
+  for (const f of list) { if (f.through === null || u < f.through - .1) continue; f.at(u, d0); const bx = d0.x, by = d0.y - RIM.y, bz = d0.z, k = Math.max(0, u - f.through - .09) * f.seconds, whip = k > 0 ? Math.sin(k * 21) * Math.exp(-k * 6) : 0, R = BallSim.BALL + .012;
+    for (let i = 0; i < a.length; i += 3) { const deep = -rest[i + 1] / BallSim.NET, dy = rest[i + 1] - by; a[i + 1] += whip * .2 * deep * deep - .05 * deep * Math.exp(-dy * dy / .02); a[i] *= 1 + whip * .35 * deep; a[i + 2] *= 1 + whip * .35 * deep;
+      // The bottom of the net follows the direction of entry, then settles.
+      const sway=deep*deep*whip*.22;
+      a[i]-=rest[0]*sway*f.entry[0];a[i+2]-=rest[0]*sway*f.entry[1]; if (Math.abs(dy) < R) { const x = a[i] - bx, z = a[i + 2] - bz, l = Math.hypot(x, z) || .001, need = Math.sqrt(R * R - dy * dy); if (l < need && deep > .02) { a[i] = bx + x / l * need; a[i + 2] = bz + z / l * need; } } } }
+  data.update(); };
 /* the steel rings after a hard touch */
-const shake = (u, list) => { let y = 0; for (const f of list) for (const e of f.ev) if ((e.kind === 'rim' || e.kind === 'board') && u >= e.u && u < e.u + .6) { const k = (u - e.u) * BallSim.SEC; y -= Math.min(6, e.speed) * .006 * Math.sin(k * 52) * Math.exp(-k * 8); } hoop.position.y = RIM.y + y; hoop.rotation.x = Math.PI / 2 + y * 1.6; net.position.y = RIM.y + y; };
-const fx = (u, res, list = []) => { knots(u, list); shake(u, list); const on = res && res.ok && u > 1, k = on && (res.pf || res.gold) ? Math.max(0, u - list[0].through) * 1.2 : 9; sparks.visible = k > 0 && k < 1; if (sparks.visible) { const p = sparks.geometry.attributes.position; sparks.userData.forEach((s, i) => p.setXYZ(i, s[0] * k, RIM.y + s[1] * k - 4.5 * k * k, s[2] * k)); p.needsUpdate = true; sparks.material.opacity = 1 - k; } flash.intensity = sparks.visible ? 3 * (1 - k) : 0; };
+const shake = (u, list) => { let y = 0; for (const f of list) for (const e of f.ev) if ((e.kind === 'rim' || e.kind === 'board') && u >= e.u && u < e.u + .6) { const k = (u - e.u) * f.seconds; y -= Math.min(6, e.speed) * .006 * Math.sin(k * 52) * Math.exp(-k * 8); } hoop.position.y = RIM.y + y; hoop.rotation.x = Math.PI / 2 + y * 1.6; net.position.y = RIM.y + y; };
+const fx = (u, res, list = []) => { knots(u, list); shake(u, list); const on = res && res.ok && u > 1 && !matchMedia('(prefers-reduced-motion: reduce)').matches, k = on && (res.pf || res.gold) ? Math.max(0, u - list[0].through) * list[0].seconds : 9; sparks.visible = k > 0 && k < 1; if (sparks.visible) { const p = sparks.geometry.attributes.position; sparks.userData.forEach((s, i) => p.setXYZ(i, s[0] * k, RIM.y + s[1] * k - 4.5 * k * k, s[2] * k)); p.needsUpdate = true; sparks.material.opacity = 1 - k; } flash.intensity = sparks.visible ? 3 * (1 - k) : 0; };
 const vibeLights = (s) => { const L = s.levels || [0, 0, 0, 0, 0], b = Math.pow(1 - s.beat, 2), sum = L.reduce((a, v) => a + v, 0) / 20; tubes.forEach(o => { const l = L[o.userData.i], h = .25 + l * .62 + (l ? b * .5 : 0); o.scale.y = h; o.position.y = h / 2; o.material.opacity = 1; }); woof.forEach(o => o.scale.setScalar(1 + b * .12 * (L[0] ? 1 : .35))); cones.forEach(o => o.material.opacity = .02 + sum * .06 + b * .05 * (L[1] ? 1 : 0)); city.color.setScalar(.93 + sum * .07 + (L[2] && !s.calm ? b * .035 : 0)); crowd.forEach(o => o.position.y = 1 + (s.calm ? 0 : Math.abs(Math.sin((s.t * 1.6667 + (o.userData.k > 3 ? .5 : 0)) * Math.PI)) * (.02 + sum * .22))); ghostMat.uniforms.t.value = s.t; };
 /* The half court uses the same skeletons, net, collision physics and player face as the studio. */
 const squad=[],markers=[];
@@ -502,7 +563,7 @@ function halfCourt(g,dt,close,map){
   if(g.exhibition)for(const row of g.order){const sub=pool[row[3]];sub.g.visible=false;sub.onCourt=false}
   const off=3*g.attack,def=3-off,owner=off+g.shooter;
   const t=g.elapsed,ui={t,beat:t*1.6667%1,levels:[2,2,1,0,0],calm:matchMedia('(prefers-reduced-motion: reduce)').matches};
-  const solo=g.mode==='handle',range=g.mode==='shoot',pass=g.mode==='pass',air=g.phase==='air',u=g.time/BallSim.SEC;
+  const solo=g.mode==='handle',range=g.mode==='shoot',pass=g.mode==='pass',air=g.phase==='air',u=g.time/(g.flight?.path?.seconds??BallSim.SEC);
   const driving=g.phase==='drive',driveTime=g.time;
   const ph=Math.max(0,g.dribbleCycle%1),bounce=4*ph*(1-ph);
   const target=g.recipients[g.side<0?0:1],aiPass=!g.exhibition&&g.attack&&g.lastPass&&g.plan==='kick'&&g.shooter===0;
@@ -523,7 +584,7 @@ function halfCourt(g,dt,close,map){
   const split=g.throughLegs?plant:0;
   const from=passer?off+g.lastPass.from:off+1,to=passer?off+g.lastPass.to:off;
   const passTime=clear?g.time-.69:aiPass?g.posTime-g.delay*.44:g.time;
-  const passSpan=clear?.73:aiPass?.38:.42;
+  const passSpan=clear?.73:aiPass?.38:(g.lastPass?.duration??.42);
   for(let i=0;i<6;i++){
     const p=ps[i],a=p.g,j=i%3,guard=i>=def&&i<def+3;
     a.visible=(solo||range)?i===0:!pass||i!==def;
@@ -609,7 +670,11 @@ function halfCourt(g,dt,close,map){
     if(passer&&(i===from||i===to)||clear&&i===from||has&&(clear||g.phase==='board'||g.phase==='check')){
       const lay=gather&&i===catcher?Math.sin(Math.PI*clamp(g.time/.47,0,1)):0;
       const reach=lay*clamp((g.loose?.path?.drop.y||0)-1.12,-.38,.67);
-      pose.y=.32*Math.max(0,reach);pose.hL=[.15,1.32+reach,.47];pose.hR=[-.15,1.32+reach,.47];
+      const give=passer&&i===from?Math.sin(Math.PI*clamp(passTime/.29,0,1)):0;
+      const take=passer&&i===to?ease(clamp((passTime/passSpan-.54)/.45,0,1)):0;
+      const y=1.32+reach+give*(g.lastPass?.bounce?-.21:.055),z=.47+.12*give-.11*take;
+      pose.tw+=give*.13;pose.l+=give*.08;
+      pose.y=.32*Math.max(0,reach);pose.hL=[.15,y,z];pose.hR=[-.15,y,z];
     }
     p.pose(pose);
   }
@@ -648,7 +713,7 @@ function halfCourt(g,dt,close,map){
       ball.rotation.x=g.time*14;
     }else if(inbound){
       const k=ease(g.time/.36);
-      const path=g.loose.path,at=(1.76+g.time)/BallSim.SEC;
+      const path=g.loose.path,at=(1.76+g.time)/path.seconds;
       path.at(at,ball.position,ball.quaternion);
       if(g.time<.2)Beat.contacts(g.loose,path,at);
       ball.position.lerp(palms(catcher),k);
@@ -656,14 +721,29 @@ function halfCourt(g,dt,close,map){
       ball.position.copy(palms(owner));
     }else if(passer||clear){
       const q=clamp(passTime,0,passSpan);
-      BallSim.passAt(ball.position,palms(from),palms(to),q,passSpan);
-      ball.rotation.set(q*10,0,-q*3);
+      const pass=g.lastPass;
+      if(passer&&pass.bounce){
+        // Freeze the release. Ease into the moving hands only after impact.
+        pass.arc??=BallSim.bouncePass(palms(from),palms(to),passSpan);
+        pass.arc.at(ball.position,q);
+        if(q>=pass.arc.impact){
+          if(!pass.sounded){Beat.hit('floor',false,.62);pass.sounded=true}
+          const target=palms(to),end=pass.arc.at(V(),passSpan);
+          ball.position.addScaledVector(target.sub(end),ease((q-pass.arc.impact)/(passSpan-pass.arc.impact)));
+        }
+        ball.rotation.set(q*13,0,-q*4);
+      }else{
+        BallSim.passAt(ball.position,palms(from),palms(to),q,passSpan);
+        ball.rotation.set(q*10,0,-q*3);
+      }
     }else if(g.phase==='check'||g.phase==='lost'){ball.position.copy(g.phase==='check'?palms(owner):HELD.clone().applyMatrix4(who.matrixWorld))}
     else {
       const q=driveTime/.2;
       const start=((g.handAt??0)*1.65+.5)%1;
       const height=driving&&q<2?(q<1?4*start*(1-start)*(1-q*q):1-(2-q)**2):bounce;
       ball.position.set(-.47*ballSide,.122+.91*height,.39-.42*split).applyMatrix4(who.matrixWorld);
+      // The ball changes spin through the legs instead of turning as a rigid prop.
+      ball.rotation.set(t*5.2,.26*Math.sin(ph*Math.PI*2),-.78*across*plant);
       if(catching)ball.position.lerp(HELD.clone().applyMatrix4(who.matrixWorld),1-ease(g.time/.14));
     }
   }

@@ -223,3 +223,26 @@
 #tour .homeCopy small:first-child{color:#ffcb6e;letter-spacing:.07em;margin-bottom:3px;text-transform:uppercase}
 #tour .homeCopy small:last-child{color:#dce7fa;margin-top:3px}
 .homeCourt b{color:#ffcc6d;font-size:21px}
+/* Coach recap and on-demand shot map */
+#tour .seasonCTA small.style26{font:700 14px/1.35 Barlow;text-align:left;letter-spacing:.015em}
+#recap .coach26,.plan26,.compare26{background:linear-gradient(115deg,#113e43,#122039 87%);border:1px solid #38817b;border-radius:12px;padding:10px 13px}
+#recap .coach26 summary{display:flex;align-items:center;gap:8px;cursor:pointer;min-height:37px;line-height:1.15;font-size:17px}
+.coach26 summary::-webkit-details-marker{display:none}
+.coach26 summary:after{content:'+';color:#fff;font-size:22px}
+.coach26[open] summary:after{content:'−'}
+.coach26 summary b{margin-left:auto;white-space:nowrap;color:#fff}
+.coach26 summary span,.compare26 small,.plan26 small{color:var(--mint);letter-spacing:.06em;font-weight:700;font-size:13px}
+.ratio26{background:#071423;border-radius:9px;overflow:hidden;margin:6px 0 9px}
+.ratio26 i{background:var(--mint);height:5px;display:block}
+.coach26 p,.plan26 p{color:#f4f9ff;line-height:1.28;margin:5px 0;font-weight:500}
+#recap .start26,#tour .start26{background:#75ebca;color:#042132;font-weight:700}
+.coach26 .start26,.plan26 .start26{display:flex;justify-content:space-between;align-items:center;width:100%;margin-top:11px;gap:6px;font-size:17px}
+.start26 span+span{font-size:15px;text-align:right}
+.compare26 b{display:block;font:400 23px Anton;margin-top:3px}
+.compare26 em{font:600 16px Barlow;color:#c8dfef}
+.court26 svg{display:block;width:100%;max-width:395px;margin:6px auto}
+#recap .court26 summary{color:#c6daef;min-height:32px}
+@media(max-width:365px){#recap .coach26 summary{font-size:15px;gap:5px}.coach26 .start26,.plan26 .start26{padding-inline:7px}.start26 span+span{font-size:14px}}
+@media(orientation:portrait){
+ #panel:has(#recap:not([hidden]) .court26[open]){max-height:73%}
+}
