@@ -1,0 +1,45 @@
+/* Opening session. The hoop and the overlay share one coordinate space. */
+#driveway{position:fixed;inset:0;margin:0;padding:0;border:0;width:100%;height:100%;max-width:none;max-height:none;overflow:hidden;background:#0b1524;color:var(--bone);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+#driveway[open]{display:flex;align-items:center;justify-content:center}
+#driveway::backdrop{background:#09111e}
+#driveway:before{content:'';position:absolute;inset:-40px;background:var(--yard) center/cover;filter:blur(24px) brightness(.42)}
+#yardScene{position:relative;width:min(100%,65dvh);height:100%;overflow:hidden;isolation:isolate;cursor:pointer;outline:none}
+#yardPhoto,#yardFx{position:absolute;display:block;pointer-events:none}
+#yardScene:after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,#0e1327d9,transparent 17%,transparent 62%,#09101f26 73%,#080f20eb 92%,#070e1c)}
+#yardTop,#yardControls{position:absolute;z-index:1;left:50%;transform:translateX(-50%);width:min(100%,65dvh);padding-inline:clamp(14px,4.6vw,26px)}
+#yardTop{top:max(12px,env(safe-area-inset-top));display:flex;align-items:center;justify-content:space-between;pointer-events:none}
+#yardTop button{pointer-events:auto;background:#091425b8;border:1px solid #ffffff47;font-size:15px;min-width:65px;border-radius:26px}
+#yardTop strong{display:block;font:italic 400 clamp(20px,3.55dvh,33px)/1.2 Anton,Impact,sans-serif;letter-spacing:.025em;transform:skew(-4deg);text-shadow:1px 2px 4px #0006}
+#yardTop strong i{color:#ffca53}
+#yardTop small,#yardLegend{font:700 clamp(11px,1.58dvh,15px)/1.2 Barlow,sans-serif;letter-spacing:.13em;text-transform:uppercase}
+#yardTop small{display:block;margin-top:3px;text-shadow:0 1px 4px #000}
+#yardControls{bottom:max(16px,env(safe-area-inset-bottom));display:grid;gap:clamp(7px,1.55dvh,16px);text-align:center;pointer-events:none}
+#yardLegend{color:#ffcf64;text-shadow:0 1px 4px #000;display:flex;align-items:center;justify-content:center;gap:10px}
+#yardLegend:before,#yardLegend:after{content:'';width:26px;height:2px;background:#ffca53}
+#yardHint{font:400 clamp(21px,min(6.6vw,3.6dvh),35px)/1.18 Anton,Impact,sans-serif;text-shadow:0 2px 6px #0009;letter-spacing:.01em;text-transform:uppercase}
+#yardTrack{height:14px;position:relative;margin:4px 5px 5px;border-radius:9px;background:#f8fbff40;box-shadow:0 0 0 2px #0711288f}
+#yardTrack b{display:block;position:absolute;inset:0 32%;border-radius:4px;background:linear-gradient(90deg,#ff9e21,#ffdc6b 45% 55%,#ff9e21);box-shadow:0 0 14px #ffa73175}
+#yardTrack i{position:absolute;top:-6px;bottom:-6px;background:white;width:6px;border-radius:3px;box-shadow:0 0 0 2px #0e1529,0 1px 8px #081529;transform:translateX(-50%)}
+#yardAction,#yardHands{pointer-events:auto;width:100%}
+#yardAction,#yardHands button{font:400 clamp(19px,2.85dvh,28px)/1.1 Anton,Impact,sans-serif;text-transform:uppercase;height:clamp(46px,7dvh,66px);border-radius:12px;background:linear-gradient(110deg,#ff7338,#ffa647);color:#1b1009;box-shadow:inset 0 -3px #ab3e185c}
+#yardHands{display:flex;gap:10px}
+#yardHands button{flex:1}
+#yardHands button:not(.cue){color:white;background:#273548;box-shadow:inset 0 0 0 1px #ffffff42}
+#yardControls button:disabled{opacity:.68}
+#yardFeedback{position:absolute;z-index:1;top:44%;left:50%;transform:translate(-50%,-50%) skew(-6deg);font:400 clamp(20px,3.4dvh,32px)/1.18 Anton,Impact,sans-serif;text-transform:uppercase;white-space:nowrap;color:#fff4db;background:#091425ec;border-left:5px solid var(--sun);padding:7px 15px;pointer-events:none}
+#yardFeedback:empty{display:none}
+@media (max-height:680px){
+ #yardControls{gap:6px;bottom:max(10px,env(safe-area-inset-bottom))}
+ #yardTrack{height:11px}
+ #yardTop{top:max(7px,env(safe-area-inset-top))}
+}
+@media (min-aspect-ratio:1/1){
+ #driveway[open]{display:grid;grid-template-columns:65dvh min(42vw,420px);grid-template-rows:1fr 2fr;justify-content:center}
+ #yardScene{grid-area:1 / 1 / 3 / 2}
+ #yardScene:after{background:linear-gradient(0deg,#060e2133,transparent 20%)}
+ #yardTop,#yardControls{width:100%;position:relative;inset:auto;transform:none;padding-inline:clamp(16px,3vw,34px)}
+ #yardTop{grid-area:1 / 2;align-self:end}
+ #yardControls{grid-area:2 / 2;align-self:start;margin-top:clamp(20px,6dvh,58px);gap:clamp(9px,2dvh,22px)}
+ #yardHint{font-size:clamp(20px,4dvh,35px)}
+}
+@media (max-aspect-ratio:1/1){#yardTop.inFlight>div{opacity:0}#yardTop>div{transition:opacity .15s}}

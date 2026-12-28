@@ -20,7 +20,7 @@ button[aria-pressed=true]{background:var(--bone);color:var(--ink)}
 button:disabled{opacity:.4;cursor:default}
 .go:active{background:#ff6a42}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style></head><body>
+</style><link rel="stylesheet" href="driveway.css?v=22"></head><body>
 <style>
 #stage{position:relative;flex:1 1 0;min-height:220px;touch-action:manipulation;user-select:none;-webkit-user-select:none;overflow:hidden;background:#8c3d31}
 #gl,#ov{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:contain}
@@ -59,6 +59,19 @@ header button{background:#151113b8;padding:8px 11px}
 </div>
 <div id="tourArt" hidden><div id="artLabel"></div><strong>WORLD<br><i>TOUR</i></strong><div class="artLine"></div></div>
 </main>
+<dialog id="driveway" aria-labelledby="yardLabel">
+ <div id="yardScene" tabindex="-1" autofocus>
+  <img id="yardPhoto" alt="" draggable="false"><canvas id="yardFx" aria-hidden="true"></canvas>
+  <span id="yardFeedback" role="status"></span>
+ </div>
+ <div id="yardTop"><div><strong>GHOST <i>COURT</i></strong><small id="yardLabel"></small></div><button id="yardSkip"></button></div>
+ <div id="yardControls">
+  <div aria-live="polite"><div id="yardLegend"></div><div id="yardHint"></div></div>
+  <div id="yardTrack"><b id="yardGold"></b><i id="yardPin"></i></div>
+  <button id="yardAction"></button>
+  <div id="yardHands" hidden><button id="yardLeft"></button><button id="yardRight"></button></div>
+ </div>
+</dialog>
 <dialog id="worldDialog" aria-labelledby="worldQuestion">
   <p id="worldQuestion"></p><div class="pair"><button id="worldCancel"></button><button id="worldAccept"></button></div>
 </dialog>
@@ -194,7 +207,7 @@ input[type=range]{width:100%;height:36px;margin:0;accent-color:var(--hot)}
  <p id="matchMsg" role="status"></p><button class="go" id="match"></button><button data-back data-t="menu"></button>
 </div></section>
 <style>#vdown{display:grid;place-items:center;min-height:44px;background:var(--dim);border-radius:4px;color:inherit;text-decoration:none;text-align:center}</style>
-<script src="three.min.js?v=10"></script><script src="ball.js?v=21"></script><script src="league.js?v=14"></script><script src="hub.js?v=15"></script><script src="arena.js?v=21"></script><script src="world.js?v=21"></script><script src="tour.js?v=21"></script><script src="captain.js?v=21"></script><script src="season.js?v=21"></script><script src="court-audio.js?v=20"></script><script src="beat.js?v=20"></script>
+<script src="three.min.js?v=10"></script><script src="ball.js?v=21"></script><script src="league.js?v=14"></script><script src="hub.js?v=15"></script><script src="arena.js?v=21"></script><script src="world.js?v=21"></script><script src="tour.js?v=21"></script><script src="captain.js?v=21"></script><script src="season.js?v=22"></script><script src="court-audio.js?v=20"></script><script src="beat.js?v=20"></script><script src="driveway.js?v=22"></script>
 <script>
 {
 const PAGE='';
@@ -269,7 +282,8 @@ const dress=plain=>{if(!lost&&!team&&!CL?.rec)World.player(S.av,S.ex,plain?null:
 const size=()=>{if(lost||(CL&&CL.rec))return;const r=$('stage').getBoundingClientRect();if(!r.width||!r.height)return;DP=Math.min(devicePixelRatio||1,r.width>900?1.25:1.75);OW=r.width;OH=r.height;World.size(OW,OH,DP);ov.width=OW*DP;ov.height=OH*DP};
 const word=(s,cx,cy,px,col,k=1)=>{x.font=`400 ${px}px Anton,Impact,sans-serif`;x.textAlign='center';x.lineJoin='round';const w=x.measureText(s).width,m=OW-24;x.save();x.translate(cx,cy);if(w>m)k*=m/w;x.scale(k,k);x.strokeStyle='#151113';x.lineWidth=px*.16;x.strokeText(s,0,0);x.fillStyle=col;x.fillText(s,0,0);x.restore()};
 const slam=(s,col)=>fx.push({s,col,t:now()});
-const frame=()=>{requestAnimationFrame(frame);if(document.hidden||lost||(busy&&mode==='edit'))return;const n=now(),t=n/1000;x.setTransform(ov.width/OW,0,0,ov.height/OH,0,0);x.clearRect(0,0,OW,OH);
+const yard=$('driveway');
+const frame=()=>{requestAnimationFrame(frame);if(yard.open||document.hidden||lost||(busy&&mode==='edit'))return;const n=now(),t=n/1000;x.setTransform(ov.width/OW,0,0,ov.height/OH,0,0);x.clearRect(0,0,OW,OH);
  if(mode==='run'){run3.frame(n);return}if(G&&!team)run3.classic(n);if(CL)clip(n,t);else if(G)play(n,t);else{const at=World.draw({mode:mode==='edit'?'edit':'home',tour:mode==='tour'||mode==='recap'?run3.hero():null,preview:mode==='road',turn,mood:mode==='edit'&&n<moodT?moodN:undefined,t,beat:(t*1.6667)%1,beat2:t*.8333,levels:fin&&mode==='end'?fin.L:[1,0,1,0,0],calm});if(at&&at.me&&!team&&mode!=='road'){const p=Math.min(24,OW*.056,OH*.071),dx=Math.min(OW*.25,Math.max(OW*.18,OW*.5-at.me)),right=OW/2+dx;word(t2().you,OW/2-dx,OH-12,p,'#ffd23a');const label=t2().foe(rival.name);x.font='400 '+p+'px Anton,Impact,sans-serif';word(label,right,OH-12,p,'#9fe4ff',Math.min(1,(2*(OW-right)-14)/x.measureText(label).width))}}
  fx=fx.filter(f=>{const u=(n-f.t)/900;if(u>1)return false;x.globalAlpha=u>.7?(1-u)/.3:1;word(f.s,OW/2,OH*.74,Math.min(84,OW*.17),f.col,calm?1:1+.5*Math.pow(1-Math.min(1,u*6),2));x.globalAlpha=1;return true})};
 const play=(n,t)=>{const i=G.i,bt=((n-G.base)/600%1+1)%1,ph=((n-G.base)%P+P)%P,L=levels(tally(G.q,G.b,G.old).r.slice(0,i+(G.shown?1:0)));music(L,G.vibe,true);
@@ -511,6 +525,7 @@ dress();foe();
 (document.fonts?Promise.race([document.fonts.load('400 40px Anton'),new Promise(r=>setTimeout(r,2500))]).catch(()=>{}):Promise.resolve()).then(()=>{dress()});
 /* start at once; restored data may come late and must not pull the player out of what they are doing */
 boot();if(hot&&hot.ready)hot.ready(d=>{if(d&&d.S&&!face?.photo&&mode==='home'&&!G&&!CL&&!shot0)boot(d)});else if(hot&&hot.data)boot(hot.data);
+if(!lost&&!rival.real&&mode==='tour'&&window.Driveway)run3.intro(calm);
 requestAnimationFrame(frame);
 }
 </script></body></html>

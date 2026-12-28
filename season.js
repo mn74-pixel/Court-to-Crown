@@ -448,7 +448,7 @@ window.WorldRun=({$,S,show,now,fill,esc,lost})=>{
   while(music<n+90){Beat.step(step++,(music-n)/1000,S.vibe,[1,1,+!!g.combo,+(g.score[0]>=5),+(g.score[0]>=15)],false);music+=150}
   World.halfCourt(g,sim,close,map.hidden?null:overhead);drawUI();
  }
- return {screen,frame,graphics,back:()=>{const was=fromTour;fromTour=false;return was?'tour':'home'},
+ return {screen,frame,graphics,intro:calm=>Driveway.start({$,S,p,now,calm}),back:()=>{const was=fromTour;fromTour=false;return was?'tour':'home'},
   classicTap(){oldTime=now();activeUntil=oldTime+6500},classic(n){count(n,(n-oldTime)/1000);oldTime=n},
   hero:()=>({round:stage(),tab,champ:p.round===15&&!game?.exhibition})};
 };

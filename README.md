@@ -1,12 +1,18 @@
 # Ghost Court
 
-An English and Spanish 3D basketball game. The default screen opens World Tour, a solo 3×3 career. **Shooting duels** opens the original rhythm game. Time ten shots against a rival’s ghost and save or share a highlight video. Music is optional. Challenge links preserve the shot timings and style without overriding a friend’s audio settings.
+An English and Spanish 3D basketball game. A short driveway warm-up introduces World Tour, a solo 3×3 career. **Shooting duels** opens the original rhythm game. Time ten shots against a rival’s ghost and save or share a highlight video. Music is optional. Challenge links preserve the shot timings and style without overriding a friend’s audio settings.
 
 Plain HTML, CSS and JavaScript with no build step. To run it locally:
 
     python3 -m http.server 8000
 
 Then open http://localhost:8000. Opening index.html directly also works with manual face fitting. Automatic fitting needs the local web server.
+
+## The driveway
+
+The one-time prologue starts before World Tour on a fresh save. Tap the scene or press **Shoot** when the white line reaches gold. Take three shots, then swipe left and right for four crossovers. Space shoots and A/D or the arrow keys change hands. Select **World Tour** to start your career. **Skip** dismisses the prologue permanently for this browser. Challenge links go straight to the duel.
+
+The background is an AI reconstruction based on a supplied driveway image. The ball uses the same flight, collision and sound routines as the main game. The workout has its own completion flag and gives no credits, stats or daily practice time. Existing players can try the introduction once with `?intro=1` before it has been completed or skipped. Starting a new season does not bring it back.
 
 ## Captain mode
 
@@ -102,6 +108,7 @@ From this directory with Node.js installed, run the five independent checks.
     node tests/ball.js
     node tests/tour.js
     node tests/audio.js
+    node tests/driveway.js
 
 They cover legacy scoring, ten-player round trips, 1,000 seeded lineup pairs and 2,160 legacy flights, 108 half-court trajectories, the 15-game career, drills, daily rewards, missed days, overtime, audio timing, muting, sample integrity and contact deduplication.
 

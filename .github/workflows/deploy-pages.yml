@@ -22,7 +22,7 @@ jobs:
       - name: Stage game resources
         run: |
           mkdir public
-          cp index.html *.css *.js three-LICENSE.txt .nojekyll public/
+          cp index.html driveway.jpg *.css *.js three-LICENSE.txt .nojekyll public/
           cp -R face fonts models public/
       - uses: actions/upload-pages-artifact@v4
         with:
