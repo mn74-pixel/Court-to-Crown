@@ -3,8 +3,14 @@
 const careerCourts=[
  ['Sunset Row','#ffc450','#18324a'],['Grove Park','#ffe693','#153f48'],['East Bridge','#4dfaff','#212052'],
  ['Foundry','#ff8146','#542932'],['Ice House','#74efff','#16476a'],['Varsity Hall','#fff19c','#155044'],
+ ['Shipyard','#5ccbed','#193154'],['Ironworks','#ffca87','#5a2632'],
  ['Dock Nine','#66edce','#0c464b'],['Metro Dome','#fd819d','#531535'],['Crown Hall','#ffa83b','#162d57'],
- ['Luz Arena','#ffe38a','#732339'],['Baltic Dome','#70d7ff','#152749'],['Danube Hall','#f998ff','#452365'],
+ ['Luz Arena','#ffe38a','#732339'],['La Villette','#ff7b99','#423269'],['Baltic Dome','#70d7ff','#152749'],['Navigli','#6dfff5','#004141'],['Spree','#ff9f4b','#512b14'],['Danube Hall','#f998ff','#452365'],
+ ['Tokyo Bay','#ff8097','#492248'],['Neon Heights','#93ebff','#2c215b'],
+ ['Brooklyn Pier','#ffc762','#482541'],['Queens Plaza','#70edce','#193c45'],
+ ['Gold City','#ffd76a','#6d4014'],['Marina Lights','#80efff','#122c55'],
+ ['Manila Bay','#ffa072','#602633'],['Pasig Dome','#e4fb64','#1c3246'],
+ ['Harbour Hall','#68f3ff','#1e3472'],['Seoul Sky','#ed88ff','#2d2950'],
  ['Summit','#ff5e55','#441326'],['Sol Arena','#ffbe57','#771b39'],['Grand Arena','#ffd368','#111d3b']
 ];
 window.CourtArena=({scene,floor,sun,tex,street,extras})=>{

@@ -60,6 +60,7 @@ const live=(p,rand=seed())=>{const g=new T.Game(p,'match',p.round,rand);tick(g,.
 {
  const p=T.load(),rng=seed();
  for(let r=0;r<T.total;r++){
+  const pending=Journey.pending(p);if(pending>=0)assert(Journey.decide(p,pending,0));
   const g=live(p,rng);let n=0;
   while(!g.done&&n++<100000){
    const side=g.side<0?'L':'R';
@@ -72,10 +73,10 @@ const live=(p,rand=seed())=>{const g=new T.Game(p,'match',p.round,rand);tick(g,.
   assert.equal(T.settle(p,g),undefined);assert.equal(p.round,r+1);
   for(let i=0;i<2;i++)assert.equal(g.score[i],g.stats[i].made+g.stats[i].two);
  }
- assert.equal(p.cups,1);assert.equal(p.bracket.length,3);assert.equal(p.wins,15);assert.equal(p.start,p.day+1);
+ assert.equal(p.cups,1);assert.equal(p.bracket.length,3);assert.equal(p.wins,T.total);assert.equal(p.start,p.day+1);
  const replay=live(p);replay.score=[21,0];replay.done=true;T.settle(p,replay);assert.equal(p.cups,1);
- const loss=live(p);loss.score=[19,21];loss.done=true;assert.equal(T.settle(p,loss),5);assert.equal(p.wins,16);
- console.log('Career complete, 15 wins and 1 cup. Replay and defeat verified.');
+ const loss=live(p);loss.score=[19,21];loss.done=true;assert.equal(T.settle(p,loss),5);assert.equal(p.wins,T.total+1);
+ console.log('Career complete, 30 wins and 1 cup. Replay and defeat verified.');
 }
 {
  let n=0;
@@ -177,7 +178,7 @@ console.log('Clock correction, end-of-circuit defense, crossover window and prac
   assert.equal(trained.skills[i],102);assert.equal(trained.practice[i],34);
   assert.equal(T.level(trained,i),5);
  });
- for(let i=0;i<15;i++){
+ for(let i=0;i<T.total;i++){
   const fresh=new T.Game(T.load({...rookie,round:i}));
   const expert=new T.Game(T.load({...trained,round:i}));
   assert(fresh.width<expert.width&&fresh.defenseWindow<expert.defenseWindow);

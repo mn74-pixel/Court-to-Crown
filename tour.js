@@ -1,7 +1,9 @@
 /* World run. Pure game and training rules; units are seconds and metres. */
 (function(host){
 'use strict';
-const clubs=['Brick Lane','West Park','Block Kings','Forge','City North','Academy','Harbor','Capital','Nationals','Lisbon','Riga','Belgrade','Canada','Spain','USA'];
+if(!host.Finish&&typeof require==='function')require('./finish.js');
+if(!host.Journey&&typeof require==='function')require('./journey.js');
+const J=host.Journey,clubs=J.clubs;
 const homeMax=6;
 const total=clubs.length, goal=600, prices=[8,18,12,10];
 const trainingXP=3;
@@ -25,11 +27,12 @@ function load(s={},day=dateId()){
   boosts:arr(s.boosts,4,5),cups:num(s.cups),records:[],bracket:[]};
  if(p.focus&&p.focus.round>p.round)p.focus=null;
  if(Array.isArray(s.bracket))p.bracket=s.bracket.slice(0,3).map(x=>arr(x,2,1000));
- if(Array.isArray(s.records))p.records=s.records.filter(x=>Array.isArray(x)&&x.length===5&&x.every(y=>Number.isInteger(y)&&y>=0&&y<10000)&&x[0]<total).slice(0,40);
+ if(Array.isArray(s.records))p.records=s.records.filter(x=>Array.isArray(x)&&(x.length===5||x.length===6&&x[5]===1)&&x.every(y=>Number.isInteger(y)&&y>=0&&y<10000)&&x[0]<total).slice(0,40).map(r=>r.slice());
  if(s.previous&&num(s.previous.day)&&s.previous.day<p.day){
   const q=s.previous;
   p.previous={day:q.day,active:clamp(Number(q.active)||0,0,86400),missed:num(q.missed),streak:num(q.streak)};
  }
+ J.migrate(p,s);
  p.club=host.Leadership.progress(p).earned?host.Leadership.name(s.club):'';
  calendar(p,day);return p;
 }
@@ -79,13 +82,14 @@ function buy(p,i){
  p.boosts[i]++;p.coins-=prices[i];return true;
 }
 function settle(p,g){
- if(g.exhibition||g.done!==true||g.claimed||g.mode!=='match')return;
+ if(g.network||g.exhibition||g.done!==true||g.claimed||g.mode!=='match')return;
  g.claimed=true;Review.finish(p,g);
  const win=g.score[0]>g.score[1],money=win?14:5;
+ J.finish(p,g,win);
  p.coins+=money;p.played++;
- p.records.unshift([g.round,...g.score,g.stats[0].made,g.stats[0].fg]);p.records.length=Math.min(40,p.records.length);
+ p.records.unshift([g.round,...g.score,g.stats[0].made,g.stats[0].fg,...(g.playIn?[1]:[])]);p.records.length=Math.min(40,p.records.length);
  if(win){p.wins++;if(!p.start)p.start=p.day+1;
-  if(g.round===p.round&&p.round<total){if(p.round>=12)p.bracket[p.round-12]=g.score.slice();p.round++;if(p.round===total)p.cups++}}
+  if(g.round===p.round&&p.round<total){if(p.round>=27)p.bracket[p.round-27]=g.score.slice();p.round++;if(p.round===total)p.cups++}}
  return money;
 }
 const stats=()=>({fg:0,made:0,two:0,long:0,ast:0,reb:0,to:0});
@@ -126,11 +130,15 @@ const drill=['handle','pass','shoot','guard'];
 class Game{
  constructor(profile,mode='match',round=profile.round,rng=Math.random){
   this.p=profile;this.mode=mode;this.round=clamp(round,0,total-1);this.rng=rng;this.training=mode!=='match';
+  this.perks=J.perks(profile);
+  this.playIn=!this.training&&this.round===profile.round&&profile.journey.route;
+  this.rival=J.opponent(profile,this.round);
+  this.targetScore=this.playIn?7:21;
   this.book=this.training?null:Review.observe();
-  this.score=[0,0];this.stats=[stats(),stats()];this.clock=600;this.elapsed=0;this.ot=null;
+  this.score=[0,0];this.stats=[stats(),stats()];this.clock=this.playIn?180:600;this.elapsed=0;this.ot=null;
   this.good=0;this.reps=0;this.combo=0;this.best=0;this.sequence=0;this.events=[];
   this.attack=0;this.shooter=0;this.done=false;this.cool=0;this.feedback='';this.flash=0;
-  this.side=1;this.pos=base.map(a=>[...a]);this.diff=this.training?0:this.round/(total-1);
+  this.side=1;this.pos=base.map(a=>[...a]);this.diff=this.training?0:this.round/(total-1)*(this.playIn ? .75 : 1);
   this.newPoss(mode==='guard'?1:0,'check');
   if(mode==='handle'){
    this.hand=-this.side;
@@ -161,13 +169,15 @@ class Game{
  }
  get width(){
   const p=this.p,close=this.range===1;
-  if(this.training)return (close?.16:.108)*form(p);
+  if(this.training)return (close?.16:.108)*form(p)*(this.setGoal?.reed ? .52 : 1);
   const base=close?.075-.021*this.diff:.026-.004*this.diff;
   const space=this.open*(this.drive?.012+.002*level(p,0):.003+.00135*level(p,1));
   const skill=level(p,2)*(close?.008:.0046);
   const help=p.boosts[1]*.002+((this.used||p.boosts)[0]?.009:0);
-  return (base+space+skill+help)*form(p);
+  const touch=close?this.perks.rim:this.perks.deep+(this.shooter===1?this.perks.wing:0);
+  return (base+space+skill+help+touch)*form(p);
  }
+ get canDunk(){return this.mode==="match"&&!this.exhibition&&!this.network&&!this.attack&&!!this.drive&&!!this.open&&this.range===1&&this.how!=="board"}
  get range(){return range(...this.pos[this.shooter])}
  // Each set specifies dribbles rather than absolute directions. Keep possession
  // in the actual hand after a mistake so the next cue is still possible.
@@ -244,18 +254,22 @@ class Game{
  get window(){return this.mode==='handle'?(.22+level(this.p,0)*.004)*form(this.p):this.width}
  get defenseWindow(){
   if(this.training)return .32*form(this.p);
-  return (.14+.022*level(this.p,3)+((this.used||this.p.boosts)[2]?.055:0)-.042*this.diff)*form(this.p);
+  return (.14+this.perks.block+.022*level(this.p,3)+((this.used||this.p.boosts)[2]?.055:0)-.042*this.diff)*form(this.p);
  }
  get showLane(){return this.training||!this.attack||this.aiMoved||this.plan==='putback'}
  get crossWindow(){
   const extra=!this.training&&!this.exhibition&&(this.used||this.p.boosts)[3] ? .014 : 0;
-  return Math.max(this.width,(.113+level(this.p,0)*.009-.041*this.diff)*form(this.p))+extra;
+  return Math.max(this.width,(.113+level(this.p,0)*.009-.041*this.diff)*form(this.p))+extra+this.perks.cross;
  }
  get recipients(){return [1,0,2].filter(j=>j!==this.shooter)}
  get dist(){return Math.abs(this.needle-this.center)}
  train(i,yes){
   this.reps++;this.combo=yes?this.combo+1:0;this.best=Math.max(this.combo,this.best);
-  if(yes){this.good++;this.p.skills[i]+=trainingXP;this.p.practice[i]++;if(this.p.practice[i]%rewards[i]===0)this.p.coins++}
+  if(!yes)return;
+  if(this.setGoal?.reed&&this.perks.extra)this.p.journey.xp[5]+=2;
+  this.good++;this.p.skills[i]+=trainingXP+(this.perks.extra?1:0);
+  this.p.practice[i]++;
+  if(this.p.practice[i]%rewards[i]===0)this.p.coins++;
  }
  act(key){
   if(this.done||this.phase!=='live'||this.cool>0)return false;
@@ -281,7 +295,7 @@ class Game{
   }
   if(key.startsWith('pass')&&['pass','match'].includes(this.mode)){
    const target=this.recipients[dir<0?0:1];
-   const ok=correct||(!this.training&&this.rng()<(.24+level(this.p,1)*.025)*form(this.p));
+   const ok=correct||(!this.training&&this.rng()<(.24+this.perks.pass+level(this.p,1)*.025)*form(this.p));
    const bounce=ok&&(this.training?this.reps%2===1:!!this.drive||this.shooter!==0&&target!==0);
    this.lastPass={from:this.shooter,to:target,ok,correct,bounce,duration:bounce?.56:.42};
    this.phaseTo('pass');return true;
@@ -291,7 +305,7 @@ class Game{
    const dir=this.needle<this.center?-1:1;
    Review.mark(this.book,2,ok?null:dir<0?'early':'late',this.pos[this.shooter]);
    const error=ok?Math.round(7*this.dist/this.width):Math.min(16,8+Math.round(28*(this.dist-this.width)));
-   this.release(ok,this.dist<Math.min(.045,this.width*.55),dir,error);return true;
+   this.release(ok,this.dist<Math.min(.045+(this.canDunk?this.perks.rim:0),this.width*.55),dir,error);return true;
   }
   return false;
  }
@@ -300,7 +314,11 @@ class Game{
   const z=this.stats[this.attack],points=this.range;
   z.fg++;if(points===2)z.long++;
   this.flight={ok,points,clean:ok&&clean,dir,error,scored:false,ev:0};
-  if(host.BallSim)this.flight.path=host.BallSim.courtShot(...this.pos[this.shooter],this.flight);
+  if(this.canDunk&&ok&&clean){
+   this.flight.clean=false;
+   this.flight.path=host.Finish.path(...this.pos[this.shooter]);
+   this.dunks=(this.dunks||0)+1;
+  }else if(host.BallSim)this.flight.path=host.BallSim.courtShot(...this.pos[this.shooter],this.flight);
   this.phaseTo('air');
  }
  scoreBall(){
@@ -319,12 +337,12 @@ class Game{
  endFlight(){
   const f=this.flight;
   if(this.training){this.newPoss(this.attack,'rep');return}
-  if((this.ot?this.score[this.attack]-this.ot[this.attack]>=2:Math.max(...this.score)>=21||this.clock<=0)){this.finishClock();return}
+  if((this.ot?this.score[this.attack]-this.ot[this.attack]>=2:Math.max(...this.score)>=this.targetScore||this.clock<=0)){this.finishClock();return}
   if(f.ok){this.newPoss(1-this.attack,'clear');return}
   // Long rebounds give the wings a better chance than a short drop in traffic.
   const drop=f.path?.drop;
   const chance=drop?clamp(.11+.045*Math.hypot(drop.x,drop.z),.11,.36):.18;
-  const keep=this.rng()<chance;
+  const keep=this.rng()<chance+(this.attack?-1:1)*this.perks.board;
   const side=keep?this.attack:1-this.attack;
   this.stats[side].reb++;this.newPoss(side,keep?'board':'clear');this.say(keep?'oreb':'dreb',.75)
  }

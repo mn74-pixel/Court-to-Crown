@@ -3,7 +3,7 @@
 (function(host){
 'use strict';
 const kinds=['handle','pass','shoot','guard'];
-const styleIds=[0,1,2,3,2,1,3,1,2,1,3,2,3,1,0];
+const styleIds=[0,1,2,3,2,1,3,1,2,1,3,2,3,1,0,2,3,1,2,3,1,2,1,0,3,1,2,3,1,0];
 const styles=[
  {deep:.44,cut:.31,pace:0,tag:['Balanced','Equilibrado']},
  {deep:.67,cut:.16,pace:-.06,tag:['Perimeter shooters','Tiro exterior']},
@@ -18,7 +18,7 @@ function play(round,r){
 const targets=[4,4,3,3],limit=6;
 function load(s){
  if(!s||!Number.isInteger(s.i)||!kinds[s.i]||![s.good,s.n].every(Number.isSafeInteger)||
-    s.good<0||s.good>=s.n||s.n<3||s.n>5000||!Number.isInteger(s.round)||s.round<0||s.round>=15)return null;
+    s.good<0||s.good>=s.n||s.n<3||s.n>5000||!Number.isInteger(s.round)||s.round<0||s.round>=30)return null;
  return {i:s.i,good:s.good,n:s.n,round:s.round,trained:s.trained===true};
 }
 function observe(){
@@ -59,7 +59,7 @@ function check(g){
  // Keep the result of the last shot, catch or hand change visible.
  if(g.phase==='air'||g.phase==='catch'||g.cool>0)return false;
  s.ended=true;s.met=g.good>=s.target;
- if(!s.band&&s.met&&g.p.focus?.i===s.i)g.p.focus.trained=true;
+ if(!s.band&&!s.reed&&s.met&&g.p.focus?.i===s.i)g.p.focus.trained=true;
  return true;
 }
 host.MatchReview={scout,play,observe,mark,suggest,finish,load,series,check,targets,limit};

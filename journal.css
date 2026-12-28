@@ -1,0 +1,38 @@
+#tour .badge32,#tour .back32,#tour .auto32,#tour .alt32,#recap .alt32{font:700 15px Barlow,system-ui;color:#89ffdf;background:#112940;border:1px solid #295169}
+#tour .badge32{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;gap:6px;min-height:44px}
+#tour .badge32 span+span{color:#e8f4ff}
+#tour .passport32,.event32{background:linear-gradient(112deg,#0c1a32 25%,#15365a88),repeating-linear-gradient(124deg,#2c4b7500 0 14px,#72fff120 14px 15px),radial-gradient(ellipse at 87% 14%,#087e91,#081225 80%);box-shadow:inset 0 1px #aadfff54;border:1px solid #3c5379;border-radius:14px;padding:15px;position:relative;overflow:hidden}
+#tour .passport32{display:grid;grid-template-columns:55% 45%;align-items:center}
+#tour .passport32 svg{width:100%;font-weight:700}
+.passport32 h2,.passport32 strong,.event32 h2{overflow-wrap:anywhere;text-transform:uppercase;font:400 24px/1.26 Anton,Impact;letter-spacing:.015em}
+.passport32 strong,.event32 h2{color:#ffce62}
+#tour .passport32 small,.event32 header span,.phone32 em,#tour .phone32 p small{color:#80ffdb;font-style:normal;font-weight:700}
+.passport32 p,.event32 p{margin:5px 0 0;font:600 16px/1.27 Barlow,sans-serif}
+.grid32{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#tour .spec32{padding:10px 11px;background:#142742;text-align:left;border:1px solid #32486d;opacity:1;color:#dae6fa}
+#tour .spec32 b{font:400 19px/1.4 Anton,sans-serif;letter-spacing:.03em;text-transform:uppercase}
+#tour .spec32:disabled{background:#101d31;color:#a6bad2}
+#tour .spec32.on32{background:linear-gradient(121deg,#114355,#0d374a);border-color:#6bfada;color:#97ffe6}
+.grid32 i,.phone32 i{display:block;height:5px;background:#040e20;border-radius:6px;overflow:hidden;margin:5px 0}
+.grid32 em,.phone32 i em{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#2099cd,#69ffd8)}
+.event32 header{display:flex;align-items:center;justify-content:space-between;font-size:15px;background:transparent;position:static;padding:0 0 10px;gap:5px}
+#tour .option32{display:flex;width:100%;align-items:center;justify-content:space-between;text-align:left;margin-top:8px;background:#09172cd9;border:1px solid #476583;font:700 17px Barlow,sans-serif;padding:9px 12px}
+#tour .option32 small{color:#8cffdc;margin-top:3px}
+#tour .phone32 div{display:grid;grid-template-columns:43% 1fr 30px;align-items:center;padding:4px 0;gap:5px;font-size:15px}
+.phone32 div b{text-align:right}
+#tour .phone32 p{border-top:1px solid #304762;margin-top:7px;line-height:1.28}
+#tour .phone32 p small{margin-bottom:4px}
+#tour .passport32 h2{margin:5px 0}
+#tour .back32{align-self:start}
+#tour .option32:active,#tour .spec32:enabled:active{border-color:#ffe698;background:#225371}
+#tour .passport32 .back32{padding:4px 8px;min-height:40px;font-size:14px}
+#tour:has(.passport32){gap:7px}
+#tour .passport32{padding:9px 14px}
+#tour .passport32 p{font-size:14px}
+#tour .spec32{padding:6px 10px}
+#tour .spec32 b{font-size:17px}
+#tour .spec32 i{margin:3px 0}
+@media (orientation:portrait){
+ #panel:has(#tour:not([hidden]) .passport32){max-height:68%}
+ #panel:has(#tour:not([hidden]) .event32){max-height:64%}
+}
