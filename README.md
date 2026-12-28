@@ -1,6 +1,6 @@
 # Ghost Court
 
-A 3D rhythm basketball game in English and Spanish. Take ten shots on the beat against a rival's ghost. Every basket adds a layer to a trap, reggaeton or funk track, and the match ends as a music video you can save and share. A challenge link sends your ghost, and your track, to a friend.
+An English and Spanish 3D basketball game. The default screen opens World Tour, a solo 3×3 career. **Shooting duels** opens the original rhythm game. Take ten shots on the beat against a rival's ghost. Every basket adds a layer to a trap, reggaeton or funk track, and the match ends as a music video you can save and share. A challenge link sends your ghost, and your track, to a friend.
 
 Plain HTML, CSS and JavaScript with no build step. To run it locally:
 
@@ -8,7 +8,19 @@ Plain HTML, CSS and JavaScript with no build step. To run it locally:
 
 Then open http://localhost:8000. Opening index.html directly also works with manual face fitting. Automatic fitting needs the local web server.
 
-## Road to the final
+## World Tour
+
+Start on the block with two teammates. Win three matches in each of five chapters. Advance through the city and national competitions, an international tour and the world championship. **Road** lists games, unlocked replays, the knockout bracket and the last 40 results. The draw, other teams and off-screen scores are fictional. Replays do not advance the draw. A new season keeps your skills, form, credits and trophies.
+
+- Play on one half court. A field goal counts for 1 point inside the arc and 2 beyond it. The shot clock lasts 12 seconds. The first team to 21 or the leader after 10 minutes wins. A tie goes to untimed overtime, won by the first side to add two points. The player gets the opening possession and the opponent starts overtime.
+- This is a timing-based adaptation of [FIBA 3×3](https://about.fiba.basketball/en/our-sport/3x3-basketball). Players move into position automatically. The game simulates rebounds, check balls and clearing the arc. Games are contact-free with no fouls, free throws or substitutions.
+- Shoot on gold, cross into the indicated lane on gold or pass to the teammate with a mint ring. Slide to close the indicated lane, then contest in the gold zone. On a keyboard use A/D, Q/E and Space. Escape pauses.
+- **Practice** includes unlimited crossover, passing, shooting and defensive drills. The circuit has four blocks of 150 active seconds. A block change waits for the current action to resolve. Individual reps can be repeated after the daily goal.
+- Play actively for 600 seconds in a local calendar day to earn 20 credits. Time accumulates across sessions on this browser. After an accepted action the game counts up to 6.5 seconds of active foreground time, including shot animations. Pauses, background time, menus, clips and coach-entered activity do not count.
+- Starting the day after your first win each missed full day permanently reduces form by 0.25 percentage points, capped at 3. Timing windows scale with form. Clearing site data removes the entire save. There is no account or cloud sync.
+- Successful reps build four skills. Practice awards one credit per 40 crossovers, 16 passes, six makes or four defensive stops. Each drill keeps its own count. Each completed game awards 14 credits for a win or 5 for a loss. **Recovery** spends earned credits only. Coaching improves shots permanently. Massage and team meals improve one game each and are consumed on entry. These are fictional bonuses. They never restore lost form.
+
+## Shooting duels and the original cup
 
 Select **Cup** and hit **Shoot around**. Tap as the white ring meets the gold band. The first six attempts are worth two points and the last four are beyond the arc. A series always has ten slots. You can wait for the next beat.
 
@@ -57,7 +69,7 @@ Choose Add your face (or Change photo), then choose a front-facing photo. Photo 
 - The player card, up to 30 confirmed training days, the last 50 individual series, cup progress and the latest player code stay in browser storage for this site. Clearing site data removes them. Team lineups stay in the current page only.
 - Codes contain a nickname, build, role, club, style, skills and shot timing. Only share a code with the intended coach or opponent. A code is a replay, not proof of identity. Coach confirmation is a local checkbox.
 
-## Scoring
+## Shooting duel scoring
 
 - A basket counts 2, or 3 from behind the arc (shots 7 to 10).
 - A perfect tap is a clean swish: +1. Any other basket touches the rim or board first.
@@ -67,21 +79,25 @@ Choose Add your face (or Change photo), then choose a front-facing photo. Photo 
 
 ## Checks
 
-From this directory with Node.js installed, run the three independent checks.
+From this directory with Node.js installed, run the four independent checks.
 
     node tests/challenges.js
     node tests/league.js
     node tests/ball.js
+    node tests/tour.js
 
-They cover legacy scoring, ten-player round trips, 1,000 seeded lineup pairs and 2,160 simulated flights.
+They cover legacy scoring, ten-player round trips, 1,000 seeded lineup pairs and 2,160 legacy flights, 80 half-court trajectories, the 15-game career, drills, daily rewards, missed days and overtime.
 
 ## Mobile
 
 The web app uses touch input, responsive controls, local assets, safe-area insets and a pause when hidden. For a phone, serve this folder from a trusted web origin. Keep the same origin for saved progress. File previews and embedded browsers can restrict WebGL, uploads, downloads and sharing.
 
-An iOS release still needs a native project, device testing, privacy review, accessibility checks and store preparation. No purchases are implemented. The optional GitHub Pages workflow is manually triggered after Pages is configured. It stages runtime files only.
+An iOS release still needs a native project, device testing, privacy review, accessibility checks and store preparation. There are no real-money purchases. GitHub Pages deploys on a push to main or a manual dispatch. It stages runtime files only.
 
 ## Files
+
+- `tour.js` handles career saves, the daily goal, match simulation and drills.
+- `season.js` and `season.css` provide the career screens and controls.
 
 - `league.js` implements cup opponents, stats, training and roster replays.
 - `hub.js` and `club.css` implement the bilingual menus, reports and team screens.

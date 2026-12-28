@@ -1,0 +1,89 @@
+/* World Tour */
+#tourArt{position:absolute;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:34px 0 0 6%;background:linear-gradient(90deg,#09102494,transparent 58%),linear-gradient(0deg,#07132495,transparent 24%)}
+#artLabel{background:#ffca53;color:#071124;letter-spacing:.11em;font:700 clamp(10px,2.7vw,15px) Barlow;padding:4px 8px;transform:skew(-8deg) rotate(-5deg)}
+#tourArt strong{font:400 clamp(36px,min(14vw,8.6vh),115px)/.99 Anton;letter-spacing:-.02em;transform:skew(-8deg) rotate(-5deg);text-shadow:2px 3px #102035,4px 5px #102035; margin:9px 0}
+#tourArt i{font-style:normal;color:var(--sun)}
+.artLine{width:24%;height:8px;transform:skew(-20deg) rotate(-5deg);background:repeating-linear-gradient(90deg,var(--hot) 0 6px,transparent 6px 9px)}
+#tour,#recap{gap:10px;font-size:16px}
+#tour h2,#recap h2{font-size:clamp(23px,6.6vw,34px);line-height:1.15}
+#tour h3{margin:0}
+#tour small,#recap small{font-weight:600;display:block;font-size:13px;font-family:Barlow,system-ui;letter-spacing:.015em;text-transform:none}
+#tour button,#recap button{border-radius:8px}
+#tour .sub,#recap .sub{color:#c3d1e4;font-size:15px;line-height:1.32}
+#tour details,#recap details{padding:9px 12px;border:1px solid #354969;border-radius:9px;color:#d4deed}
+#tour summary{cursor:pointer;padding:4px 0;font-weight:700}
+#tour details p{padding:8px 0;font-weight:500}
+.nav3,.pair,.seasonHead,.rival3,.drill3,.seasonCTA,.routine>div{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.nav3{gap:3px;background:#050d1c;border-radius:9px;padding:3px;position:sticky;top:0;z-index:1}
+#tour .nav3 button{padding:0 6px;color:#b1c2d7;background:none;font-size:15px;flex:auto;min-height:40px}
+#tour .nav3 button[aria-pressed=true]{background:#263b57;color:var(--sun);box-shadow:inset 0 -2px var(--sun)}
+.seasonHead small{color:var(--mint);margin-bottom:4px}
+.cash{color:#ffdc81;background:#40352a;padding:6px 10px;border:1px solid #b5994e55;border-radius:18px;white-space:nowrap}
+#tour .seasonCTA{padding:9px 16px;font-size:24px;min-height:60px;background:linear-gradient(106deg,#ff723f,#ff9c4a);box-shadow:inset 0 -3px #dc501d;text-align:left;gap:10px}
+#tour .seasonCTA small{font-size:15px;font-weight:700;text-align:right}
+.pair button{flex:1;padding-inline:5px;overflow-wrap:anywhere}
+.training3,.routine{text-align:left}
+#tour .training3{padding:0;background:transparent}
+.routine{background:linear-gradient(105deg,#113538,#102839);border:1px solid #30615f;border-radius:9px;padding:9px 12px}
+.routine span{color:var(--mint);font-variant-numeric:tabular-nums}
+.routine i{display:block;background:#071929;height:6px;margin:6px 0;border-radius:3px;overflow:hidden}
+.routine em{height:100%;display:block;background:var(--mint)}
+.routine small{color:#b4d7db}
+.round3,.drill3{width:100%;text-align:left}
+.round3{margin-top:5px}
+.rival3 span,.drill3 span{flex:1}
+.rival3 strong,.drill3 strong{color:var(--mint);font:400 23px Anton;margin-right:5px}
+.rival3 b,.drill3 b{color:var(--sun)}
+.rival3 small,.drill3 small{margin-top:3px;color:#c3d1e4}
+.scoreline{font:400 21px Anton;overflow-wrap:anywhere}
+#tour table,#recap table{width:100%;font-size:14px;text-align:right;border-collapse:collapse;font-variant-numeric:tabular-nums}
+#tour :is(th,td),#recap :is(th,td){padding:6px 4px;border-bottom:1px solid #314663}
+#tour th,#recap th{color:var(--mint)}
+#tour :is(th,td):first-child,#recap :is(th,td):first-child{text-align:left}
+.scroll{overflow:auto}
+.live3{background:#0b1528;flex-direction:column}
+.live3 #stage{margin-top:calc(86px + env(safe-area-inset-top));min-height:0}
+#run{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#hud3{position:absolute;inset:env(safe-area-inset-top) 0 auto;z-index:3;max-width:660px;margin:auto;background:#0b1528}
+#bar3{display:grid;grid-template-columns:1fr .8fr 1fr 44px;gap:4px;align-items:center;padding:4px 7px;height:60px}
+#bar3>div{display:flex;flex-direction:column;align-items:center;font:400 26px/1.1 Anton}
+#bar3 small{display:block;max-width:100%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font:700 14px/1.2 Barlow}
+#home3{color:var(--mint)}#away3{color:#ff8c56}
+#bar3 b{font-weight:400}
+#bar3>div:nth-child(2){font-size:19px;color:#b4c6de}
+#bar3 #count3{font-size:21px;color:#ffcc4b}
+#ticker3{height:26px;display:flex;align-items:center;justify-content:space-between;background:#192944;padding:0 9px;font-size:13px}
+#ticker3 b{text-transform:uppercase;letter-spacing:.04em;color:var(--mint)}
+#hud3.def #play3{color:#ff9058}#feed3{color:var(--sun);font-weight:700}
+#ticker3 small{font-size:13px;color:#d0d5e0}
+#dock3{padding:8px 12px max(10px,env(safe-area-inset-bottom));display:grid;gap:9px;max-width:620px;margin:auto}
+#guide3{text-align:center;font-weight:700;font-size:17px}
+#track3{height:14px;margin:0 5px 5px;position:relative;background:repeating-linear-gradient(90deg,#304667 0 9%,#24324c 9% 10%);border-radius:4px}
+#zone3,#pin3{position:absolute;top:0;bottom:0;background:var(--sun);border-radius:3px}
+#pin3{width:5px;top:-6px;bottom:-6px;background:#fff;box-shadow:0 1px 5px #000b;transform:translateX(-50%)}
+#keys3,#keys3>div{display:flex;gap:7px}
+#keys3{flex-direction:column;min-height:104px;justify-content:flex-end}
+#keys3 button{flex:1;padding:7px 3px;min-height:47px;font-weight:700;font-size:17px;border-radius:10px;border:1px solid #42587c;background:#22304a;color:#c8d6ea}
+#keys3 button.accent{background:#103b42;border-color:#45b098;color:var(--mint)}
+#keys3 button[data-key=shoot]{color:#150c17;background:var(--sun);border-color:#f6bc45;flex:1.28}
+#keys3>div:only-child{flex:1}
+#keys3>div:empty{display:none}
+#keys3 button:active{transform:scale(.97)}
+#keys3.locked{opacity:.52}
+#pause3{position:fixed;inset:0;z-index:6;background:#020918cc;display:grid;place-items:center}
+#pause3>div{display:grid;gap:14px;width:min(90%,400px);background:#101f36;border:1px solid #3d5272;border-radius:12px;padding:24px}
+@media(min-aspect-ratio:6/5) and (min-width:650px){
+ .live3{flex-direction:row}
+ .live3 #stage{margin-top:0}
+ #run{width:clamp(260px,34vw,400px);display:flex;flex-direction:column;justify-content:center;padding-right:env(safe-area-inset-right);overflow:auto}
+ #hud3{position:static;width:100%;margin:0}
+ #dock3{margin:0;width:100%}
+ #keys3 button{font-size:15px}
+ #tourArt strong{font-size:clamp(43px,min(9vw,13vh),124px)}
+}
+@media(max-height:700px){#keys3{min-height:92px}#keys3 button{min-height:42px}#dock3{padding-top:5px;gap:6px}#tour,#recap{gap:7px}}
+#tour button.seasonCTA small{color:#321a12}#keys3>div:has([data-key=shoot]:only-child){flex:1}
+#worldDialog{width:min(90vw,390px);padding:22px;border-radius:14px;border:1px solid #42587c;background:#101f36;color:var(--bone);font-size:17px}
+#worldDialog::backdrop{background:#020918cc}
+#worldDialog .pair{margin-top:16px}
+#worldAccept{background:var(--sun);color:#09111e;font-weight:700}

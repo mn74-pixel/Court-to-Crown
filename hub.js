@@ -186,7 +186,7 @@ window.createHub=({$,S,t,day,show,save,choose,startTeam,tally,esc})=>{
   if(mode==='train'&&$('drills').dataset.lang!==S.lang){training();$('drills').dataset.lang=S.lang}
   if(mode==='end'&&fin){results(fin);if(fin.team)$('watch').textContent=tr('Watch team anthem','Ver himno del equipo')}
   const venue=mode==='road'?preview:mode==='train'?0:mode==='club'||mode==='end'&&fin?.team?3:quick?1:stage;
-  if(!['game','clip'].includes(mode))World.venue(venue,S.lang);
+  if(!['game','clip','run','tour','recap'].includes(mode))World.venue(venue,S.lang);
   $('profileFields').hidden=$('edone').hidden;
  }
  $('teamCodes').onclick=()=>show('club');

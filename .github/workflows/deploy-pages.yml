@@ -1,5 +1,7 @@
 name: Deploy Ghost Court to GitHub Pages
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
@@ -20,7 +22,7 @@ jobs:
       - name: Stage game resources
         run: |
           mkdir public
-          cp index.html club.css *.js three-LICENSE.txt .nojekyll public/
+          cp index.html *.css *.js three-LICENSE.txt .nojekyll public/
           cp -R face fonts models public/
       - uses: actions/upload-pages-artifact@v4
         with:

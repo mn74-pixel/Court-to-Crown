@@ -65,8 +65,8 @@ window.CourtArena=({scene,floor,sun,tex,street,extras})=>{
    const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#03081ad9');g.addColorStop(1,'#0b152849');c.fillStyle=g;c.fillRect(0,0,w,h);
   });
  }
- function select(n,l){
-  if(last===n+l)return;last=n+l;seed=76+n;stream=null;lights=[];ticker=confetti=null;
+ function select(n,l,caption=""){
+  if(last===n+l+caption)return;last=n+l+caption;seed=76+n;stream=null;lights=[];ticker=confetti=null;
   root.traverse(o=>{if(o.material){o.material.map?.dispose();o.material.dispose();o.geometry.dispose()}});root.clear();
   if(floor.material.map!==yard)floor.material.map.dispose();
   for(const o of street)o.visible=n===0;
@@ -82,7 +82,7 @@ window.CourtArena=({scene,floor,sun,tex,street,extras})=>{
    });return;
   }
   const a=['','#ff754b','#42dbe2','#c092ff','#ffd368'][n],b=['','#154369','#103555','#281459','#111d3b'][n];
-  const title=(l==='es'?['','CLUB','CUARTOS','SEMIFINAL','LA FINAL']:['','CLUB','QUARTERFINALS','SEMIFINALS','THE FINAL'])[n];
+  const title=caption||(l==='es'?['','CLUB','CUARTOS','SEMIFINAL','LA FINAL']:['','CLUB','QUARTERFINALS','SEMIFINALS','THE FINAL'])[n];
   floor.material.map=hardwood(n,a,b,title);
   const sign=(text,invert)=>tex(1024,128,(c,w,h)=>{
    c.fillStyle=invert?a:b;c.fillRect(0,0,w,h);c.fillStyle=invert?b:a;
@@ -91,7 +91,8 @@ window.CourtArena=({scene,floor,sun,tex,street,extras})=>{
    c.fillRect(0,0,w,5);c.fillRect(0,h-5,w,5);
    c.fillStyle='#00000032';for(let j=0;j<128;j+=4)c.fillRect(0,j,w,1);
   });
-  const roof=n===1?10:7.8+(n-2)*4.8;
+  // The high half-court camera sits at 8.35 metres.
+  const roof=n===1?10:Math.max(10.5,7.8+(n-2)*4.8);
   put(new T.CylinderGeometry(33,33,.25,48),{color:0x091121},roof);
   if(n===1){
    const wall=tex(1024,1024,(c,w)=>{

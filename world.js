@@ -180,19 +180,159 @@ const knots = (u, list) => { const rest = net.userData.rest, p = net.geometry.at
 const shake = (u, list) => { let y = 0; for (const f of list) for (const e of f.ev) if ((e.kind === 'rim' || e.kind === 'board') && u >= e.u && u < e.u + .6) { const k = (u - e.u) * BallSim.SEC; y -= Math.min(6, e.speed) * .006 * Math.sin(k * 52) * Math.exp(-k * 8); } hoop.position.y = RIM.y + y; hoop.rotation.x = Math.PI / 2 + y * 1.6; net.position.y = RIM.y + y; };
 const fx = (u, res, list = []) => { knots(u, list); shake(u, list); const on = res && res.ok && u > 1, k = on && (res.pf || res.gold) ? Math.max(0, u - list[0].through) * 1.2 : 9; sparks.visible = k > 0 && k < 1; if (sparks.visible) { const p = sparks.geometry.attributes.position; sparks.userData.forEach((s, i) => p.setXYZ(i, s[0] * k, RIM.y + s[1] * k - 4.5 * k * k, s[2] * k)); p.needsUpdate = true; sparks.material.opacity = 1 - k; } flash.intensity = sparks.visible ? 3 * (1 - k) : 0; };
 const vibeLights = (s) => { const L = s.levels || [0, 0, 0, 0, 0], b = Math.pow(1 - s.beat, 2), sum = L.reduce((a, v) => a + v, 0) / 20; tubes.forEach(o => { const l = L[o.userData.i], h = .25 + l * .62 + (l ? b * .5 : 0); o.scale.y = h; o.position.y = h / 2; o.material.opacity = 1; }); woof.forEach(o => o.scale.setScalar(1 + b * .12 * (L[0] ? 1 : .35))); cones.forEach(o => o.material.opacity = .02 + sum * .06 + b * .05 * (L[1] ? 1 : 0)); city.color.setScalar(.72 + sum * .3 + (L[2] ? b * .35 : 0)); crowd.forEach(o => o.position.y = 1 + (s.calm ? 0 : Math.abs(Math.sin((s.t * 1.6667 + (o.userData.k > 3 ? .5 : 0)) * Math.PI)) * (.02 + sum * .22))); ghostMat.uniforms.t.value = s.t; };
+/* The half court uses the same skeletons, net, collision physics and player face as the studio. */
+const squad=[],markers=[];
+let lastShot=null,previousBounce=0,trophy;
+function cup(){
+ const g=new T.Group();
+ const gold=new T.MeshPhongMaterial({color:'#ffbe28',specular:'#ffefbc',shininess:30});
+ const bronze=new T.MeshPhongMaterial({color:'#a65715',specular:'#ffbd7d',shininess:20});
+ const part=(geo,m,y)=>{const a=new T.Mesh(geo,m);a.position.y=y;g.add(a);return a};
+ part(new T.CylinderGeometry(.24,.28,.14,8),toon('#121e36'),.08);
+ part(new T.CylinderGeometry(.18,.24,.055,8),gold,.172);
+ const pts=[[.16,.19],[.11,.25],[.072,.42],[.12,.54],[.26,.68],[.28,.815],[.245,.84],[.208,.69],[0,.66]];
+ part(new T.LatheGeometry(pts.map(([x,y])=>new T.Vector2(x,y)),40),gold,0);
+ for(const dir of [-1,1]){
+   const h=part(new T.TorusGeometry(.14,.024,8,36),gold,.687);
+   h.position.x=dir*.255;h.scale.y=1.1;
+ }
+ part(new T.SphereGeometry(.21,36,24),gold,.997);
+ for(let i=0;i<3;i++){const seam=part(new T.TorusGeometry(.21,.006,6,36),bronze,.997);seam.rotation.set(i===2?Math.PI/2:0,i*Math.PI/2,0)}
+ g.position.set(-.115,0,5.19);g.scale.setScalar(.91);scene.add(g);return g;
+}
+function bench(){
+  squad.splice(0).forEach(o=>o.free());
+  markers.splice(0).forEach(o=>{scene.remove(o);o.material.dispose();o.geometry.dispose()});
+  me.g.visible=true;lastShot=null;
+}
+function lineup(av,round){
+  bench();if(trophy)trophy.visible=false;previousBounce=0;me.mood('focus');
+  const alt=[1,0,1,1,2,3][av[3]],numbers=[4,8,11].filter(n=>n!==+av[5]);
+  for(let i=1;i<=5;i++){
+    const seed=i+(i<3?1:round);
+    const p=new Player([(seed*5+1)%6,(seed*3+i)%6,seed%5,i<3?av[3]:alt,i%2,i<3?numbers[i-1]:i*3],[i%4,0,0],null);
+    scene.add(p.g);squad.push(p)
+  }
+  for(const color of ['#ffda45','#4bffe4','#fa714a']){
+    const o=new T.Mesh(new T.RingGeometry(.5,.57,48),new T.MeshBasicMaterial({color,side:T.DoubleSide}));
+    o.rotation.x=-Math.PI/2;o.visible=false;scene.add(o);markers.push(o);
+  }
+  ghost.g.visible=gball.visible=false;trail.forEach(o=>o.visible=false);ball.material.map=skins[0];ball.visible=true;
+}
+function halfCourt(g,dt){
+  const ps=[me,...squad],off=3*g.attack,def=3-off,owner=off+g.shooter,prev=g.phase==='clear'&&g.time<.9;
+  const t=g.elapsed,ui={t,beat:t*1.6667%1,levels:[2,2,1,0,0],calm:matchMedia('(prefers-reduced-motion: reduce)').matches};
+  const solo=g.mode==='handle',range=g.mode==='shoot',pass=g.mode==='pass',air=g.phase==='air',u=g.time/BallSim.SEC;
+  const cycle=solo?g.posTime/g.period*2:(t*1.65);
+  const ph=(cycle+.5)%1,bounce=4*ph*(1-ph);
+  const target=g.recipients[g.side<0?0:1],aiPass=g.attack&&g.lastPass&&g.plan==='kick'&&g.shooter===0;
+  const passer=g.phase==='pass'||aiPass,clear=g.phase==='clear';
+  const dot=(id,k)=>{const a=ps[k].g;const m=markers[id];m.visible=a.visible;m.position.copy(a.position);m.position.y=.028;m.scale.setScalar(1+.05*Math.sin(t*7))};
+  markers.forEach(o=>o.visible=false);vibeLights(ui);
+  if(!air&&!passer&&ph<previousBounce)Beat.hit('floor',0,.32);previousBounce=ph;
+  const switchTime=ease(clamp((t-(g.handAt??-1))/.34,0,1));
+  const across=lerp(g.oldHand||-g.side,g.hand||-g.side,switchTime);
+  const ballSide=solo?-across:g.drive?across:g.side;
+  for(let i=0;i<6;i++){
+    const p=ps[i],a=p.g,j=i%3,guard=i>=def&&i<def+3;
+    a.visible=(solo||range)?i===0:!pass||i!==def;
+    if(!a.visible)continue;
+    let [x,z]=g.pos[j];
+    const has=i===owner,mark=guard&&j===g.shooter;
+    if(guard){
+      const offset=j===target&&!g.attack?2.45:1.04;
+      z-=offset;x*=.84;
+      if(mark){
+        z-=g.open*.65;
+        x+=g.attack?(g.read||0)*.62:-g.side*.48;
+      }
+    }
+    if(!has&&!mark){x+=.14*Math.sin(t*2+j);z+=.18*Math.cos(t*2+j)}
+    if(clear&&i===off+1){
+      const k=ease(clamp((g.time-.73)/1.62,0,1));x=lerp(-.65,x,k);z=lerp(1.05,z,k)
+    }
+    const distance=Math.hypot(x-a.position.x,z-a.position.z);
+    const travel=has&&air||solo||range||t<=dt+.0001?1:Math.min(1,dt*6.7/(distance||1));
+    a.position.lerp(V(x,0,z),travel);
+    a.rotation.y=guard?Math.atan2(g.pos[j][0]-x,g.pos[j][1]-z):Math.atan2(-x,-z);
+    if(has&&air){act(p,u,g.flight,0);continue}
+    const run=distance>.2&&!solo&&!range?1:0,walk=run*Math.sin(t*16+i),sway=.024*Math.sin(t*5+i);
+    let leap=0;
+    if(mark&&g.attack&&g.jump>=0)leap=clamp((g.posTime-g.jump+(air?g.time:0))/.68,0,1);
+    else if(mark&&!g.attack&&air&&!g.open)leap=clamp((g.time-.03)/.73,0,1);
+    const jump=Math.sin(leap*Math.PI);
+    const pose={...P.idle,c:(guard?.19:.105)+sway-run*.035-jump*.1,l:guard?.12:.16,y:.39*jump,
+      fL:[.24,.15*Math.max(0,walk),.1+.36*walk],fR:[-.24,.15*Math.max(0,-walk),-.1-.36*walk],
+      hR:[-.4,1.1-.14*walk,.25],hL:[.4,1.1+.14*walk,.25]};
+    if(guard){pose.hR=[-.59,1.27+.64*jump,.14];pose.hL=[.59,1.26+.64*jump,.14]}
+    if(has&&!passer&&!clear){
+      pose.c=.185+sway+(solo?.04*(1-bounce):0);pose.l=.23;pose.tw=.18*ballSide;
+      pose[ballSide<0?'hL':'hR']=[-.44*ballSide,.92+.42*bounce,.38];
+    }
+    if(has&&passer||prev&&i===off+1){pose.hL=[.17,1.24,.49];pose.hR=[-.17,1.24,.49]}
+    p.pose(pose);
+  }
+  if(!solo&&!range){
+    dot(0,owner);
+    if(!g.attack&&!air)dot(1,target);
+    if(g.attack)dot(2,def+g.shooter)
+  }
+  const who=ps[owner].g;
+  if(air){
+    if(lastShot!==g.flight){
+      lastShot=g.flight;
+      const p=who.position.clone(),f=p.clone().negate().normalize(),r=V(-f.z,0,f.x);
+      const at={p,f,r,hold:HELD.clone().applyMatrix4(who.matrixWorld)};
+      lastShot.at=at;
+      lastShot.path=BallSim.fly({s:handOff(at).toArray(),f:[f.x,f.z],h:1.05+p.length()*.16,v:lastShot.ok?0:10*lastShot.dir,win:7,ok:lastShot.ok,pf:lastShot.clean});
+    }
+    arc(ball,lastShot.at,u,lastShot.path);fx(u,{ok:lastShot.ok,pf:lastShot.clean},[lastShot.path]);
+  }else{
+    fx(0);ball.rotation.x=t*6;
+    if(passer||clear){
+      const a=clear?off+1:off+g.lastPass.from,b=clear?off:off+g.lastPass.to;
+      const pct=clear?(g.time-.69)/.73:aiPass?(g.posTime-g.delay*.44)/.38:g.time/.42;
+      const q=clamp(pct,0,1);
+      ball.position.lerpVectors(ps[a].g.position,ps[b].g.position,q);ball.position.y=1.21+Math.sin(q*Math.PI)*.82;
+      ball.position.z-=.36;
+    }else if(g.phase==='check'||g.phase==='lost'){ball.position.copy(HELD).applyMatrix4(who.matrixWorld)}
+    else {
+      const crossover=solo||g.drive&&g.phase==='drive';
+      const height=crossover&&switchTime<1?Math.abs(1-2*switchTime):bounce;
+      ball.position.set(-.47*ballSide,.122+.91*height,.39).applyMatrix4(who.matrixWorld);
+    }
+  }
+  const aspect=W/H;
+  if(solo){shot(V(.26,1.26,5.05),V(0,.92,7.65),Math.max(51,2*Math.atan(.39/aspect)*57.296))}
+  else{
+    const close=range?1.2:0;
+    const field=Math.max(42,Math.atan((range?.56:.505)/aspect)*114.592);
+    shot(V(0,8.35-close*.45,14.4-close),V(0,1.65,4.52),Math.min(112,field));
+  }
+  arena.update(ui);gl.render(scene,cam);
+}
+
 return {
-  SKIN, HAIR, JERSEY,
+  lineup,bench,halfCourt,SKIN, HAIR, JERSEY,
   init(c) { gl = new T.WebGLRenderer({ canvas: c, antialias: true, powerPreference: 'high-performance' }); gl.shadowMap.enabled = true; gl.shadowMap.type = T.PCFShadowMap; scene = new T.Scene(); cam = new T.PerspectiveCamera(45, 1, .1, 260); build(); },
   size(w, h, dpr) { W = w; H = h; gl.setPixelRatio(dpr); gl.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); },
-  venue(n,l){arena?.select(n,l)},
+  venue(n,l,caption){arena?.select(n,l,caption)},
   player(av, ex, img) { me && me.free(); me = new Player(av, ex, img); scene.add(me.g); },
   rival(av, ex) { ghost && ghost.free(); ghost = new Player(av, ex, null, true); scene.add(ghost.g); },
   /** s: {mode,i,u,gu,res,gres,load,beat,t,levels,calm,hot} ; returns the ball's place on screen */
   draw(s) {
     const blink = s.t % 3.7 < .13 ? 'blink' : 'neutral', shotMood = (u, r, l) => u < 0 ? l > .3 ? 'focus' : blink : u < 1 ? 'flight' : r && r.ok ? 'win' : 'miss'; me.mood(s.mood || (s.mode === 'hero' ? s.spin ? 'win' : 'neutral' : s.mode === 'shot' ? shotMood(s.u, s.res, s.load || 0) : blink));
+    if(s.tour?.champ&&!trophy)trophy=cup();
+    if(trophy){trophy.visible=!!s.tour?.champ;trophy.rotation.y=s.calm?0:Math.sin(s.t*.65)*.4}
     vibeLights(s); const tall = cam.aspect < .8, wide = cam.aspect > 1.35, F = f => tall ? f * 1.18 : wide ? f * .82 : f, sway = s.calm ? 0 : Math.sin(s.t * .5) * .12; ball.visible = true; gball.visible = ghost.g.visible = true; trail.forEach(o => o.visible = false); ball.material.map = skins[0]; let on = null;
     if (s.mode === 'home' || s.mode === 'edit') { fx(0); const b = s.beat2, bounce = Math.abs(Math.cos(b * Math.PI)), idle = (ph) => ({ ...P.idle, c: P.idle.c + .025 * Math.sin((b + ph) * 6.283), hR: [-.36, .92 + .16 * bounce, .24] });
-      const base = V(0, 0, 5.2); me.g.position.copy(base); me.g.rotation.y = Math.PI + (s.mode === 'edit' ? (s.turn || 0) + sway * 1.6 : .28); if (s.mode === 'edit') { me.pose({ ...P.cross, c: .012 + .01 * Math.sin(b * 6.283) }); ball.position.set(.62, .122, 4.9); ghost.g.visible = gball.visible = false; const k = tall ? 1 : wide ? .92 : 1; shot(V(sway, 1.62, 3.35 - (k - 1)), V(0, me.img ? 1.60 : 1.45, 5.2), wide ? (me.img ? 35 : 30) : 38); }
+      const base = V(0, 0, 5.2); me.g.position.copy(base); me.g.rotation.y = Math.PI + (s.mode === 'edit' ? (s.turn || 0) + sway * 1.6 : .28); if(s.tour){
+        ghost.g.visible=gball.visible=false;
+        me.g.rotation.y=-.28+sway;me.g.position.x=.55;
+        me.pose(s.tour.champ?P.win:idle(0));me.g.updateMatrixWorld();
+        ball.visible=!s.tour.champ;ball.position.set(-.39,.122+.72*bounce,.31).applyMatrix4(me.g.matrixWorld);ball.rotation.x=s.t*5;
+        shot(V(-.25+sway,1.15,8.35),V(-.15,1.14,5.2),Math.max(44,2*Math.atan(.405/cam.aspect)*57.296));
+      }else if (s.mode === 'edit') { me.pose({ ...P.cross, c: .012 + .01 * Math.sin(b * 6.283) }); ball.position.set(.62, .122, 4.9); ghost.g.visible = gball.visible = false; const k = tall ? 1 : wide ? .92 : 1; shot(V(sway, 1.62, 3.35 - (k - 1)), V(0, me.img ? 1.60 : 1.45, 5.2), wide ? (me.img ? 35 : 30) : 38); }
       else { me.g.position.x = .42; me.pose(idle(0)); me.g.updateMatrixWorld(); ball.position.set(-.38, .122 + .72 * bounce, .28).applyMatrix4(me.g.matrixWorld); ball.rotation.set(b * 3, 0, 0); ghost.g.position.set(-.52, 0, 5.75); ghost.g.rotation.y = Math.PI - .3; ghost.pose({ ...P.cross, c: .012 + .012 * Math.sin(b * 6.283) }); gball.visible = false; if(s.preview){
        const a=.38+sway*.7;
        shot(V(2.4+Math.sin(a)*3.3,2.25,10.6),V(0,2.12,2.5),F(57));
