@@ -20,7 +20,7 @@ const sph = {}; const ballGeo = r => sph[r] ||= new T.SphereGeometry(r, 20, 14);
 const d0 = V(0, 0, 0);
 const span = (o, a, b) => { d0.subVectors(a, b); const l = d0.length() || .001; o.position.addVectors(a, b).multiplyScalar(.5); o.quaternion.setFromUnitVectors(UP, d0.divideScalar(l)); o.scale.set(1, l, 1); };
 const knee = (a, b, l1, l2, pole) => { const d = V().subVectors(b, a); let L = d.length(); d.normalize(); if (L > l1 + l2 - .002) { L = l1 + l2 - .002; b.copy(a).addScaledVector(d, L); } const k = (l1 * l1 - l2 * l2 + L * L) / (2 * L), h = Math.sqrt(Math.max(0, l1 * l1 - k * k)), p = pole.clone().addScaledVector(d, -pole.dot(d)).normalize(); return V().copy(a).addScaledVector(d, k).addScaledVector(p, h); };
-const shoe = [Athlete.trainer(false),Athlete.trainer(true)];
+const shoe = [Athlete.trainer(false),Athlete.trainer(true),CourtCraft.laces()];
 const R = .148;                                   // head radius, a touch larger than life so faces read
 const headGeo = (() => { const g = new T.SphereGeometry(R, 40, 30), p = g.attributes.position; for (let i = 0; i < p.count; i++) { let x = p.getX(i) / R, y = p.getY(i) / R, z = p.getZ(i) / R; if (y < 0) { const k = -y; x *= 1 - .19 * k * k - .045 * k; z = z > 0 ? z * (1 - .1 * k * k) + .1 * k : z * (1 - .4 * k); } else z *= z < 0 ? 1.08 : 1; p.setXYZ(i, x * .93 * R, y * (y<0?1.13:1.2) * R, z * R); } g.computeVertexNormals(); return g; })();
 const shell = (r, th, noise, sy = 1.17) => { const g = new T.SphereGeometry(r, 40, 24, 0, Math.PI * 2, 0, th), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), n = 1 + noise * (Math.sin(x * 90) * Math.sin(y * 80 + 1) * Math.sin(z * 85 + 2)); p.setXYZ(i, x * n, y * n * sy, z * n * 1.06); } g.computeVertexNormals(); return g; };
@@ -101,8 +101,7 @@ class Player {
       this.thigh.push(mesh(Athlete.part('thigh'), sk, g)); this.short.push(mesh(Athlete.part('shorts'), shorts, g));  this.kn.push(mesh(ballGeo(.058), sk, g, false)); this.shin.push(mesh(Athlete.part('calf'), sk, g)); this.sock.push(mesh(Athlete.part('sock'), trim, g));
       const f = new T.Group(); mesh(shoe[0], kick, f); mesh(shoe[1], trim, f);
       if(!isGhost){
-        const lace=mesh(new T.BoxGeometry(.05,.009,.067),trim,f,false);
-        lace.position.set(0,.122,.068);lace.rotation.x=.75;
+        mesh(shoe[2],trim,f,false);
         const patch=mesh(new T.BoxGeometry(.082,.036,.045),sleeve===sk?sh:sleeve,f,false);
         patch.position.set(0,.081,-.073);patch.rotation.x=.2;
         const cuff=mesh(limbGeo(.055,.055),kick,g,false);this.sock[i].add(cuff);cuff.position.y=.24;cuff.scale.y=.12;
@@ -152,12 +151,12 @@ class Player {
     this.g.footHeight=p.y;
     const y = p.y, hip = V(0, .95 - p.c + y, 0), lean = p.l; this.pelvis.position.copy(hip);this.pelvis.rotation.y=(p.tw||0)*.21; this.torso.position.copy(hip); this.torso.rotation.set(lean, p.tw || 0, p.roll || 0); this.head.rotation.set(-lean * .8 + (p.nod || 0), (p.turn || 0), -.54*(p.roll||0));
     for (let i = 0; i < 2; i++) { const s = i ? -1 : 1, f = i ? p.fR : p.fL, a = V(s * .092, hip.y - .02, 0), an = V(f[0], f[1] + y * .92 + .1, f[2] - y * .25), kn = knee(a, an, .43, .43, V(s * .22, 0, 1));
-      span(this.thigh[i], a, kn); const e = V().lerpVectors(a, kn, .84); span(this.short[i], V(a.x * .77, a.y + .024, -.005), e);  this.kn[i].position.copy(kn); span(this.shin[i], kn, an); span(this.sock[i], V().lerpVectors(an, kn, .36), an);
+      span(this.thigh[i], V().lerpVectors(a,kn,.58), kn); const e = V().lerpVectors(a, kn, .84); span(this.short[i], V(a.x * .88, a.y + .024, -.005), e);  this.kn[i].position.copy(kn); span(this.shin[i], kn, an); span(this.sock[i], V().lerpVectors(an, kn, .36), an);
       const pitch=clamp(y*1.4+f[1]*2.1,0,.54);
       this.foot[i].position.set(an.x,an.y-.086,an.z);
       this.foot[i].rotation.set(pitch,s*.15,0);
       const sh = V(s * .194, .443, 0).applyEuler(this.torso.rotation).add(hip), h = V(...(i ? p.hR : p.hL)); h.y += y - p.c * .8; const el = knee(sh,h,.297,.283,V(s*(p.tap===s?.44:.75),-.7,-.35)); span(this.up[i], sh, el); this.el[i].position.copy(el); span(this.fore[i], el, h); this.hand[i].position.copy(h); this.hand[i].quaternion.copy(this.fore[i].quaternion);
-      if(i&&p.wrist)this.hand[i].rotateX(-p.wrist);
+      if(p.wrist&&i===(p.leftWrist?0:1))this.hand[i].rotateX(-p.wrist);
       if(p.tap===s)this.hand[i].quaternion.slerp(new T.Quaternion().setFromEuler(new T.Euler(-1.22,0,-s*.13)),.78); }
     this.g.updateMatrixWorld();
   }
@@ -193,7 +192,7 @@ const act = (who,u,res,load) => {
 /* the flight comes from ball.js; the same shot is worked out once and then replayed at any moment */
 const flights = new Map(), handOff = at => { const s = at.p.clone().addScaledVector(at.f, .33).addScaledVector(at.r, .1); s.y = 2.18; return s; };
 const flight = (at, side, r) => { const key = [at.i, side, r.v, r.ok, r.pf, r.win].join(); let f = flights.get(key); if (!f) { if (flights.size > 400) flights.clear(); f = BallSim.fly({ s: handOff(at).toArray(), f: [at.f.x, at.f.z], h: 1.05 + DIST[at.i] * .16, v: r.v, win: r.win, ok: r.ok, pf: r.pf }); flights.set(key, f); } return f; };
-const arc = (o, at, u, fl, turn = true) => { if(fl.dunk){
+const arc = (o, at, u, fl, turn = true) => { if(fl.dunk||fl.layup){
     fl.at(u,o.position,turn?o.quaternion:null);
     if(u<.19)o.position.lerp(at.hold,1-ease(clamp(u/.19,0,1)));
     return;
@@ -384,7 +383,7 @@ const build = () => {
     c.strokeStyle = '#f2efe9'; c.lineWidth = 9; c.strokeRect(X(-7.6), Z(-1.6), 15.2 * px, 14 * px); c.strokeRect(X(-2.45), Z(-1.6), 4.9 * px, 5.8 * px); c.beginPath(); c.arc(X(0), Z(4.2), 1.8 * px, 0, Math.PI); c.moveTo(X(-6.6), Z(-1.6)); c.lineTo(X(-6.6), Z(1.4)); c.arc(X(0), Z(0), 6.75 * px, Math.PI - .21, .21, true); c.lineTo(X(6.6), Z(-1.6)); c.stroke();
     for (let i = 0; i < 9000; i++) { c.fillStyle = rnd() > .5 ? '#ffffff0b' : '#00000018'; const s = 1 + rnd() * 5; c.fillRect(rnd() * w, rnd() * w, s, s); } c.strokeStyle = '#2b292b66'; for (let i = 0; i < 130; i++) { c.lineWidth = 1 + rnd() * 4; const x = rnd() * w, y = rnd() * w; c.beginPath(); c.moveTo(x, y); c.lineTo(x + (rnd() - .5) * 150, y + (rnd() - .5) * 90); c.stroke(); }
     c.strokeStyle = '#1b191b50'; c.lineWidth = 2; for (let i = 0; i < 7; i++) { let x = rnd() * w, y = rnd() * w; c.beginPath(); c.moveTo(x, y); for (let k = 0; k < 9; k++) c.lineTo(x += (rnd() - .5) * 130, y += (rnd() - .3) * 90); c.stroke(); } });
-  const floor = new T.Mesh(new T.PlaneGeometry(24, 24), new T.MeshLambertMaterial({ map: ft })); floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, 8); floor.receiveShadow = true; scene.add(floor);
+  const floor = new T.Mesh(new T.PlaneGeometry(24, 24), new T.MeshPhongMaterial({map:ft,shininess:32,specular:0x030304})); floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, 8); floor.receiveShadow = true; scene.add(floor);
   buildShadows();
   const first=scene.children.length;
   /* low walls with graffiti, fence, posts */
@@ -414,14 +413,15 @@ const build = () => {
     }
     c.fillStyle='#ffffff';c.font='italic 900 34px Helvetica';c.fillText('GC',34,68);
     c.fillStyle='#152a42';c.fillRect(0,h-19,w,19);
-    for(const x of [189,323])for(const y of [145,232]){
-      c.beginPath();c.arc(x,y,5,0,Math.PI*2);c.fill();
-    }
+    c.fillStyle='#effaff';c.font='italic 900 16px Helvetica';c.fillText('3×3',437,64);
+    c.fillStyle='#d2eafb';c.fillRect(38,75,49,2);
+    c.fillStyle='#e7fcff48';for(const x of [24,480])c.fillRect(x,23,5,248);
   });
   const bb=new T.Mesh(new T.PlaneGeometry(1.83,1.07),new T.MeshBasicMaterial({map:glass,side:T.DoubleSide,transparent:true,depthWrite:false}));
   bb.position.set(0,3.43,-.375);scene.add(bb);
   const bumper=mesh(new T.BoxGeometry(1.855,.086,.084),toon('#203750'),scene);bumper.position.set(0,2.93,-.4);
   const ring = mesh(new T.TorusGeometry(.235,.018,12,56),new T.MeshPhongMaterial({color:'#ff4813',specular:'#ffb074',shininess:24,emissive:0x681501}),scene); ring.rotation.x = Math.PI / 2; ring.position.copy(RIM); hoop = ring; const br = mesh(new T.BoxGeometry(.14, .06, .16), red, scene); br.position.set(0, 3.04, -.31);
+  CourtCraft.fixture(scene,ring);
   net=weaveNet();net.position.copy(RIM);scene.add(net);
   const sound=scene.children.length;
   /* speakers and the five light tubes: one per layer of the track */
@@ -434,16 +434,9 @@ const build = () => {
   for (const [x, z] of [[-8.8, -2.2], [8.8, -2.2], [-8.8, 13.2], [8.8, 13.2]]) { const o = mesh(new T.CylinderGeometry(.08, .1, 7.5, 10), steel, scene, false); o.position.set(x, 3.75, z); const l = new T.Mesh(new T.BoxGeometry(1.1, .5, .2), new T.MeshBasicMaterial({ color: '#fff3d0' })); l.position.set(x, 7.5, z); l.lookAt(0, 0, 5); scene.add(l); const cg = new T.ConeGeometry(2.6, 9, 24, 1, true); cg.translate(0, -4.5, 0); cg.rotateX(-Math.PI / 2); const cm = new T.Mesh(cg, new T.MeshBasicMaterial({ color: '#ffdf9e', transparent: true, opacity: .05, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, fog: false })); cm.position.copy(l.position); cm.lookAt(0, 0, 5); cones.push(cm); }
   arena=CourtArena({scene,floor,sun,tex,street,extras:scene.children.slice(sound)});
   /* leather with pebbles and eight panels; the last ball of a match is gold */
-  const leather = (base, dark, lite) => tex(1024, 512, (c, w, h) => { c.fillStyle = base; c.fillRect(0, 0, w, h); for (let y = 0; y < 64; y++) for (let x = 0; x < 128; x++) { const X = x * 8 + (y % 2) * 4 + rnd() * 2, Y = y * 8 + rnd() * 2; c.fillStyle = dark; c.beginPath(); c.arc(X + 1, Y + 1, 2.3, 0, 7); c.fill(); c.fillStyle = lite; c.beginPath(); c.arc(X, Y, 1.7, 0, 7); c.fill(); }
-    c.strokeStyle = '#1d0f0a'; c.lineWidth = 13; c.beginPath(); c.moveTo(0, 256); c.lineTo(w, 256); for (const x of [0, 512, 1024]) { c.moveTo(x, 0); c.lineTo(x, h); } c.stroke(); for (const x of [256, 768]) { c.beginPath(); c.ellipse(x, 256, 124, 184, 0, 0, 7); c.stroke(); } });
-  skins = [leather('#dd601c', '#a8410f', '#ee7c34'), leather('#f0b91e', '#b07c08', '#ffe07a'), leather('#ff8620','#d3410c','#ffd05f')];
-  const bg = new T.SphereGeometry(.122, 40, 28);
-  const grain=tex(512,256,(c,w,h)=>{
-    c.fillStyle='#484848';c.fillRect(0,0,w,h);
-    for(let i=0;i<64;i++)for(let j=0;j<128;j++){
-      c.fillStyle='#999';c.beginPath();c.arc(4*j+(i%2)*2,4*i,1.35,0,7);c.fill();
-    }
-  });
+  const leather=(...tints)=>CourtCraft.leather(tex,...tints);
+  skins = [leather('#d35b1b','#a8410f','#f58036'),leather('#e3ab1c','#ab7708','#ffe178'),leather('#ff8421','#c6400e','#ffba50')];
+  const bg=new T.SphereGeometry(.122,48,32),grain=leather();
   ball = mesh(bg,new T.MeshPhongMaterial({map:skins[0],bumpMap:grain,bumpScale:.0012,specular:0x493024,shininess:13}),scene); gball = mesh(bg, ghostMat, scene);
   for (let i = 0; i < 16; i++) { const o = new T.Mesh(ballGeo(.1), new T.MeshBasicMaterial({ color: i % 2 ? '#ff7a2a' : '#ffc64a', transparent: true, opacity: .5 * (1 - i / 16), blending: T.AdditiveBlending, depthWrite: false })); o.scale.setScalar(1 - i / 20); o.visible = false; scene.add(o); trail.push(o); }
   const sg = new T.BufferGeometry(); sg.setAttribute('position', new T.Float32BufferAttribute(new Float32Array(270), 3)); sparks = new T.Points(sg, new T.PointsMaterial({ color: '#ffd77a', size: .041, map: tex(32, 32, c => { const g = c.createRadialGradient(16, 16, 2, 16, 16, 16); g.addColorStop(0, '#fff'); g.addColorStop(.5, '#fffc'); g.addColorStop(1, '#fff0'); c.fillStyle = g; c.fillRect(0, 0, 32, 32); }), transparent: true, blending: T.AdditiveBlending, depthWrite: false })); sparks.frustumCulled = false; sparks.userData = Array.from({ length: 90 }, () => { const a = rnd() * 6.283, s = 1 + rnd() * 3.4; return [Math.cos(a) * s, rnd() * 4.4 - .4, Math.sin(a) * s]; }); scene.add(sparks); flash = new T.PointLight('#ffb35a', 0, 9); flash.position.copy(RIM); scene.add(flash);
@@ -458,7 +451,7 @@ const knots = (u, list) => { const data=net.userData,{rest,live:a}=data;
   for(const f of list)data.deform(f,u,a);
   data.update(); };
 /* the steel rings after a hard touch */
-const shake = (u, list) => { let y = 0; for (const f of list) for (const e of f.ev) if ((e.kind === 'rim' || e.kind === 'board') && u >= e.u && u < e.u + .6) { const k = (u - e.u) * f.seconds; y -= Math.min(6, e.speed) * .006 * Math.sin(k * 52) * Math.exp(-k * 8); } hoop.position.y = RIM.y + y; hoop.rotation.x = Math.PI / 2 + y * 1.6; net.position.y = RIM.y + y; };
+const shake = (u, list) => { let y = 0; for (const f of list) for (const e of f.ev) if ((e.kind === 'rim' || e.kind === 'board') && u >= e.u && u < e.u + .6) { const k = (u - e.u) * f.seconds; y -= Math.min(6, e.speed) * .006 * Math.sin(k * 52) * Math.exp(-k * 8); } hoop.position.y = RIM.y + y; hoop.rotation.x = Math.PI / 2 + y * 1.6; net.position.y = RIM.y + y; net.rotation.x=y*1.6; };
 const fx = (u,res,list=[])=>{
   knots(u,list);shake(u,list);
   const path=list[0],on=res?.ok&&(res.pf||res.gold)&&path?.through!=null&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -648,7 +641,7 @@ function halfCourt(g,dt,close,map){
   const solo=g.mode==='handle',range=g.mode==='shoot',pass=g.mode==='pass',air=g.phase==='air',u=g.time/(g.flight?.path?.seconds??BallSim.SEC);
   const driving=g.phase==='drive',driveTime=g.time;
   const ph=Math.max(0,g.dribbleCycle%1),bounce=CourtMotion.dribble(ph);
-  const dunk=air&&g.flight.path?.dunk;
+  const dunk=air&&g.flight.path?.dunk,layup=air&&g.flight.path?.layup;
   const target=g.recipients[g.side<0?0:1],aiPass=!g.exhibition&&g.attack&&g.lastPass&&g.plan==='kick'&&g.shooter===0;
   const passer=g.phase==='pass'||aiPass,clear=g.phase==='clear';
   const dot=(id,k)=>{const a=ps[k].g;const m=markers[id];m.visible=a.visible;m.position.copy(a.position);m.position.y=.028;m.scale.setScalar(1+.05*Math.sin(t*7))};
@@ -695,9 +688,9 @@ function halfCourt(g,dt,close,map){
         }
       }
     }
-    if(mark&&dunk){
+    if(mark&&(dunk||layup)){
       const step=ease(clamp(g.time/.58,0,1));
-      x=lerp(x,g.pos[j][0]*.39-g.side*1.03,step);z=lerp(z,.91,step);
+      x=lerp(x,layup?-.48*g.flight.path.side:g.pos[j][0]*.39-g.side*1.03,step);z=lerp(z,.91,step);
     }
     if(!has&&!mark){x+=.14*Math.sin(t*2+j);z+=.18*Math.cos(t*2+j)}
     if(clear&&i===off+1){
@@ -739,11 +732,27 @@ function halfCourt(g,dt,close,map){
         a.updateMatrixWorld();
         const pos=a.position.clone(),f=pos.clone().negate().normalize(),r=V(-f.z,0,f.x);
         const hold=HELD.clone().applyMatrix4(a.matrixWorld);
-        if((dunk||u<=BallSim.LIFT)&&ball.position.distanceTo(hold)<1.32)hold.copy(ball.position);
+        if((dunk||layup||u<=BallSim.LIFT)&&ball.position.distanceTo(hold)<1.32)hold.copy(ball.position);
         lastShot.at={p:pos,f,r,hold,local:a.worldToLocal(hold.clone())};
         lastShot.path??=BallSim.courtShot(pos.x,pos.z,lastShot);
       }
-      if(dunk){
+      if(layup){
+        const {p:step,motion,right}=Layup.pose(g.time,x,z);
+        a.position.set(step.x,0,step.z);a.rotation.y=step.angle;
+        if(g.time<Layup.release+.09){
+          const center=V();
+          lastShot.path.at(u,center);
+          if(u<.19)center.lerp(lastShot.at.hold,1-ease(clamp(u/.19,0,1)));
+          const local=a.worldToLocal(center);
+          const hand=motion[right?'hR':'hL'];
+          const follow=ease(clamp((g.time-Layup.release)/.09,0,1));
+          const s=right?-1:1;
+          const raise=ease(clamp((g.time-.22)/.34,0,1));
+          const contact=[local.x+s*.079*(1-raise),local.y-motion.y+.8*motion.c-.098*raise,local.z-.082+.044*raise];
+          for(let k=0;k<3;k++)hand[k]=lerp(contact[k],hand[k],follow);
+        }
+        motion.leftWrist=!right;p.pose(motion);
+      }else if(dunk){
         const d=Math.hypot(x,z),pose=Finish.pose(g.time,d);
         a.position.set(x*pose.r/d,0,z*pose.r/d);
         p.pose(pose);
@@ -754,7 +763,7 @@ function halfCourt(g,dt,close,map){
     const heading=Math.atan2(stepX,stepZ)-a.rotation.y;
     let leap=0;
     if(mark&&(g.network||g.attack)&&g.jump>=0)leap=g.posTime-g.jump+(air?g.time:0);
-    else if(mark&&dunk)leap=g.time-.44;
+    else if(mark&&(dunk||layup))leap=g.time-(layup?.32:.44);
     else if(!g.network&&mark&&!g.attack&&air&&!g.open)leap=g.time-.03;
     const block=CourtMotion.jump(leap),jump=block.height/.337;
     const pose={...P.idle,c:(guard?.19:.105)+sway+run*.036*Math.cos(2*p.stride)-jump*.1+block.bend,l:(guard?.12:.16)+run*.08,y:block.height,
@@ -817,7 +826,7 @@ function halfCourt(g,dt,close,map){
   trail.forEach(o=>o.visible=false);
   if(solo){fx(0);handlePose(g,ui.calm)}else if(air){
     if(!g.replay)Beat.contacts(lastShot,lastShot.path,u);
-    if(!dunk&&!ui.calm&&u>.15&&u<1)for(let i=0;i<(lastShot.clean?13:7);i++){
+    if(!layup&&!dunk&&!ui.calm&&u>.15&&u<1)for(let i=0;i<(lastShot.clean?13:7);i++){
       const q=u-.013*(i+1);
       if(q>BallSim.LIFT){
         arc(trail[i],lastShot.at,q,lastShot.path,false);
@@ -865,6 +874,16 @@ function halfCourt(g,dt,close,map){
       if(catching)ball.position.lerp(HELD.clone().applyMatrix4(who.matrixWorld),1-ease(g.time/.14));
     }
   }
+  if(layup||dunk){
+    const track=ease(clamp((g.time-.36)/.39,0,1));
+    for(const i of [owner,def+g.shooter]){
+      const player=ps[i],local=player.g.worldToLocal(ball.position.clone());
+      const a=clamp(Math.atan2(local.x,local.z),-1,1);
+      const above=local.y-1.64-player.g.footHeight;
+      player.head.rotation.y=lerp(player.head.rotation.y,a,track*.76);
+      player.head.rotation.x=lerp(player.head.rotation.x,-clamp(Math.atan2(above,Math.hypot(local.x,local.z)),0,.72),track*.87);
+    }
+  }
   const focus=who.position.clone();
   // Keep the arc in view during the outlet instead of orbiting the inbound player.
   if(g.phase==='tip')focus.set(0,0,4.2);
@@ -876,6 +895,12 @@ function halfCourt(g,dt,close,map){
   if(g.intro!=null){
     const k=g.intro;
     shot(V(4.6-3.1*k,2.1+1.5*k,12.5+.7*k),V(0,1.58,5.6),Math.max(47,Math.atan(.46/(W/H))*360/Math.PI));
+  }else if(layup&&close&&!ui.calm){
+    const t=g.time,s=g.flight.path.side,k=ease(clamp(t/.7,0,1));
+    const follow=ease(clamp((t-.55)/.52,0,1)),out=ease(clamp((t-1.25)/.56,0,1));
+    const eye=V(s*(2.25+1.12*k),2.42+1.33*follow,focus.z+3.45-2.05*k);
+    const look=focus.clone().multiplyScalar(.7-.56*follow).setY(1.56+.39*k+.99*follow-.87*out);
+    shot(eye,look,Math.max(56,Math.atan(.33/(W/H))*360/Math.PI));
   }else if(dunk&&close&&!ui.calm){
     const t=g.time,k=ease(clamp(t/.72,0,1)),v=ease(clamp((t-.96)/.57,0,1));
     const back=focus.clone().normalize(),right=V(back.z,0,-back.x);

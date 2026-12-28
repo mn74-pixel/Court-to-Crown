@@ -1,6 +1,7 @@
 /* World run. Pure game and training rules; units are seconds and metres. */
 (function(host){
 'use strict';
+if(!host.Layup&&typeof require==='function')require('./layup.js');
 if(!host.Finish&&typeof require==='function')require('./finish.js');
 if(!host.Journey&&typeof require==='function')require('./journey.js');
 const J=host.Journey,clubs=J.clubs;
@@ -318,6 +319,8 @@ class Game{
    this.flight.clean=false;
    this.flight.path=host.Finish.path(...this.pos[this.shooter]);
    this.dunks=(this.dunks||0)+1;
+  }else if(this.canDunk&&host.BallSim){
+   this.flight.path=host.Layup.path(...this.pos[this.shooter],this.flight);
   }else if(host.BallSim)this.flight.path=host.BallSim.courtShot(...this.pos[this.shooter],this.flight);
   this.phaseTo('air');
  }

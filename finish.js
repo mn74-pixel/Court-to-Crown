@@ -10,20 +10,18 @@
  }
  function path(x,z){
   const d=Math.hypot(x,z),dx=x/d,dz=z/d;
-  const seconds=.88,through=1,exit=.88+.42/2.5;
-  const v=2.5,fall=(Math.sqrt(v*v+2*9.81*(2.63-.122))-v)/9.81,hit=exit+fall;
-  const ev=[{kind:'rim',speed:4,u:.825/seconds},{kind:'floor',speed:v+9.81*fall,u:hit/seconds}];
-  const aim={seconds,through,ev,clean:false,dunk:true,at(u,pos,q){
+  const seconds=.88,v=2.5;
+  const drop=root.BallSim.release([0,3.05,0],[.5*dx,-v,.5*dz],[2*dz,0,-2*dx],seconds,seconds);
+  const ev=[{kind:'rim',speed:4,u:.825/seconds},...drop.ev];
+  const aim={seconds,through:1,ev,clean:false,dunk:true,at(u,pos,q){
+   if(u>1)return drop.at(u,pos,q);
    const t=u*seconds,{r,y,lift,bend}=body(t,d);
    const free=smooth((t-.60)/.20),hand=(1-free)*(.14-.065*lift);
    let dist=(r-.38+.055*lift)*(1-free),h;
    if(t<.8){const k=smooth((t-.71)/.09);h=(1.2+y+.835*lift-.8*bend)*(1-k)+(3.25+(.8-t)*.65)*k}
-   else if(t<.88)h=3.05+(.88-t)*v;
-   else if(t<exit)h=3.05-v*(t-.88);
-   else if(t<hit){const b=t-exit;h=2.63-v*b-4.905*b*b}
-   else{const b=t-hit;h=Math.max(.122,.122+.74*(v+9.81*fall)*b-4.905*b*b);dist=.52*b}
+   else h=3.05+(.88-t)*v;
    pos.set(dx*dist+dz*hand,h,dz*dist-dx*hand);
-   if(q)q.set(dz*Math.sin(t),0,-dx*Math.sin(t),Math.cos(t));
+   if(q)q.set(dz*Math.sin(t-seconds),0,-dx*Math.sin(t-seconds),Math.cos(t-seconds));
    return pos;
   }};
   aim.drop={set(x,y,z){Object.assign(this,{x,y,z})}};aim.at(1.76/seconds,aim.drop);

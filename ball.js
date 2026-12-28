@@ -106,8 +106,18 @@ const plan = o => {
 };
 
 const fly = o => {
+  const aim=plan(o);
+  return integrate(o,aim,throwAt(o,...(aim||[0,0])),LIFT);
+};
+// An explicitly released ball uses the same collision, spin and cord model as a jump shot.
+function release(s,v,w,time,seconds){
+  const b={p:s.slice(),v:v.slice(),w:w.slice(),in:false,y:s[1]};
+  const d=Math.hypot(s[0],s[2])||1;
+  return integrate({seconds,f:[-s[0]/d,-s[2]/d]},null,{g:9.81,b},time/seconds);
+}
+function integrate(o,aim,{g,b},LIFT){
   const SEC=o.seconds||1.2;
-  const aim = plan(o), { g, b } = throwAt(o, ...(aim || [0, 0])), n = Math.ceil((END - LIFT) * SEC / DT / KEEP) + 1, P = new Float32Array(n * 3), Q = new Float32Array(n * 4), ev = [], seen = {}; let q = [0, 0, 0, 1], through = null, i = 0;
+  const n = Math.ceil((END - LIFT) * SEC / DT / KEEP) + 1, P = new Float32Array(n * 3), Q = new Float32Array(n * 4), ev = [], seen = {}; let q = [0, 0, 0, 1], through = null, i = 0;
   const now = () => LIFT + (i+1) * DT / SEC;
   for (let k = 0; k < n; k++) { P.set(b.p, k * 3); Q.set(q, k * 4);
     for (let m = 0; m < KEEP; m++, i++) {
@@ -157,5 +167,5 @@ function bouncePass(from,to,duration){
   return out;
  }};
 }
-root.BallSim = { bouncePass,passAt,courtShot,fly, BALL, RIM_Y, RING, NET, LIFT, SEC, END };
+root.BallSim = { release,bouncePass,passAt,courtShot,fly, BALL, RIM_Y, RING, NET, LIFT, SEC, END };
 })(typeof window === 'undefined' ? globalThis : window);

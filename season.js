@@ -46,7 +46,7 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost})=>{
  const button=(a,v,cls='',off=false)=>'<button data-do="'+a+'" class="'+cls+'" '+(off?'disabled':'')+'>'+v+'</button>';
  const journal=Journal({p,tr,button,esc,S});
  const reviewUI=ReviewUI({tr,button,drills});
- const line=(i,mark)=>'<div class="rival3"><strong>'+num(i+1)+'</strong><span>'+(i===p.round?Journey.opponent(p,i):T.clubs[i])+'<small>'+(p.journey.via[i]?tr('Play-in ✓ · ','Repesca ✓ · '):'')+careerCourts[i][0]+' · '+title(i)+'</small></span><b>'+mark+'</b></div>';
+ const line=(i,mark)=>'<div class="rival3"><strong>'+num(i+1)+'</strong><span>'+(i===p.round?Journey.opponent(p,i):T.clubs[i])+'<small>'+(p.journey.via[i]?tr('Play-in ✓ · ','Repesca ✓ · '):'')+Destinations.at(i,S.lang).label+'</small><small>'+careerCourts[i][0]+' · '+title(i)+'</small></span><b>'+mark+'</b></div>';
  const dailyBlock=()=>'<div class="routine"><div><b>'+tr('Daily practice','Entreno diario')+'</b><span>'+daily()+'</span></div><i><em style="width:'+Math.min(100,p.active/6)+'%"></em></i><small>'+tr('Streak · ','Racha · ')+p.streak+(p.streak===1?tr(' day',' día'):tr(' days',' días'))+' &nbsp; / &nbsp; '+tr('Form ','Forma ')+(T.form(p)*100).toFixed(2)+'%</small></div>';
  const champ=()=>tr('World champions','Campeones del mundo');
  const rules=()=>'<details><summary>'+tr('Rules & daily form','Reglas y forma diaria')+'</summary><p>'+tr('One hoop, two teams of three. Score 1 inside the arc or 2 outside. First to 21 or the leader at 10:00 wins. Tied? First to add two wins overtime. Shoot within 12 seconds. After a basket or defensive rebound the ball clears the arc automatically. Rebounds are simulated. No contact fouls or free throws.','Una canasta, dos tríos. 1 punto dentro del arco y 2 fuera. Gana quien llegue a 21 o lidere tras 10 minutos. En la prórroga gana quien sume 2 primero. Lanza en 12 segundos. Tras canasta o rebote defensivo el balón sale del arco automáticamente. Rebotes simulados. Sin faltas de contacto ni tiros libres.')+'</p><p>'+tr('Attack · tap Shoot on gold, or cross toward the arrow on gold to get closer. Pass to the marked side for a wider shooting window. Defense · match the arrow first, then contest once on gold. Keyboard · A/D move, Q/E pass, Space shoots or contests.','Ataque · tira en dorado o cambia de mano hacia la flecha en dorado para acercarte. Pasa al lado marcado para tirar con más margen. Defensa · sigue la flecha y salta una vez en dorado. Teclado · A/D mover, Q/E pasar, espacio tirar o saltar.')+'</p><p>'+tr('Starting the day after your first win, play 10 active minutes daily. Each missed day permanently reduces form by 0.25 percentage points. At 97% form, timing windows are 3% narrower.','Desde el día siguiente a tu primera victoria, juega 10 minutos activos al día. Cada día perdido resta 0,25 puntos porcentuales de forma permanentemente. Al 97 % de forma, el margen de tiempo se reduce un 3 %.')+'</p></details>';
@@ -196,7 +196,7 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost})=>{
   }else if(tab==='band'){
    html+=band.page();
   }else if(tab==='tour'){
-   html+='<div class="seasonHead"><div><small>3×3 &nbsp; / &nbsp; '+(win?'★ '+p.cups:num(i+1)+' / 30 · '+careerCourts[i][0])+'</small><h2>'+(win?champ():name(v))+'</h2></div>'+coin()+'</div>';
+   html+='<div class="seasonHead"><div><small>3×3 &nbsp; / &nbsp; '+(win?'★ '+p.cups:num(i+1)+' / 30 · '+Destinations.at(i,S.lang).label)+'</small><h2>'+(win?champ():name(v))+'</h2></div>'+coin()+'</div>';
    if(incoming)html+=journal.event()+profileUI.card(position(),p.club);
    else if(!win){
     if(notice)html+='<b class="gain23" role="status">'+notice+'</b>';
@@ -219,6 +219,8 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost})=>{
    html+='<details><summary>'+tr('How do credits work?','¿Cómo gano créditos?')+'</summary>'+dailyExplanation+'<p class="sub">'+tr('Earn 1 credit for 40 dribbles, 16 passes, 6 makes or 4 stops in practice. Complete 10 minutes for 20 credits. After your first win the daily goal starts the next day. Each missed day costs 0.25 percentage points of form permanently, up to 3.','Gana 1 crédito por 40 botes, 16 pases, 6 canastas o 4 defensas exitosas en el entreno. Diez minutos suman 20 créditos. La meta diaria empieza al día siguiente de tu primera victoria. Cada día perdido resta 0,25 puntos porcentuales de forma permanentemente, hasta 3.')+'</p></details>'+button('log',tr('Log physical practice','Anotar entrenamiento físico'));
   }else if(tab==='route3'){
    html+='<h2>'+tr('Road to gold','Camino al oro')+'</h2><p>'+p.wins+' / '+p.played+tr(' games won · ',' victorias · ')+p.cups+' ★</p>';
+   html+=Destinations.ticket(i,S.lang,careerCourts[i]);
+   html+='<small>'+tr('Fictional tour and venues in real cities.','Gira y pistas ficticias en ciudades reales.')+'</small>';
    for(let j=0;j<6;j++){
     html+='<details '+(j===v?'open':'')+'><summary>0'+(j+1)+' &nbsp; '+name(j)+'</summary>';
     for(let k=Journey.starts[j];k<Journey.starts[j+1];k++)html+=button('replay'+k,line(k,k<p.round?'✓':k===p.round?'▶':'–'),'round3',k>p.round||lost());
@@ -408,7 +410,7 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost})=>{
   Beat.wake();courtMix();show('run');
   if(watch)World.venue(2,S.lang,'COMETS   /   WAVES');else court(i,train);
   World.lineup(S.av,i,game);drawUI();
-  if(!train&&!watch)broadcast.introduce(game,careerCourts[i][0],p.club||'GHOST',game.rival,game.playIn?tr('Play-in · 7','Repesca · 7'):title(i));
+  if(!train&&!watch)broadcast.introduce(game,Destinations.at(i,S.lang).label,careerCourts[i][0],p.club||'GHOST',game.rival,game.playIn?tr('Play-in · 7','Repesca · 7'):title(i));
  }
  function end(){
   if(game.exhibition){World.bench();show('recap');return}
@@ -500,13 +502,13 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost})=>{
   const dir=g.side<0?'←':'→';
   let instruction=def?g.read?tr('Contest on gold','Salta en dorado'):tr('Slide ','Cierra ')+dir+tr(' then contest on gold',' y salta en dorado'):pass?dir+tr(' Pass to the open player ',' Pase al libre ')+dir:tr('Shoot on gold','Tira en dorado')+(shoot||g.drive?'':tr(' or cross ',' o cambia ')+dir);
   if(def&&!g.showLane)instruction=tr('Read the attack…','Observa el ataque…');
-  if(g.canDunk&&g.phase==='live')instruction=tr('Center of gold for a dunk','Centro del dorado para un mate');
+  if(g.canDunk&&g.phase==='live')instruction=tr('Gold · layup / Center · dunk','Dorado · bandeja / Centro · mate');
   if(g.phase==='drive')instruction=g.throughLegs?tr('Between the legs','Entre las piernas'):tr('Drive to the rim','Penetra hacia el aro');
   if(g.phase==='board')instruction=tr('Offensive rebound','Rebote ofensivo');
   if(g.phase==='lost')instruction=tr('Turnover','Pérdida');
   if(g.phase==='clear')instruction=tr('Clear the arc','Salir del arco');
   if(g.phase==='check')instruction=tr('Check ball','Saque');
-  if(g.phase==='air')instruction=g.flight?.path?.dunk?tr('Dunk!','¡Mate!'):tr('Shot up','Lanzamiento');
+  if(g.phase==='air')instruction=g.flight?.path?.layup?tr('Off the glass','A tablero'):g.flight?.path?.dunk?tr('Dunk!','¡Mate!'):tr('Shot up','Lanzamiento');
   if(g.phase==='catch')instruction=g.lastPass.ok?tr('Catch','Recepción'):tr('Intercepted','Intercepción');
   if(g.phase==='pass')instruction=tr('Pass','Pase');
   if(!handle)set('guide3',instruction);

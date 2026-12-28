@@ -53,7 +53,7 @@ header button{background:#151113b8;padding:8px 11px}
  <div id="set3"><b id="series3"></b><span id="next3"></span><div id="marks3"></div></div>
  <div id="swipe3"></div><div id="badge3" hidden><span id="grade3"></span><strong id="total3"></strong></div>
 </div>
-<button type="button" id="pre31" hidden><span><b>Ghost Court　3×3</b><span id="where31"></span></span><span class="sides31"><span id="us31"></span><i>VS</i><span id="them31"></span></span><span id="skip31"></span></button>
+<button type="button" id="pre31" hidden><span><b>Ghost Court　3×3</b><span id="where31"></span><span id="venue33"></span></span><span class="sides31"><span id="us31"></span><i>VS</i><span id="them31"></span></span><span id="skip31"></span></button>
 <button type="button" id="exit31" hidden></button>
 <div id="lens3" hidden>
  <button id="switch3" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5"/><circle cx="12" cy="12" r="4"/></svg><span></span></button>
@@ -86,6 +86,7 @@ header button{background:#151113b8;padding:8px 11px}
  <div id="dock3">
   <div id="guide3"></div><div id="track3"><div id="zone3"></div><i id="pin3"></i></div>
   <div id="keys3"></div>
+  <div id="matchcard33" hidden><canvas width="540" height="200" aria-hidden="true"></canvas><div><span></span><strong></strong><p></p></div></div>
  </div>
  <div id="captain21" hidden>
   <div class="row21"><strong>COMETS</strong><small id="plan21"></small></div>
@@ -126,7 +127,7 @@ input[type=range]{width:100%;height:36px;margin:0;accent-color:var(--hot)}
 #studioActions .go{font-size:22px;min-height:50px}
 #stage.spin{touch-action:none;cursor:grab}
 </style>
-<link rel="stylesheet" href="club.css?v=15"><link rel="stylesheet" href="season.css?v=31"><link rel="stylesheet" href="journal.css?v=32"><link rel="stylesheet" href="workout.css?v=26"><link rel="stylesheet" href="profile.css?v=30"><link rel="stylesheet" href="crew.css?v=29"><link rel="stylesheet" href="duel-share.css?v=29"><link rel="stylesheet" href="armband.css?v=29">
+<link rel="stylesheet" href="club.css?v=15"><link rel="stylesheet" href="season.css?v=33"><link rel="stylesheet" href="journal.css?v=32"><link rel="stylesheet" href="workout.css?v=26"><link rel="stylesheet" href="profile.css?v=30"><link rel="stylesheet" href="crew.css?v=29"><link rel="stylesheet" href="duel-share.css?v=29"><link rel="stylesheet" href="armband.css?v=29">
 <section id="panel"><div id="storage" role="status" hidden></div>
 <div id="tour" class="col" hidden></div><div class="col" id="recap" hidden></div>
 <div id="home" class="col" hidden><button id="returnTour"></button>
@@ -219,7 +220,7 @@ input[type=range]{width:100%;height:36px;margin:0;accent-color:var(--hot)}
  <p id="matchMsg" role="status"></p><button class="go" id="match"></button><button data-back data-t="menu"></button>
 </div></section>
 <style>#vdown{display:grid;place-items:center;min-height:44px;background:var(--dim);border-radius:4px;color:inherit;text-decoration:none;text-align:center}</style>
-<script src="three.min.js?v=10"></script><script src="ball.js?v=31"></script><script src="league.js?v=14"></script><script src="duel-share.js?v=29"></script><script src="uniform.js?v=30"></script><script src="profile.js?v=29"></script><script src="hub.js?v=29"></script><script src="arena.js?v=32"></script><script src="finish.js?v=32"></script><script src="motion.js?v=31"></script><script src="net.js?v=31"></script><script src="athlete.js?v=31"></script><script src="world.js?v=32"></script><script src="real-rules.js?v=25.1"></script><script src="review.js?v=32"></script><script src="review-ui.js?v=26"></script><script src="leadership.js?v=29"></script><script src="armband.js?v=29"></script><script src="journey.js?v=32"></script><script src="journal.js?v=32"></script><script src="tour.js?v=32"></script><script src="captain.js?v=21"></script><script src="coach.js?v=29"></script><script src="squat.js?v=26"></script><script src="movement.js?v=26"></script><script src="sensors.js?v=26"></script><script src="workout.js?v=26"></script><script src="crew.js?v=29"></script><script src="presentation.js?v=31"></script><script src="season.js?v=32"></script><script src="court-audio.js?v=20"></script><script src="beat.js?v=20"></script><script src="driveway.js?v=31"></script>
+<script src="three.min.js?v=10"></script><script src="ball.js?v=33"></script><script src="league.js?v=14"></script><script src="duel-share.js?v=29"></script><script src="uniform.js?v=30"></script><script src="profile.js?v=29"></script><script src="hub.js?v=29"></script><script src="destinations.js?v=33"></script><script src="courtside.js?v=33"></script><script src="arena.js?v=33"></script><script src="layup.js?v=33"></script><script src="finish.js?v=33"></script><script src="motion.js?v=31"></script><script src="net.js?v=31"></script><script src="athlete.js?v=31"></script><script src="world.js?v=33"></script><script src="real-rules.js?v=25.1"></script><script src="review.js?v=33"></script><script src="review-ui.js?v=26"></script><script src="leadership.js?v=29"></script><script src="armband.js?v=29"></script><script src="journey.js?v=32"></script><script src="journal.js?v=32"></script><script src="tour.js?v=33"></script><script src="captain.js?v=21"></script><script src="coach.js?v=29"></script><script src="squat.js?v=26"></script><script src="movement.js?v=26"></script><script src="sensors.js?v=26"></script><script src="workout.js?v=26"></script><script src="crew.js?v=29"></script><script src="presentation.js?v=33"></script><script src="season.js?v=33"></script><script src="court-audio.js?v=20"></script><script src="beat.js?v=20"></script><script src="driveway.js?v=31"></script>
 <script>
 {
 

@@ -8,6 +8,7 @@ window.CourtPresentation=($,tr,calm)=>{
    World.restorePlayers(returnTo);returnTo=null;
    $('pause3').hidden=false;
   }
+  $('matchcard33').hidden=true;
   opening=null;mode='';cover.hidden=exit.hidden=true;
   $('run').classList.remove('screening31');lens.style.visibility='';
  }
@@ -16,10 +17,21 @@ window.CourtPresentation=($,tr,calm)=>{
   $('run').classList.add('screening31');
  }
  function reset(){stop();clip=null;watch.hidden=true}
- function introduce(game,venue,home,away,round){
+ function introduce(game,city,venue,home,away,round){
   if(calm)return;
   opening=game;
-  $('where31').textContent=venue+'   /   '+round;
+  const card=$('matchcard33'),i=game.round,place=Destinations.at(i),[,accent,base]=careerCourts[i];
+  const art=card.querySelector('canvas'),ctx=art.getContext('2d');
+  ctx.clearRect(0,0,art.width,art.height);
+  Destinations.horizon(ctx,art.width,art.height,place.id,base,accent);
+  card.style.setProperty('--ink',accent);card.style.setProperty('--shade',base);
+  card.querySelector('span').textContent=tr('SCOUTING','ANÁLISIS')+'   ·   '+String(i+1).padStart(2,'0')+' / 30';
+  const style=MatchReview.scout(i);
+  card.querySelector('strong').textContent=tr(...style.tag);
+  card.querySelector('p').textContent=tr(...style.tip);
+  card.hidden=false;
+  $('where31').textContent=city;
+  $('venue33').textContent=venue+'   /   '+round;
   $('us31').textContent=home;$('them31').textContent=away;
   $('skip31').textContent=tr('Skip','Saltar')+' ›';
   cover.hidden=false;start('intro');

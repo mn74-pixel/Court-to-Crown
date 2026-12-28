@@ -12,6 +12,10 @@ Then open http://localhost:8000. Opening index.html directly also works with man
 
 In solo 3×3 career games, tap the opening matchup to skip it. The game clock starts after the introduction. Swipe up over the court to shoot or contest, or sideways for a crossover or defensive slide. Buttons and keyboard controls still work. In Crossover drills keep the downward gesture for a between-the-legs move.
 
+On an open drive in solo career, hit the center of the gold window to dunk. Elsewhere in the gold window, finish off the glass with the outside hand. Early and late misses also play out against the glass. The flight after release uses the same fixed-step collision and rotation model as a jump shot. Timing still determines the result. Online matches and exhibitions keep their own rules.
+
+**Road** lists the fictional schedule in 21 real cities across 16 countries. Venues, graphics and the tournament are imaginary. Geographic labels in destinations.js are separate from the opponents and save data. Run node tests/finishes.js to check the route, both hands, collisions and scoring.
+
 After a shot in solo career play or shooting practice, pause and choose **Last shot / ½×**. Close it to return to the pause menu. Playback uses the same ball path, without advancing either clock, awarding points, replaying sound events or writing to the profile. Live and spectator games do not pause for replays.
 
 Player geometry, time-based poses, net simulation and broadcast graphics live in athlete.js, motion.js, net.js and presentation.js. Test the numerical models with node tests/motion.js, node tests/ball.js and node tests/tour.js.

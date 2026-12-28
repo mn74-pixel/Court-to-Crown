@@ -5,13 +5,13 @@ const careerCourts=[
  ['Foundry','#ff8146','#542932'],['Ice House','#74efff','#16476a'],['Varsity Hall','#fff19c','#155044'],
  ['Shipyard','#5ccbed','#193154'],['Ironworks','#ffca87','#5a2632'],
  ['Dock Nine','#66edce','#0c464b'],['Metro Dome','#fd819d','#531535'],['Crown Hall','#ffa83b','#162d57'],
- ['Luz Arena','#ffe38a','#732339'],['La Villette','#ff7b99','#423269'],['Baltic Dome','#70d7ff','#152749'],['Navigli','#6dfff5','#004141'],['Spree','#ff9f4b','#512b14'],['Danube Hall','#f998ff','#452365'],
- ['Tokyo Bay','#ff8097','#492248'],['Neon Heights','#93ebff','#2c215b'],
- ['Brooklyn Pier','#ffc762','#482541'],['Queens Plaza','#70edce','#193c45'],
+ ['Amber Deck','#ffe38a','#732339'],['Midnight Rose','#ff7b99','#423269'],['Baltic Dome','#70d7ff','#152749'],['Velvet Court','#6dfff5','#004141'],['Spree','#ff9f4b','#512b14'],['Danube Hall','#f998ff','#452365'],
+ ['Neon Bay','#ff8097','#492248'],['Neon Heights','#93ebff','#2c215b'],
+ ['Pier 33','#ffc762','#482541'],['Crossline','#70edce','#193c45'],
  ['Gold City','#ffd76a','#6d4014'],['Marina Lights','#80efff','#122c55'],
- ['Manila Bay','#ffa072','#602633'],['Pasig Dome','#e4fb64','#1c3246'],
- ['Harbour Hall','#68f3ff','#1e3472'],['Seoul Sky','#ed88ff','#2d2950'],
- ['Summit','#ff5e55','#441326'],['Sol Arena','#ffbe57','#771b39'],['Grand Arena','#ffd368','#111d3b']
+ ['Sunburst','#ffa072','#602633'],['Island Dome','#e4fb64','#1c3246'],
+ ['Harbour Hall','#68f3ff','#1e3472'],['Skywire','#ed88ff','#2d2950'],
+ ['Summit','#ff5e55','#441326'],['Canal Lights','#ffbe57','#771b39'],['Crownlight','#ffd368','#111d3b']
 ];
 window.CourtArena=({scene,floor,sun,tex,street,extras})=>{
  const T=THREE,root=new T.Group(),yard=floor.material.map;
@@ -42,7 +42,7 @@ window.CourtArena=({scene,floor,sun,tex,street,extras})=>{
      x+=d;
     }
    }
-   c.fillStyle=base;c.fillRect(-2.45,-1.6,4.9,5.8);
+   c.fillStyle=base+'f4';c.fillRect(-2.45,-1.6,4.9,5.8);
    // Paint inlaid under the clear coat. Keep court markings on top.
    c.save();c.beginPath();c.rect(-2.45,-1.6,4.9,5.8);c.clip();
    const paint=c.createLinearGradient(0,-1.6,0,4.2);
@@ -111,11 +111,26 @@ window.CourtArena=({scene,floor,sun,tex,street,extras})=>{
      let x=i*32+rnd()*6,dy=y+rnd()*9;
      if(i%16<2){c.fillStyle=j%2?a:'#778292';c.fillRect(x,dy,32,3);continue}
      if(rnd()>[0,0,.49,.83,.99][n])continue;
-     c.fillStyle=pick(['#b68364','#714137','#f2ba8b','#9c6154']);c.beginPath();c.arc(x,dy-9,8,0,7);c.fill();
-     c.fillStyle=pick(['#332225','#160e10','#bd7333']);c.beginPath();c.arc(x,dy-11,9,Math.PI,6.29);c.fill();
-     c.fillStyle=pick(shirt);c.beginPath();if(c.roundRect)c.roundRect(x-14,dy,28,30,7);else c.rect(x-14,dy,28,30);c.fill();
-     if(rnd()<.18){c.strokeStyle=c.fillStyle;c.lineWidth=6;c.beginPath();c.moveTo(x-15,dy-15);c.lineTo(x-9,dy+12);c.lineTo(x+10,dy+10);c.lineTo(x+16,dy-20);c.stroke()}
-     if(n>=3&&rnd()<.09){c.fillStyle='#ffffff';c.fillRect(x-3,dy-25,5,5)}
+     const skin=pick(['#b68364','#714137','#f2ba8b','#9c6154']),jersey=pick(shirt);
+     const cheering=rnd()<.22,hat=rnd()<.13,flash=rnd()<.064;
+     c.save();c.translate(x,dy);c.rotate((rnd()-.5)*.24);
+     const disc=(x,y,r,h,col)=>{c.fillStyle=col;c.beginPath();c.ellipse(x,y,r,h,0,0,7);c.fill()};
+     const line=(x,y,u,v,size,col)=>{c.strokeStyle=col;c.lineWidth=size;c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.stroke()};
+     c.lineCap='round';
+     for(const side of [-1,1]){
+      const lift=cheering?-8:17,arm=cheering?-18-rnd()*12:9;
+      line(side*14,lift,side*12,arm,4,skin);disc(side*12,arm,3,4,skin);
+      line(side*7,4,side*14,lift,7,jersey);
+     }
+     c.fillStyle=jersey;c.beginPath();c.moveTo(-12,23);c.lineTo(-11,5);c.quadraticCurveTo(0,-7,11,5);c.lineTo(12,23);c.fill();
+     line(-9,18,8,19,3,'#050b293d');
+     disc(0,-1,4,5,skin);disc(0,-9,7,9,skin);
+     disc(0,-14,8,5,pick(['#332225','#160e10','#bd7333','#201925']));
+     line(-4,-9,4,-9,1.8,'#3f202075');
+     if(hat){disc(0,-14,8,5,a);line(-5,-12,9,-12,2,b)}
+     if(rnd()<.37){line(-4,7,4,7,2,'#fff8');line(-2,11,2,11,2,'#fff8')}
+     if(n>=3&&flash){disc(11,-15,6,6,'#a9cdff51');disc(11,-15,2,2,'white')}
+     c.restore();
     }
    }
    const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#03081ad9');g.addColorStop(1,'#0b152849');c.fillStyle=g;c.fillRect(0,0,w,h);
@@ -308,7 +323,8 @@ window.CourtArena=({scene,floor,sun,tex,street,extras})=>{
   for(const o of extras)o.visible=false;
   scene.fog.color.set(n?'#07102b':'#c8604a');scene.fog.near=n?18:26;scene.fog.far=n?56:95;
   sun.color.set(n?'#fff5ee':'#ffd6a4');sun.intensity=n?1.06:.95;
-  floor.material.color.set(n?'#ffffff':'#fff4eb');
+  floor.material.specular.setHex(n?0x171924:0x040405);
+  floor.material.color.set(n?'#d8dce2':'#fff4eb');
   if(practice&&!n){
    sun.color.set('#fff0d6');floor.material.color.set('#ffffff');
    practiceCourt();return;
@@ -322,7 +338,9 @@ window.CourtArena=({scene,floor,sun,tex,street,extras})=>{
   }
   const a=profile?.[1]||['','#ff754b','#42dbe2','#c092ff','#ffd368'][n],b=profile?.[2]||['','#154369','#103555','#281459','#111d3b'][n];
   const title=caption||(l==='es'?['','CLUB','CUARTOS','SEMIFINAL','LA FINAL']:['','CLUB','QUARTERFINALS','SEMIFINALS','THE FINAL'])[n];
-  floor.material.map=hardwood(n,a,b,title,style);
+  const host=Destinations.at(round,l);
+  const city=host?.city.toUpperCase();
+  floor.material.map=hardwood(n,a,b,city||title,style);
   // Fill the apron up to the stands beyond the textured 24 m floor.
   const apron=put(new T.PlaneGeometry(54,54),{color:b},-.025);
   apron.rotation.x=-Math.PI/2;
@@ -330,11 +348,20 @@ window.CourtArena=({scene,floor,sun,tex,street,extras})=>{
   led.generateMipmaps=false;led.minFilter=T.LinearFilter;
   clockPanel=put(new T.PlaneGeometry(.76,.475),{map:led},4.25,-.34);
   clockPanel.visible=false;
+  const housing=new T.Mesh(new T.BoxGeometry(.78,.493,.103),new T.MeshPhongMaterial({color:0x182338}));
+  housing.position.z=-.056;clockPanel.add(housing);
+  for(const side of [-1,1]){
+   const strut=new T.Mesh(new T.BoxGeometry(.039,.155,.05),new T.MeshPhongMaterial({color:0x4e5e70}));
+   strut.position.set(side*.195,-.282,-.064);clockPanel.add(strut);
+  }
   for(const side of [-1,1]){
     const pad=tex(256,64,(ctx,w,h)=>{
       ctx.fillStyle=b;ctx.fillRect(0,0,w,h);ctx.fillStyle=a;
       ctx.fillRect(0,0,w,5);ctx.fillRect(0,59,w,5);
-      ctx.font='italic 900 39px Helvetica,Arial';ctx.textAlign='center';ctx.fillText(profile?profile[0].toUpperCase():'GC  /  3×3',128,46,233);
+      if(host){
+       ctx.save();ctx.translate(143,7);Destinations.horizon(ctx,113,52,host.id,b,a);ctx.restore();
+       ctx.textAlign='left';ctx.font='400 33px Anton,Impact';ctx.fillText(city,9,45,128);
+      }else{ctx.font='italic 900 39px Helvetica,Arial';ctx.textAlign='center';ctx.fillText('GC  /  3×3',128,46,233)}
     });
     put(new T.BoxGeometry(3,.72,.18),{map:pad},.36,-1.99,side*4.85);
   }
@@ -402,7 +429,7 @@ window.CourtArena=({scene,floor,sun,tex,street,extras})=>{
     const crowd=band(radius,y,3.9,radius+4,audience(n,a,b),4+i);
     fans.push({crowd,y:crowd.position.y});
     y+=3.88;radius+=4;
-    const ring=band(radius-.13,y,.96,radius-.13,sign(i%2?'GHOST COURT':title,i%2===0),12+i*4);
+    const ring=band(radius-.13,y,.96,radius-.13,sign(i%2?city||'GHOST COURT':title,i%2===0),12+i*4);
     if(i===0)ticker=ring;y+=.94;
    }
    band(radius,y,roof-y+.1,radius,sign('★   G C   ★',false),8);
@@ -440,10 +467,7 @@ window.CourtArena=({scene,floor,sun,tex,street,extras})=>{
    if(clockPanel.visible&&digits!==Math.ceil(g.sc)){
     digits=Math.ceil(g.sc);
     const m=clockPanel.material.map,c=m.image.getContext('2d');
-    c.fillStyle='#070d1d';c.fillRect(0,0,128,80);c.strokeStyle='#65728a';c.lineWidth=4;c.strokeRect(2,2,124,76);
-    c.textAlign='center';c.font='400 60px Anton,Impact,sans-serif';
-    c.fillStyle=digits<=4?'#ff4a26':'#ffc14a';c.fillText(String(digits),64,65);
-    c.fillStyle='#00133838';for(let j=0;j<80;j+=4)c.fillRect(0,j,128,1);
+    CourtCraft.clock(c,digits);
     m.needsUpdate=true;
    }
   }

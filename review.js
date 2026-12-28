@@ -5,10 +5,10 @@
 const kinds=['handle','pass','shoot','guard'];
 const styleIds=[0,1,2,3,2,1,3,1,2,1,3,2,3,1,0,2,3,1,2,3,1,2,1,0,3,1,2,3,1,0];
 const styles=[
- {deep:.44,cut:.31,pace:0,tag:['Balanced','Equilibrado']},
- {deep:.67,cut:.16,pace:-.06,tag:['Perimeter shooters','Tiro exterior']},
- {deep:.21,cut:.62,pace:.09,tag:['Drives to the rim','Penetraciones']},
- {deep:.22,cut:.17,pace:.03,tag:['Pass to the wing','Pase al alero']}
+ {deep:.44,cut:.31,pace:0,tag:['Balanced','Equilibrado'],tip:['After a drive, hit the center to dunk.','Tras penetrar, apunta al centro para el mate.']},
+ {deep:.67,cut:.16,pace:-.06,tag:['Perimeter shooters','Tiro exterior'],tip:['Stay close at the arc.','Defiende de cerca en el arco.']},
+ {deep:.21,cut:.62,pace:.09,tag:['Drives to the rim','Penetraciones'],tip:['Protect the lane.','Protege la zona.']},
+ {deep:.22,cut:.17,pace:.03,tag:['Pass to the wing','Pase al alero'],tip:['Watch the open wing.','Vigila al alero libre.']}
 ];
 function scout(round){return styles[styleIds[round]||0]}
 function play(round,r){
