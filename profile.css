@@ -1,0 +1,47 @@
+/* One entry point, with the current uniform and an explicit action. */
+.jersey27{display:block;width:45px;height:49px;flex:none;filter:drop-shadow(0 3px 4px #0005)}
+#tour .player27{display:flex;align-items:center;text-align:left;gap:12px;padding:9px 13px;border-radius:12px;border:1px solid #eeae52;background:linear-gradient(112deg,#63371e 0%,#362737 32%,#14213a 80%);box-shadow:inset 3px 0 #ffbc52}
+#tour .player27.named{background:linear-gradient(110deg,#12444b,#172e47 65%);border-color:#3e9284;box-shadow:inset 3px 0 #72e8c9}
+.player27 span{flex:1}
+.player27 strong{color:var(--bone);font:700 clamp(17px,5vw,21px)/1.14 Barlow,sans-serif;overflow-wrap:anywhere}
+#tour .player27 small{color:#d8e3f0;margin-top:3px;font-size:14px;line-height:1.15}
+.player27 b{padding:9px 10px;background:var(--sun);color:#161528;border-radius:8px;white-space:nowrap;font-size:15px}
+.player27.named b{color:#05292d;background:#80e7cb}
+#edit{gap:11px}
+#later27.quickDone{display:none;color:var(--mint)}
+.playerHead{display:flex;align-items:center;gap:12px}
+.playerHead h2{flex:1;font-size:clamp(23px,6.45vw,32px);line-height:1.18;transform:skew(-6deg)}
+.playerHead button{padding:6px 12px;color:#dfebf7;background:#ffffff0b;border:1px solid #506079;border-radius:10px}
+#profileTabs{display:grid;grid-template-columns:repeat(3,1fr);background:#071123;gap:3px;padding:3px;border-radius:12px}
+#profileTabs button{background:transparent;color:#bdcfe6;border-radius:9px;font-weight:700;padding:5px}
+#profileTabs button[aria-pressed=true]{background:#263e55;color:var(--mint);box-shadow:inset 0 -3px var(--mint)}
+#profileFields .pair,.identity27{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.identity27{grid-template-columns:1fr minmax(78px,24%)}
+#profileFields label{display:grid;gap:4px;color:#cfdfed;font-size:15px}
+#profileFields select,#panel #profileFields input{margin:0;border:1px solid #415676;color:#fff;border-radius:9px;font-size:17px}
+#panel #profileFields #num{text-align:center;color:var(--sun);font-weight:700}
+#panel #profileFields #nick:placeholder-shown{border-color:var(--sun)}
+#nick::placeholder{opacity:1;color:#9daec2}
+#nickHelp{margin-top:-4px;color:#b9cada}
+#profileStats summary{color:#c6d9eb;cursor:pointer;line-height:38px}
+#card strong{overflow-wrap:anywhere}
+#edit #edone{border-radius:11px;background:linear-gradient(110deg,#ff7235,#ffad47);min-height:54px;font-size:23px;z-index:1;box-shadow:0 10px 0 #09111e,0 -5px 16px #09111eb5}
+#edit.fitting :is(.playerHead,#profileTabs,#optional27),#edit:has(#studio:not([hidden])) :is(.playerHead,#profileTabs,#optional27){display:none}
+#edit #mix{color:var(--mint)}
+@media(orientation:portrait){
+ #panel:has(#edit:not([hidden])){max-height:65%;height:65%}
+}
+@media(max-width:365px),(max-height:740px){
+ #edit,#profileFields{gap:7px}
+ .playerHead{gap:8px}
+ .playerHead h2{font-size:21px}
+ .jersey27{width:37px;height:42px}
+ #tour .player27{padding:8px 10px;gap:8px}
+ #tour .player27 small{font-size:13px}
+ .player27 b{padding:8px;font-size:14px}
+ #edit #edone{min-height:46px;font-size:21px}
+}
+@media(max-height:740px), (min-aspect-ratio:6/5) and (min-width:650px){
+ #edit #edone{position:static}
+ #later27.quickDone{display:block}
+}

@@ -1,4 +1,4 @@
-window.WorldRun=({$,S,show,now,fill,esc,calm,lost})=>{
+window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost})=>{
  const T=Tour,key='ghostcourt.world1',tr=(a,b)=>S.lang==='es'?b:a;
  let profile,snapshot=null;
  try{snapshot=localStorage.getItem(key);profile=T.load(JSON.parse(snapshot))}catch{profile=T.load()}
@@ -166,13 +166,13 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,lost})=>{
  }
  function menu(){
   day();World.shoes(T.shoes[p.kicks].color);const i=stage(),v=venue(i),win=p.round===15;
-  let html='<div class="nav3">'+nav()+CourtCoach.button+'</div>'+CourtCoach.box;
+  let html='<div class="nav3">'+nav()+CourtCoach.button+'</div>'+(tab==='tour'?profileUI.card(position()):'')+CourtCoach.box;
   if(tab==='tour'){
    html+='<div class="seasonHead"><div><small>3×3 &nbsp; / &nbsp; '+(win?'★ '+p.cups:num(i+1)+' / 15 · '+careerCourts[i][0])+'</small><h2>'+(win?champ():name(v))+'</h2></div>'+coin()+'</div>';
    if(!win){
     html+='<p class="sub">'+story(v)+'</p>'+button('match','<span>'+tr('Play','Jugar')+' &nbsp; / &nbsp; '+T.clubs[i]+'<small class="style26">'+tr(...MatchReview.scout(i).tag)+'</small></span><small>'+title(i)+' ↗</small>','go seasonCTA',lost());
    }else html+='<p>'+tr('From the block to the world podium. Your trophies and skills stay with you.','Del barrio al podio mundial. Conservas tus trofeos y habilidades.')+'</p>'+button('again',tr('New season','Nueva temporada'),'go');
-   html+=captainCTA()+button('gym',dailyBlock(),'training3')+'<div class="pair">'+button('player',esc(S.name)+' · #'+S.av[5]+' ↗')+button('old',tr('Shooting duels','Duelos de tiro'))+'</div>'+rules();
+   html+=captainCTA()+button('gym',dailyBlock(),'training3')+button('old',tr('Shooting duels','Duelos de tiro'))+rules();
   }else if(tab==='gym'){
    html+=reviewUI.plan(p.focus)+realCard()+drivewayCard()+dailyBlock();
    const dailyExplanation='<p class="sub">'+tr('Practice without limits. Active play adds up across sessions. Menus, pauses and idle time do not count.','Entrena sin límite. El tiempo activo se acumula entre sesiones. Menús, pausas e inactividad no cuentan.')+'</p>';
@@ -303,7 +303,7 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,lost})=>{
  function actions(e){
   const b=e.target.closest('[data-do]');if(!b||b.disabled)return;
   if(!current())return;const a=b.dataset.do;
-  if(a==='player'||a==='log'){fromTour=true;fill();show(a==='player'?'edit':'train')}
+  if(a==='player'||a==='log'){fromTour=true;fill();if(a==='player')profileUI.open();show(a==='player'?'edit':'train')}
   else if(a==='old'){fromTour=false;show('home')}
   else if(a==='again')ask(tr('Start from the block? This resets the bracket and locks replays until you advance again. You keep trophies, skills and credits.','¿Volver al barrio? Se reinicia el cuadro y se bloquean las repeticiones hasta que avances. Conservas trofeos, habilidades y créditos.'),tr('Start season','Empezar'),()=>{
    if(!current())return;p.round=0;p.bracket=[];p.focus=null;save();go('tour')

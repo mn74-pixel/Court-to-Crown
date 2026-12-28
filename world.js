@@ -789,7 +789,9 @@ return {
         me.pose(s.tour.champ?P.win:idle(0));me.g.updateMatrixWorld();
         ball.visible=!s.tour.champ;ball.position.set(-.39,.122+.72*bounce,.31).applyMatrix4(me.g.matrixWorld);ball.rotation.x=s.t*5;
         shot(V(-.25+sway,1.15,8.35),V(-.15,1.14,5.2),Math.max(44,2*Math.atan(.405/cam.aspect)*57.296));
-      }else if (s.mode === 'edit') { me.pose({ ...P.cross, c: .012 + .01 * Math.sin(b * 6.283) }); ball.position.set(.62, .122, 4.9); ghost.g.visible = gball.visible = false; const k = tall ? 1 : wide ? .92 : 1; shot(V(sway, 1.62, 3.35 - (k - 1)), V(0, me.img ? 1.60 : 1.45, 5.2), wide ? (me.img ? 35 : 30) : 38); }
+      }else if (s.mode === 'edit') { me.pose({ ...P.cross, c: .012 + .01 * Math.sin(b * 6.283) }); ball.position.set(.62, .122, 4.9); ghost.g.visible = gball.visible = false; // Keep the hair and eyes clear of the language buttons on short screens.
+        const target = H < 250 ? 1.65 : H < 340 ? 1.56 : 1.49;
+        shot(V(sway, 1.62, 3.35), V(0, me.img ? Math.max(target,1.60) : target, 5.2), 38); }
       else { me.g.position.x = .42; me.pose(idle(0)); me.g.updateMatrixWorld(); ball.position.set(-.38, .122 + .72 * bounce, .28).applyMatrix4(me.g.matrixWorld); ball.rotation.set(b * 3, 0, 0); ghost.g.position.set(-.52, 0, 5.75); ghost.g.rotation.y = Math.PI - .3; ghost.pose({ ...P.cross, c: .012 + .012 * Math.sin(b * 6.283) }); gball.visible = false; if(s.preview){
        const a=.38+sway*.7;
        shot(V(2.4+Math.sin(a)*3.3,2.25,10.6),V(0,2.12,2.5),F(57));

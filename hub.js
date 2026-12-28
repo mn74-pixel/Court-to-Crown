@@ -187,8 +187,8 @@ window.createHub=({$,S,t,day,show,save,choose,startTeam,tally,esc})=>{
   if(mode==='end'&&fin){results(fin);if(fin.team)$('watch').textContent=tr('Watch team anthem','Ver himno del equipo')}
   const venue=mode==='road'?preview:mode==='train'?0:mode==='club'||mode==='end'&&fin?.team?3:quick?1:stage;
   if(!['game','clip','run','tour','recap'].includes(mode))World.venue(venue,S.lang);
-  $('profileFields').hidden=$('edone').hidden;
+
  }
  $('teamCodes').onclick=()=>show('club');
- return {render,finish,training,card,init:real=>{quick=real;if(!quick)choose(L.rival(stage))},quick:()=>{quick=true},stage:()=>quick?null:stage};
+ return {render,finish,training,card,position:()=>positions()[D.pos],init:real=>{quick=real;if(!quick)choose(L.rival(stage))},quick:()=>{quick=true},stage:()=>quick?null:stage};
 };

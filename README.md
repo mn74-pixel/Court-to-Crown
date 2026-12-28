@@ -8,6 +8,12 @@ Plain HTML, CSS and JavaScript with no build step. To run it locally:
 
 Then open http://localhost:8000. Opening index.html directly also works with manual face fitting. Automatic fitting needs the local web server.
 
+## Player profile
+
+On a fresh visit, choose a nickname and jersey number, club, position and playing style. **Look** changes the avatar. **Photo** is optional. **Later** starts the warm-up with the current settings. **Career** keeps the player card directly below the navigation. Tap it to finish or edit the profile at any time.
+
+The first visit screen yields to existing saves, driveway checkpoints, direct warm-up links and challenges. A nickname other than the default Player replaces the setup reminder with the player's name, number, club and position. Avatar and league settings still use their original local saves.
+
 ## Match coach
 
 After a completed career match, the coach can suggest one practice set based on at least three decisions in a skill. The coach checks dribble timing and direction, open passing lanes, shot timing and defensive positioning plus jump timing. Expand the shot map for makes and attempts by location. Choose **Train now** or find the same plan in **Practice**. Meet the target within six attempts to compare the skill in the next completed match. The local save keeps the plan and totals, not a replay. Captain mode and abandoned games do not replace it.

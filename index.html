@@ -124,7 +124,7 @@ input[type=range]{width:100%;height:36px;margin:0;accent-color:var(--hot)}
 #studioActions .go{font-size:22px;min-height:50px}
 #stage.spin{touch-action:none;cursor:grab}
 </style>
-<link rel="stylesheet" href="club.css?v=15"><link rel="stylesheet" href="season.css?v=26"><link rel="stylesheet" href="workout.css?v=26">
+<link rel="stylesheet" href="club.css?v=15"><link rel="stylesheet" href="season.css?v=26"><link rel="stylesheet" href="workout.css?v=26"><link rel="stylesheet" href="profile.css?v=27">
 <section id="panel"><div id="storage" role="status" hidden></div>
 <div id="tour" class="col" hidden></div><div class="col" id="recap" hidden></div>
 <div id="home" class="col" hidden><button id="returnTour"></button>
@@ -140,11 +140,18 @@ input[type=range]{width:100%;height:36px;margin:0;accent-color:var(--hot)}
  <p class="sub" id="best"></p>
 </div>
 <div id="edit" class="col" hidden>
- <div class="row"><label for="nick" data-t="nick">Nickname</label><input type="text" id="nick" maxlength="10" autocomplete="off"><input type="number" id="num" min="0" max="99" inputmode="numeric" aria-label="Number"><p class="sub lab" data-t="safe">Use a nickname, not your real name.</p></div>
- <div class="col" id="profileFields"><div id="card"></div>
+ <div class="playerHead"><span id="profileKit"></span><h2 id="profileTitle"></h2><button id="later27"></button></div>
+ <div id="profileTabs" role="group"><button aria-controls="profileFields"></button><button aria-controls="playerLook"></button><button aria-controls="playerPhoto"></button></div>
+ <div class="col" id="profileFields">
+ <div class="identity27"><label><span id="nickLabel"></span><input type="text" id="nick" maxlength="10" autocomplete="off" spellcheck="false" aria-describedby="nickHelp"></label><label><span id="kitLabel"></span><input type="number" id="num" min="0" max="99" inputmode="numeric"></label></div>
+ <p class="sub" id="nickHelp"></p>
  <div class="pair"><label><span id="clubLabel"></span><select id="clubName"></select></label><label><span id="roleLabel"></span><select id="role"></select></label></div>
- <label><span id="traitLabel"></span><select id="trait"></select></label></div>
+ <label><span id="traitLabel"></span><select id="trait"></select></label>
+ <details id="profileStats"><summary id="profileStatsLabel"></summary><div id="card"></div></details></div>
+ <div id="playerLook" class="col" hidden>
  <button id="mix" data-t="mix">Surprise me</button>
+ <div id="opts" class="col"></div></div>
+ <div id="playerPhoto" class="col" hidden><p id="optional27" class="sub"></p>
  <div id="ask" class="col"><button id="fOn" class="photo"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray="7 6"/><circle cx="32" cy="26" r="9" fill="currentColor"/><path d="M14 52c2-11 9-15 18-15s16 4 18 15a29 29 0 0 1-36 0z" fill="currentColor"/></svg><span><b data-t="addH">Add your face</b><span class="sub" data-t="addP">Use your photo on the court or choose a cartoon</span></span></button>
   <ul id="tips"><li data-t="tip1">Face the camera</li><li data-t="tip2">Good light</li><li data-t="tip3">Just you</li></ul></div>
  <div id="has" class="row" hidden><button id="chg" data-t="chg">Change photo</button><button id="fOff" data-t="fOff2">Remove my face</button></div>
@@ -163,8 +170,8 @@ input[type=range]{width:100%;height:36px;margin:0;accent-color:var(--hot)}
   <div class="row"><button id="turnp" data-t="turnp">Rotate photo</button><button id="other" data-t="other">Another photo</button></div>
   <div id="studioActions" class="row"><button id="drop" data-t="drop">Cancel</button><button id="keep" class="go">Use photo</button></div>
  </div>
- <div id="opts" class="col"></div>
- <button class="go" id="edone" data-back data-t="done">Done</button>
+ </div>
+ <button class="go" id="edone">Done</button>
 </div>
 <div id="train" class="col" hidden>
 <h2 id="trainH"></h2><p id="trainP" class="sub"></p>
@@ -207,7 +214,7 @@ input[type=range]{width:100%;height:36px;margin:0;accent-color:var(--hot)}
  <p id="matchMsg" role="status"></p><button class="go" id="match"></button><button data-back data-t="menu"></button>
 </div></section>
 <style>#vdown{display:grid;place-items:center;min-height:44px;background:var(--dim);border-radius:4px;color:inherit;text-decoration:none;text-align:center}</style>
-<script src="three.min.js?v=10"></script><script src="ball.js?v=26"></script><script src="league.js?v=14"></script><script src="hub.js?v=15"></script><script src="arena.js?v=23.1"></script><script src="world.js?v=26"></script><script src="real-rules.js?v=25.1"></script><script src="review.js?v=26"></script><script src="review-ui.js?v=26"></script><script src="tour.js?v=26"></script><script src="captain.js?v=21"></script><script src="coach.js?v=25"></script><script src="squat.js?v=26"></script><script src="movement.js?v=26"></script><script src="sensors.js?v=26"></script><script src="workout.js?v=26"></script><script src="season.js?v=26"></script><script src="court-audio.js?v=20"></script><script src="beat.js?v=20"></script><script src="driveway.js?v=24.1"></script>
+<script src="three.min.js?v=10"></script><script src="ball.js?v=26"></script><script src="league.js?v=14"></script><script src="profile.js?v=27"></script><script src="hub.js?v=27"></script><script src="arena.js?v=23.1"></script><script src="world.js?v=27"></script><script src="real-rules.js?v=25.1"></script><script src="review.js?v=26"></script><script src="review-ui.js?v=26"></script><script src="tour.js?v=26"></script><script src="captain.js?v=21"></script><script src="coach.js?v=25"></script><script src="squat.js?v=26"></script><script src="movement.js?v=26"></script><script src="sensors.js?v=26"></script><script src="workout.js?v=26"></script><script src="season.js?v=27"></script><script src="court-audio.js?v=20"></script><script src="beat.js?v=20"></script><script src="driveway.js?v=24.1"></script>
 <script>
 {
 const PAGE='';
@@ -242,7 +249,7 @@ const day=()=>new Date().toLocaleDateString('sv');
 
 const S={lang:(navigator.language||'').startsWith('es')?'es':'en',name:'Player',av:[2,0,0,0,1,10],best:0,wins:0,made:0,coach:false,day:day(),snd:true,ex:[0,0,0],vibe:0,face3:'',fmeta:''};
 const okA=(a,m)=>Array.isArray(a)&&a.length===m.length&&a.every((v,i)=>Number.isInteger(v)&&v>=0&&v<=m[i]);
-const clean=s=>s.normalize('NFD').replace(/[^A-Za-z0-9]/g,'').slice(0,10);
+const clean=s=>s.normalize('NFD').replace(/ł/g,'l').replace(/Ł/g,'L').replace(/[^A-Za-z0-9]/g,'').slice(0,10);
 const merge=o=>{for(const k in S)if(o&&typeof o[k]===typeof S[k])S[k]=o[k];if(!okA(S.av,[5,5,4,5,1,99]))S.av=[2,0,0,0,1,10];if(!okA(S.ex,[3,3,3]))S.ex=[0,0,0];if(!Number.isInteger(S.vibe)||!VIBES[S.vibe])S.vibe=0;if(!['en','es'].includes(S.lang))S.lang='en';S.name=clean(S.name)||'Player';S.made=Math.max(0,Math.floor(S.made));if(!S.face3.startsWith('data:image/')||!meta(S.fmeta))S.face3=S.fmeta='';};
 const meta=j=>{try{const m=JSON.parse(j),n=(v,a=0,b=1)=>typeof v==='number'&&v>=a&&v<=b,c=v=>Array.isArray(v)&&v.length===3&&v.every(k=>n(k,0,255));return m&&m.v===1&&[m.chin,m.nose,m.brow].every(p=>Array.isArray(p)&&p.length===2&&p.every(k=>n(k)))&&n(m.top)&&n(m.ear)&&n(m.line,0,.1)&&n(m.fh,.05)&&n(m.fw,.05)&&c(m.hair)&&c(m.skin)?m:null}catch(e){return null}};
 try{merge(JSON.parse(localStorage.getItem('ghostcourt')))}catch(e){}
@@ -336,7 +343,7 @@ const record=()=>{const target=fin,cv=document.createElement('canvas');cv.width=
   m.onstop=()=>{au.end();st.getTracks().forEach(k=>k.stop());if(!r.done||fin!==target)return;if(!parts.length){$('sent').hidden=false;$('sent').textContent=t().vfail;return}const tp=type.split(';')[0];blob=new File(parts,'ghost-court.'+(tp.endsWith('mp4')?'mp4':'webm'),{type:tp});const a=$('vdown');if(a.href)URL.revokeObjectURL(a.href);a.href=URL.createObjectURL(blob);a.download=blob.name;$('vshare').hidden=!(navigator.canShare&&navigator.canShare({files:[blob]}));$('vidrow').hidden=false;$('sent').hidden=false;$('sent').textContent=t().vready};
   dress(true);OW=540;OH=960;World.size(540,960,1);ov.width=540;ov.height=960;CL.rec=r;m.start(500)}catch(e){au?.end();st?.getTracks().forEach(k=>k.stop());console.warn(e);fail();size()}};
 /* panels */
-const show=m=>{if(team&&m==='home'){team=null;dress();foe()}if(m!=='edit'&&(tmp||busy||shot0)){quitFace()}mode=m;turn=0;if(m!=='run')Beat.scene(team?3:hub.stage(),false,true);$('stage').classList.toggle('spin',m==='edit');const ply=m==='game'||m==='clip'||m==='run';document.body.classList.toggle('live3',m==='run');for(const k of['home','edit','train','code','end','stats','club','road','tour','recap'])$(k).hidden=k!==m;$('panel').hidden=ply;$('hud').hidden=m!=='game';$('top').hidden=ply;$('tapit').hidden=m!=='game'||!!team;$('tapit').style.visibility='';$('quit').hidden=!ply||m==='run';$('panel').scrollTop=0;text();$('quit').textContent=t()[m==='game'?'quit':'skip'];size()};
+const show=m=>{if(m!=='edit')profileUI.leave();if(team&&m==='home'){team=null;dress();foe()}if(m!=='edit'&&(tmp||busy||shot0)){quitFace()}mode=m;turn=0;if(m!=='run')Beat.scene(team?3:hub.stage(),false,true);$('stage').classList.toggle('spin',m==='edit');const ply=m==='game'||m==='clip'||m==='run';document.body.classList.toggle('live3',m==='run');for(const k of['home','edit','train','code','end','stats','club','road','tour','recap'])$(k).hidden=k!==m;$('panel').hidden=ply;$('hud').hidden=m!=='game';$('top').hidden=ply;$('tapit').hidden=m!=='game'||!!team;$('tapit').style.visibility='';$('quit').hidden=!ply||m==='run';$('panel').scrollTop=0;text();$('quit').textContent=t()[m==='game'?'quit':'skip'];size()};
 $('quit').onclick=e=>{e.stopPropagation();if(CL){if(CL.rec){const r=CL.rec;CL.rec=null;r.m.stop();dress();size()}endClip()}else{G=null;fx=[];show('home')}};
 let shot0=null;
 const say=(m,bad)=>{
@@ -365,8 +372,8 @@ const text=()=>{const L=t();document.documentElement.lang=S.lang;document.queryS
  const val=n=>n<5?S.av[n]:S.ex[n-5],o=(k,n,items,sw)=>`<div class="row"><span class="lab">${L[k]}</span>${items.map((c,i)=>sw?`<button class="sw" style="background:${c}" data-o="${n},${i}" aria-label="${L[k]} ${i+1}" aria-pressed="${val(n)===i}"></button>`:`<button data-o="${n},${i}" aria-pressed="${val(n)===i}">${c}</button>`).join('')}</div>`;
  $('opts').innerHTML=o('jersey',3,C.jersey,1)+(hasFace?'':o('skin',0,C.skin,1))+(hasFace?'':o('hair',1,L.hs)+o('hcol',2,C.hcol,1)+o('eyes',5,L.ey)+o('mouth',6,L.mo)+o('extra',7,L.ex)+o('band',4,L.yn));
  if(mode==='game'&&G)board();
- if(mode==='end'&&fin){$('videoPrivacy').hidden=!face;const a=fin.me.sum,b=fin.g.sum;$('res').textContent=(a>b?L.win:a<b?L.lose(fin.name):L.draw)+' '+a+' : '+b;const r=(n,q)=>`<b>${esc(n)}</b>`+q.map(v=>`<i class="${v.pf?'p':v.ok?'m':''}">${v.p}</i>`).join('');$('dots').innerHTML=r(S.name,fin.me.r)+r(fin.name,fin.g.r)}hub.render(mode,rival,fin);run3.screen(mode)};
-const fill=()=>{$('nick').value=S.name;$('num').value=S.av[5];if(S.day!==day()){S.day=day();S.made=0;S.coach=false}$('coach').checked=S.coach};
+ if(mode==='end'&&fin){$('videoPrivacy').hidden=!face;const a=fin.me.sum,b=fin.g.sum;$('res').textContent=(a>b?L.win:a<b?L.lose(fin.name):L.draw)+' '+a+' : '+b;const r=(n,q)=>`<b>${esc(n)}</b>`+q.map(v=>`<i class="${v.pf?'p':v.ok?'m':''}">${v.p}</i>`).join('');$('dots').innerHTML=r(S.name,fin.me.r)+r(fin.name,fin.g.r)}hub.render(mode,rival,fin);if(mode==='edit')profileUI.render(editing);run3.screen(mode)};
+const fill=()=>{$('nick').value=S.name==='Player'?'':S.name;$('num').value=S.av[5];if(S.day!==day()){S.day=day();S.made=0;S.coach=false}$('coach').checked=S.coach};
 
 const lang=l=>{S.lang=l;save();text()};
 $('len').onclick=()=>lang('en');$('les').onclick=()=>lang('es');
@@ -417,7 +424,7 @@ const picks=(list,cur)=>{const many=list.length>1;$('who').hidden=$('faces').hid
 const smart=(m,photo,step,wish)=>new Promise((ok,no)=>{let w;const kick=()=>{clearTimeout(w);w=setTimeout(()=>no(new Error('timeout')),12000)};kick();m.analyse(photo,p=>{kick();step(p)},wish).then(ok,no).finally(()=>clearTimeout(w))});
 const read=async(photo,wish)=>{
  const initial=!wish,me=++job;clearTimeout(slid);clearTimeout(cutT);busy=true;$('keep').disabled=true;tmp=null;
- if(!wish)pane=null;
+ if(!wish){pane=null;profileUI.photo()}
  $('who').hidden=$('faces').hidden=true;
  say(hand?t().manual:t().wait(wish?1:0));$('ask').hidden=$('has').hidden=true;
  $('mix').hidden=$('opts').hidden=$('edone').hidden=true;
@@ -461,7 +468,7 @@ const quitFace=()=>{
 $('fOff').onclick=()=>{S.face3=S.fmeta='';face=null;$('h1').width=$('h1').width;quitFace();save()};
 const pick=()=>{if(busy)return;$('file').value='';$('file').click()};
 $('fOn').onclick=$('other').onclick=$('chg').onclick=pick;
-$('face1').onclick=()=>{fill();show('edit');pick()};
+$('face1').onclick=()=>{fill();profileUI.open(false,true);show('edit');pick()};
 $('retry').onclick=()=>{if(!busy&&shot0){hand=location.protocol==='file:';read(shot0)}};
 const picture=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>i.width?ok(i):no(new Error('empty'));i.onerror=()=>no(new Error('format'));i.src=src});
 const open1=async f=>{const u=URL.createObjectURL(f);try{return await picture(u)}finally{setTimeout(()=>URL.revokeObjectURL(u),2000)}},open2=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>picture(r.result).then(ok,no);r.onerror=()=>no(new Error('read'));r.readAsDataURL(f)});
@@ -481,13 +488,26 @@ $('drop').onclick=quitFace;
 $('keep').onclick=()=>{if(!tmp||busy||moved)return;const ok=keep();quitFace();if(!ok)say(t().full,'full');$('panel').scrollTop=0};
 {let p=null;const q=$('stage');q.addEventListener('pointerdown',e=>{if(mode==='edit'&&!e.target.closest('button')){p=e.clientX;q.setPointerCapture(e.pointerId)}});q.addEventListener('pointermove',e=>{if(p!==null){turn+=(e.clientX-p)*.012;p=e.clientX}});for(const n of['pointerup','pointercancel'])q.addEventListener(n,()=>p=null)}
 $('mix').onclick=()=>{const p=n=>Math.floor(Math.random()*n);S.av=[p(6),p(6),p(5),p(6),p(2),S.av[5]];S.ex=[p(4),p(4),p(4)];dress();save();text()};
-$('toEdit').onclick=()=>{fill();show('edit')};$('toTrain').onclick=()=>{fill();hub.training();show('train')};$('toCode').onclick=()=>{$('codeErr').textContent='';show('code')};
+$('toEdit').onclick=()=>{fill();profileUI.open();show('edit')};
+$('later27').onclick=$('edone').onclick=()=>{
+ if(!profileUI.welcome){show(run3.back());return}
+ // Keep the same auto-save convention even when using the default player.
+ save();show('tour');run3.intro();
+};
+$('toTrain').onclick=()=>{fill();hub.training();show('train')};$('toCode').onclick=()=>{$('codeErr').textContent='';show('code')};
 document.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>show(run3.back()));
 $('bots').onclick=e=>{const b=e.target.closest('[data-bot]');if(b){rival=bot(+b.dataset.bot);foe();text()}};
 $('opts').onclick=e=>{const b=e.target.closest('[data-o]');if(b){const k=b.dataset.o,[n,i]=k.split(',').map(Number);n<5?S.av[n]=i:S.ex[n-5]=i;dress();save();text();$('opts').querySelector(`[data-o="${k}"]`).focus({preventScroll:true})}};
-$('nick').oninput=()=>{S.name=clean($('nick').value)||'Player';save();hub.card()};
-$('nick').onchange=()=>{$('nick').value=S.name};
-$('num').oninput=()=>{S.av[5]=Math.max(0,Math.min(99,parseInt($('num').value)||0));save();hub.card()};
+$('nick').oninput=()=>{
+ const field=$('nick'),value=clean(field.value);
+ if(field.value!==value){
+  const caret=clean(field.value.slice(0,field.selectionStart)).length;
+  field.value=value;field.setSelectionRange(caret,caret);
+ }
+ S.name=value||'Player';save();hub.card();
+};
+$('nick').onchange=()=>{$('nick').value=S.name==='Player'?'':S.name};
+$('num').oninput=()=>{S.av[5]=Math.max(0,Math.min(99,parseInt($('num').value)||0));save();hub.card();profileUI.title()};
 $('num').onchange=()=>{$('num').value=S.av[5];dress()};
 
 
@@ -510,17 +530,24 @@ const changeFive=i=>{
   $('n'+(1+k)).textContent=League.pos[4-(i>>1)]+' · '+p.n;World.chip($('h'+(1+k)),a,p.e,null);
  });
 };
+const profileUI=PlayerProfile.create({$,S,esc});
 hub=createHub({$,S,T,t,day,show,save,tally,esc,
  choose:r=>{if(r===null){dress();text();return}rival=typeof r==='number'?bot(r):r;foe()},
  startTeam:(a,b)=>{team={a,b,run:League.play(a,b)};start()}});
-const run3=WorldRun({$,S,show,now,fill,esc,calm,lost:()=>lost});
+const run3=WorldRun({$,S,show,now,fill,esc,calm,profileUI,position:()=>hub.position(),lost:()=>lost});
 try{World.init($('gl'))}catch(e){lost=true;console.warn(e)}
 const sizer=new ResizeObserver(size);sizer.observe($('stage'));
 $('gl').addEventListener('webglcontextlost',event=>{event.preventDefault();lost=true;run3.graphics(false);hid=hid||performance.now();$('storage').hidden=false;$('storage').textContent=t().gl});
 $('gl').addEventListener('webglcontextrestored',()=>{lost=false;run3.graphics(true);if(hid&&!document.hidden){gap+=performance.now()-hid;hid=0}$('storage').hidden=true;size()});
 const hot=window.claude&&window.claude.hot;
 if(hot&&hot.snapshot)hot.snapshot(()=>({S,rival}));
-const boot=d=>{if(d&&d.S){merge(d.S);if(d.rival)rival=d.rival}if(rival.real&&rival.vibe!==null&&rival.vibe!==undefined)S.vibe=rival.vibe;Beat.mute(!S.snd);hub.init(!!rival.real);useFace();foe();fill();show(lost||rival.real?'home':'tour');if(lost){$('vsub').textContent=t().gl;$('play').disabled=true;$('match').disabled=true}};
+let freshProfile=false;
+try{freshProfile=PlayerProfile.firstVisit(localStorage,new URLSearchParams(location.search))}catch{}
+const boot=d=>{if(d&&d.S){merge(d.S);if(d.rival)rival=d.rival}if(rival.real&&rival.vibe!==null&&rival.vibe!==undefined)S.vibe=rival.vibe;Beat.mute(!S.snd);hub.init(!!rival.real);useFace();foe();fill();
+ const welcome=freshProfile&&!lost&&!rival.real&&!d?.S;
+ freshProfile=false;
+ if(welcome)profileUI.open(true);
+ show(lost||rival.real?'home':welcome?'edit':'tour');if(lost){$('vsub').textContent=t().gl;$('play').disabled=true;$('match').disabled=true}};
 dress();foe();
 (document.fonts?Promise.race([document.fonts.load('400 40px Anton'),new Promise(r=>setTimeout(r,2500))]).catch(()=>{}):Promise.resolve()).then(()=>{dress()});
 /* start at once; restored data may come late and must not pull the player out of what they are doing */
