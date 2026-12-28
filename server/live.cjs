@@ -14,7 +14,7 @@ class Live extends T.Game{
  constructor(players,size,captains){
   super(T.load(), 'match',0);
   this.network=true;this.players=players;this.size=size;this.clock=120;
-  this.round=2;this.turns=captains.map(i=>i%3);this.serial=0;this.notice='';
+  this.round=2;this.turns=captains.map(i=>i==null?0:i%3);this.serial=0;this.notice='';
   this.newPoss(randomInt(2),'check');this.time=-2.15;
  }
  newPoss(a,how){
@@ -87,7 +87,7 @@ class Room{
   check([1,2,3].includes(size));
   this.size=size;this.seats=Array(6).fill(null);this.code=code();this.created=now;this.phase='lobby';this.version=0;
  }
- join({name,av,levels,team},now){
+ join({name,av,levels,team,lead},now){
   check(this.phase==='lobby','started');
   check(typeof name==='string'&&/^[a-zA-Z0-9]{1,10}$/.test(name)&&vector(av,[5,5,4,5,1,99])&&vector(levels,[10,10,10,10]));
   const count=t=>this.seats.slice(3*t,3*t+3).filter(Boolean).length;
@@ -97,7 +97,7 @@ class Room{
   const taken=n=>this.seats.some((p,i)=>p&&Math.floor(i/3)===team&&p.av[5]===n);
   av=av.slice();while(taken(av[5]))av[5]=(av[5]+1)%100;
   av[3]=team?0:1;
-  this.seats[id]={name,av,levels,token:randomBytes(24).toString('hex'),last:now,...fresh()};
+  this.seats[id]={name,av,levels,...Leadership.read(lead),token:randomBytes(24).toString('hex'),last:now,...fresh()};
   this.reset();return id;
  }
  reset(){for(const p of this.seats)if(p)Object.assign(p,fresh());this.version++}
@@ -105,6 +105,18 @@ class Room{
   this.seats[id]=null;
   if(this.phase==='live'){this.phase='ended';this.reason='left'}
   this.reset();
+ }
+ leaders(){
+  return [0,3].map(offset=>{
+   const side=this.seats.slice(offset,offset+this.size);
+   let leader=null,best=-1;
+   side.forEach((s,i)=>{
+    if(!s?.earned)return;
+    const votes=side.filter(x=>x?.vote===offset+i).length;
+    if(votes>best){leader=offset+i;best=votes}
+   });
+   return leader;
+  });
  }
  command(id,{op,value,seq,shooter},now){
   const p=this.seats[id];p.last=now;
@@ -116,16 +128,12 @@ class Room{
   }
   if(this.phase!=='lobby')return;
   if(op==='vote'){
-   check(int(value,5)&&this.seats[value]&&Math.floor(value/3)===Math.floor(id/3));
+   check(int(value,5)&&this.seats[value]?.earned&&Math.floor(value/3)===Math.floor(id/3));
    p.vote=value;
   }else if(op==='ready'){
    p.ready=!!value;
    if(this.seats.filter(s=>s&&s.ready).length===2*this.size){
-    this.captains=[0,3].map(offset=>{
-     const side=this.seats.slice(offset,offset+this.size);
-     const votes=side.map((_,i)=>side.filter(s=>s.vote===offset+i).length);
-     return offset+votes.indexOf(Math.max(...votes));
-    });
+    this.captains=this.leaders();
     this.game=new Live(this.seats,this.size,this.captains);this.phase='live';this.started=now;
    }
   }else check(false);
@@ -145,9 +153,10 @@ class Room{
   return this.seats.some(Boolean)&&now-this.created<3600000;
  }
  state(id){
-  return {code:this.code,id,size:this.size,version:this.version,phase:this.phase,reason:this.reason,hold:this.hold,
-   players:this.seats.map(p=>p&&({name:p.name,av:p.av,levels:p.levels,ready:p.ready,vote:p.vote})),
-   captains:this.captains,game:this.phase==='ended'?{score:this.game.score}:this.game?.packet()};
+  const captains=this.captains||this.leaders();
+  return {quick:!!this.quick,clubs:captains.map(i=>this.seats[i]?.club||''),code:this.code,id,size:this.size,version:this.version,phase:this.phase,reason:this.reason,hold:this.hold,
+   players:this.seats.map(p=>p&&({name:p.name,av:p.av,levels:p.levels,ready:p.ready,vote:p.vote,earned:p.earned})),
+   captains,game:this.phase==='ended'?{score:this.game.score}:this.game?.packet()};
  }
 }
 module.exports={Room};

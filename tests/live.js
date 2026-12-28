@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict');
 const {Room}=require('../server/live.cjs');
 const service=require('../server/start.cjs');
-const who=(i)=>({name:'Test'+i,av:[2,0,0,0,1,7],levels:[10,5,7,3]});
+const who=(i)=>({lead:{marks:[10,10,10],win:true},name:'Test'+i,av:[2,0,0,0,1,7],levels:[10,5,7,3]});
 function setup(size){
  const r=new Room(size,0);
  for(let i=0;i<2*size;i++)r.join(who(i),0);
@@ -52,6 +52,19 @@ app.listen(0,'127.0.0.1',async()=>{
  const rpc=async body=>(await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})).json();
  try{
   assert.equal((await rpc({op:'create',size:3,...who(0),name:'<tag>'})).error,'invalid');
+  const waiting=await rpc({op:'quick',...who(9)});
+  assert.equal(waiting.phase,'lobby');
+  assert.equal((await rpc({op:'join',code:waiting.code,...who(1)})).error,'missing');
+  await rpc({op:'leave',code:waiting.code,token:waiting.token});
+  const blue=await rpc({op:'quick',...who(0)});
+  assert.equal(blue.phase,'lobby');
+  const orange=await rpc({op:'quick',...who(4)});
+  assert.equal(orange.code,blue.code);assert.equal(orange.phase,'live');
+  assert.deepEqual(orange.captains,[null,null]);
+  assert.deepEqual(orange.players.filter(Boolean).map(p=>p.name),['Blue','Orange']);
+  assert.deepEqual(orange.players[0].levels,orange.players[3].levels);
+  await rpc({op:'leave',code:blue.code,token:blue.token});
+  assert.equal((await rpc({op:'poll',code:orange.code,token:orange.token})).reason,'left');
   const first=await rpc({op:'create',size:3,...who(0)});
   const {code}=first;const peers=[first];
   for(let i=1;i<6;i++)peers.push(await rpc({op:'join',code,...who(i)}));

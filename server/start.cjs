@@ -8,13 +8,25 @@ function service(){
  const rooms=new Map(),limits=new Map();
  function rpc(req,m){
   const now=Date.now(),{op,code,token}=m;
-  if(op==='create'||op==='join'){
+  if(op==='create'||op==='join'||op==='quick'){
    const ip=req.socket.remoteAddress,rate=limits.get(ip)||{time:now,count:0};
    if(++rate.count>45)throw Error('busy');
    limits.set(ip,rate);
+   if(op==='quick'){
+    const waiting=Array.from(rooms.values()).find(r=>r.quick&&r.phase==='lobby'&&r.seats[0]&&now-r.seats[0].last<3000);
+    if(!waiting&&rooms.size>=150)throw Error('busy');
+    const r=waiting||new Room(1,now);
+    if(!waiting&&rooms.has(r.code))throw Error('busy');
+    r.quick=true;
+    // Neither personal profile nor club details enter the public queue.
+    const id=r.join({name:waiting?'Orange':'Blue',av:[2,1,1,0,1,waiting?7:10],levels:[5,5,5,5]},now);
+    rooms.set(r.code,r);
+    if(waiting)for(const pos of [0,3])r.command(pos,{op:'ready',value:true},now);
+    return {...r.state(id),token:r.seats[id].token};
+   }
    if(rooms.size>=150&&op==='create')throw Error('busy');
    const r=op==='create'?new Room(m.size,now):rooms.get(code);
-   if(!r)throw Error('missing');
+   if(!r||r.quick)throw Error('missing');
    if(op==='create'&&rooms.has(r.code))throw Error('busy');
    const id=r.join(m,now);rooms.set(r.code,r);
    return {...r.state(id),token:r.seats[id].token};
@@ -41,7 +53,7 @@ function service(){
   const file=req.url.split('?')[0];
   if(file==='/court28'){
    res.setHeader('Content-Type','application/json');
-   if(req.method==='GET')return res.end('{"version":28}');
+   if(req.method==='GET')return res.end('{"version":28,"quick":true}');
    if(req.method!=='POST'||req.headers['content-type']!=='application/json'||(req.headers.origin&&!['https://'+req.headers.host,'http://'+req.headers.host].includes(req.headers.origin)))return fail();
    try{
     let b='';for await(const chunk of req){b+=chunk;if(b.length>1024)throw Error('invalid')}

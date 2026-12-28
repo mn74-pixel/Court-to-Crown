@@ -1,0 +1,31 @@
+#tour .band29,#recap .band29,.crest29{display:flex;align-items:center;text-align:left;gap:12px;padding:12px;border:1px solid #39608a;border-radius:13px;color:#88eeff;background:repeating-linear-gradient(116deg,#ffffff06 0 2px,transparent 2px 9px),radial-gradient(ellipse at 2% 20%,#26597d,transparent 55%),linear-gradient(115deg,#11233e,#101831)}
+.shield29{width:46px;flex:none;filter:drop-shadow(0 3px 4px #0005)}
+.band29 span,.crest29 div{flex:1;min-width:0}
+.band29 strong,.band29 b,.crest29 h2{display:block;color:white;font:400 20px/1.26 Anton,sans-serif;overflow-wrap:anywhere}
+.band29 b{text-align:right;font-size:23px}
+#panel :is(.band29,.crest29) small{display:block;letter-spacing:.04em;font:700 13px/1.4 Barlow,sans-serif;color:inherit}
+#panel .band29 b small{color:#d5e0f7;letter-spacing:0}
+.band29 i,.band29 em{display:block;height:5px;border-radius:6px;background:#546e89;margin-top:6px}
+.band29 em{background:#75fbdd;box-shadow:0 0 8px #61fcd7aa}
+#tour .band29.gold29,#recap .band29.gold29,.crest29.gold29{color:#ffdc76;border-color:#ffc663;background:repeating-linear-gradient(115deg,#ffeec60d 0 3px,transparent 3px 9px),radial-gradient(circle at 8% 60%,#934a23,transparent 48%),linear-gradient(122deg,#30273b,#1a1832)}
+.gold29 b{color:#ffda69}
+.crest29 .shield29{width:56px}
+.crest29 h2{font-size:26px}
+#tour .task29{display:flex;align-items:center;justify-content:space-between;background:#192d49;border-left:3px solid #77ffdd;padding:12px 14px;min-height:48px}
+.task29 b{color:#8dfce6}
+#tour .task29:disabled{opacity:.83;background:#153532}
+#err29{color:#ffad84}
+#err29:empty{display:none}
+#tour #club29{letter-spacing:.025em;background:#081628;border:1px solid #6799c2;font-size:20px}
+@media(prefers-reduced-motion:no-preference){
+ .promote29 .shield29{animation:win29 .83s cubic-bezier(.15,.83,.3,1)}
+ @keyframes win29{0%{opacity:0;transform:rotate(-30deg) scale(.3)}55%{transform:rotate(8deg) scale(1.35);filter:drop-shadow(0 0 14px #ffe283)}}
+}
+
+.goals29{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#tour .goals29 .task29{flex-direction:column;gap:6px;padding:13px 3px;border:1px solid #375679;border-bottom:3px solid #7ef8ee}
+#tour .goals29 .task29 b{font:400 21px/1.26 Anton,sans-serif}
+#tour .goals29 .task29:disabled{border-color:#306e64}
+.roster28 strong{overflow-wrap:anywhere}
+
+#crew28 .open29{display:block;padding:14px;border-radius:12px;background:#74fbe1;color:#071526;text-align:center;text-decoration:none;font-weight:bold}

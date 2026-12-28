@@ -48,7 +48,7 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost})=>{
  const teams=['Comets','Waves'];
  const bench=$('bench21');
  const roles=()=>tr(['Playmaker','Shooter','Rebounder','Stopper'],['Base','Tirador','Pívot','Defensor']);
- const captainName=()=>tr('Captain mode','Modo capitán');
+ const captainName=()=>tr('Coach exhibition','Exhibición táctica');
  const matchLabel=()=>tr('Exhibition','Exhibición');
  const courtIcon='<svg viewBox="0 0 58 44" width="52" height="40" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="1" y="1" width="56" height="42" rx="4"/><path d="M7 1v6a22 22 0 0 0 44 0V1M20 1v15h18V1M23 16a6 6 0 1 0 12 0"/><circle cx="29" cy="7" r="3"/><g fill="#ffd065" stroke="#101c2f"><circle cx="14" cy="21" r="4"/><circle cx="41" cy="14" r="4"/><circle cx="27" cy="33" r="4"/></g></svg>';
  const captainCTA=()=>button('captain',courtIcon+'<span>'+captainName()+'<small>'+tr('Watch 3×3 · Tactics & subs','Ver 3×3 · Táctica y cambios')+'</small></span><b>▶</b>','captainCTA',lost());
@@ -148,7 +148,7 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost})=>{
     if(!current())return;
     day();T.add(p,p.day,dt);save();
    },
-   onExit:()=>{if(manual&&!$('tour').hidden&&current())menu()}
+   onExit:()=>{if(!$('tour').hidden&&current())menu()}
   });
  }
  function realCard(){
@@ -164,6 +164,8 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost})=>{
    return null;
   },shop:()=>go('care')});
  }
+ const band=Armband({p,S,tr,esc,button});
+ let beforeBand;
  const online=CourtCrew.create({$,S,tr,esc,p,T,button,go,lost,menu,now,
   start(g){
    game=g;paused=false;circuit=null;last=now();selected=-1;
@@ -177,20 +179,22 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost})=>{
   day();World.shoes(T.shoes[p.kicks].color);const i=stage(),v=venue(i),win=p.round===15;
   const live=tab==='crew';
   online.art(live);
-  let html='<div class="nav3">'+nav()+CourtCoach.button+'</div>'+(tab==='tour'||live?online.selector(live):'')+(tab==='tour'?profileUI.card(position()):'')+CourtCoach.box;
+  let html='<div class="nav3">'+nav()+CourtCoach.button+'</div>'+(tab==='tour'||live?online.selector(live):'')+(tab==='tour'?profileUI.card(position(),p.club):'')+CourtCoach.box;
   if(live){
    $('tour').innerHTML=html+'<div id="crew28" class="col"></div>';
    CourtCoach.mount($('tour'),tab,tr,false);World.venue(0,S.lang,'GHOST   /   CREW',false,2);
    online.mount();return;
   }
-  if(tab==='tour'){
+  if(tab==='band'){
+   html+=band.page();
+  }else if(tab==='tour'){
    html+='<div class="seasonHead"><div><small>3×3 &nbsp; / &nbsp; '+(win?'★ '+p.cups:num(i+1)+' / 15 · '+careerCourts[i][0])+'</small><h2>'+(win?champ():name(v))+'</h2></div>'+coin()+'</div>';
    if(!win){
     html+='<p class="sub">'+(i===0?tr('Reed: “They passed on you. I didn’t. Let’s give this block a team.”','Reed: «Ellos no te eligieron. Yo sí. Vamos a darle un equipo al barrio».'):story(v))+'</p>'+button('match','<span>'+tr('Play','Jugar')+' &nbsp; / &nbsp; '+T.clubs[i]+'<small class="style26">'+tr(...MatchReview.scout(i).tag)+'</small></span><small>'+title(i)+' ↗</small>','go seasonCTA',lost());
    }else html+='<p>'+tr('From the block to the world podium. Your trophies and skills stay with you.','Del barrio al podio mundial. Conservas tus trofeos y habilidades.')+'</p>'+button('again',tr('New season','Nueva temporada'),'go');
-   html+=online.duels()+online.skillCard()+captainCTA()+button('gym',dailyBlock(),'training3')+rules();
+   html+=band.card()+online.duels()+captainCTA()+rules();
   }else if(tab==='gym'){
-   html+=reviewUI.plan(p.focus)+realCard()+drivewayCard()+dailyBlock();
+   html+=reviewUI.plan(p.focus)+online.skillCard()+realCard()+drivewayCard()+dailyBlock();
    const dailyExplanation='<p class="sub">'+tr('Practice without limits. Active play adds up across sessions. Menus, pauses and idle time do not count.','Entrena sin límite. El tiempo activo se acumula entre sesiones. Menús, pausas e inactividad no cuentan.')+'</p>';
    html+=button('circuit','<span>'+tr('10-minute circuit','Circuito de 10 min')+'</span><small>4 × 2:30</small>','go seasonCTA',lost());
    const effect=tr(['More time to cross','Better looks after a pass','More time to shoot','More time to contest'],['Más tiempo para cambiar','Mejores tiros tras pase','Más tiempo para tirar','Más tiempo para defender']);
@@ -229,7 +233,7 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost})=>{
    }).join('');
    html+='<p role="status">'+notice+'</p>'+dailyBlock()+'<p class="sub">'+tr('Completed days · ','Días completos · ')+p.days+tr(' / Missed · ',' / Perdidos · ')+p.missed+'</p>'+button('gym',tr('Train now','Entrenar'));
   }
-  $('tour').innerHTML=html;CourtCoach.mount($('tour'),tab,tr);court(i,tab==='gym');
+  $('tour').innerHTML=html;profileUI.paint();CourtCoach.mount($('tour'),tab,tr,tab!=='band');court(i,tab==='gym');
  }
  // Keep the lens separate from the career save and from the match simulation.
  const viewKey='ghostcourt.camera',lens=$('lens3'),switcher=$('switch3'),map=$('map3'),pen=map.getContext('2d');
@@ -322,6 +326,19 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost})=>{
   const b=e.target.closest('[data-do]');if(!b||b.disabled)return;
   if(!current())return;const a=b.dataset.do;
   if(online.action(a))return;
+  if(a==='save29'){
+   const club=Leadership.name($('club29').value);
+   if(!club||!Leadership.progress(p).earned){
+    $('err29').textContent=tr('Use 3–16 characters with at least one letter. Start and end with a letter or digit.','Usa 3–16 caracteres con una letra como mínimo. Empieza y termina con letra o número.');return;
+   }
+   p.club=club;if(save())go('tour');return;
+  }
+  if(a==='friends29'){go('crew');online.action('friends29');return}
+  if(a.startsWith('set29')){
+   const i=Number(a.slice(-1)),goal=Leadership.series(p,i);
+   if(goal)begin(T.drill[i],0,goal);
+   return;
+  }
   if(a==='player'||a==='log'){fromTour=true;fill();if(a==='player')profileUI.open();show(a==='player'?'edit':'train')}
   else if(a==='old'){fromTour=false;if($('duel').getAttribute('aria-pressed')==='true')show('home');else $('duel').click()}
   else if(a==='again')ask(tr('Start from the block? This resets the bracket and locks replays until you advance again. You keep trophies, skills and credits.','¿Volver al barrio? Se reinicia el cuadro y se bloquean las repeticiones hasta que avances. Conservas trofeos, habilidades y créditos.'),tr('Start season','Empezar'),()=>{
@@ -347,14 +364,15 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost})=>{
   day();const train=mode!=='match'&&!watch;
   circuit=mode==='circuit'?T.circuit():null;
   game=watch?new Courtside.Exhibition(S.name,S.av[5]):new T.Game(p,circuit?T.drill[0]:mode,i);game.used=watch?[0,0,0]:train?[0,p.boosts[1],0]:p.boosts.slice();
-  if(focus)game.setGoal=MatchReview.series(focus);
+  beforeBand=Leadership.progress(p);
+  if(focus)game.setGoal=focus.band?focus:MatchReview.series(focus);
   if(!train&&!watch){for(const k of [0,2,3])if(p.boosts[k])p.boosts[k]--;save()}
   game.levels=T.drill.map((_,j)=>T.level(p,j));game.before=p.coins;game.unlock=p.round===i;
   paused=false;activeUntil=0;last=now();music=last;step=0;selected=-1;
   $('pause3').hidden=true;$('pauseGame').textContent='Ⅱ';$('resume3').textContent=tr('Resume','Continuar');
   $('leave3').textContent=train?tr('Finish practice','Terminar entreno'):tr('Leave game','Salir del partido');
   $('restTitle').textContent=tr('Time out','Pausa');$('restHint').textContent=train?tr('Your practice time is saved.','Se guarda tu tiempo de entrenamiento.'):tr('Leaving ends this game. Your career stays at this round.','Salir termina este partido. Mantienes la ronda.');
-  if(focus)$('restHint').textContent=reviewUI.goal(focus.i);
+  if(focus)$('restHint').textContent=focus.band?tr('Each success counts. Stop here or finish the set.','Cada acierto cuenta. Puedes parar o terminar la serie.'):reviewUI.goal(focus.i);
   if(watch)$('restHint').textContent=tr('Exhibition only. Choose the next attack or rest a player. No rewards or training minutes.','Exhibición. Elige el ataque o da descanso a un jugador. Sin premios ni minutos de entrenamiento.');
   Beat.wake();courtMix();show('run');
   if(watch)World.venue(2,S.lang,'COMETS   /   WAVES');else court(i,train);
@@ -362,14 +380,17 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost})=>{
  }
  function end(){
   if(game.exhibition){World.bench();show('recap');return}
-  if(game.setGoal&&game.good>=game.setGoal.target){game.setGoal.met=true;p.focus.trained=true}
+  if(game.setGoal&&game.good>=game.setGoal.target){game.setGoal.met=true;if(!game.setGoal.band&&p.focus?.i===game.setGoal.i)p.focus.trained=true}
   if(!current())return;day();T.settle(p,game);if(!save())return;World.bench();show('recap');
  }
  function recap(){
   if(game.exhibition)return captainRecap(game);
   const g=game,win=g.score[0]>g.score[1],final=win&&g.round===14;
   let s='<div class="seasonHead"><h2>'+(g.training?drills()[T.drill.indexOf(g.mode)]:final?'★ '+champ():win?tr('Victory','Victoria'):tr('Defeat','Derrota'))+'</h2>'+coin()+'</div>';
-  if(g.setGoal)s+=reviewUI.finish(g);
+  const progress=Leadership.progress(p),earned=progress.earned&&!beforeBand.earned;
+  const delta=progress.points-beforeBand.points;
+  if(earned)s+='<p>'+tr('Reed: “You earned the armband. Name your club.”','Reed: «Te ganaste el brazalete. Ponle nombre al club».')+'</p>'+band.card(true);
+  if(g.setGoal&&!g.setGoal.band)s+=reviewUI.finish(g);
   if(circuit){
    const rows=circuit.results.slice();if(!circuit.done)rows.push([g.good,g.reps]);
    s='<div class="seasonHead"><h2>'+tr('Circuit','Circuito')+' · '+time(circuit.seconds)+'</h2>'+coin()+'</div><table>'+rows.map(([ok,all],j)=>'<tr><td>'+drills()[j]+'</td><td>'+ok+' / '+all+'</td></tr>').join('')+'</table>';
@@ -385,6 +406,11 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost})=>{
    if(final)s+='<p>'+tr('You made it from the block to the world title.','Del barrio al título mundial.')+'</p>';
   }
   if(!circuit&&g.handles)s+='<div class="drillStats">'+[[tr('Sets','Series'),g.handles.finished],[tr('Best set','Mejor serie'),g.handles.finished?g.handles.best+'/8':'–'],[tr('Perfect','Perfectos'),g.handles.perfect]].map(([k,v])=>'<span>'+k+'<b>'+v+'</b></span>').join('')+'</div>';
+  if(earned&&circuit)s+=band.card(true);
+  if(!progress.earned&&(delta||g.setGoal?.band||(!beforeBand.win&&progress.win))){
+   if(delta)s+='<b class="gain23">+'+delta+tr(' captain points',' puntos de capitán')+'</b>';
+   s+=band.card()+band.next();
+  }
   const gains=g.levels.map((lv,j)=>T.level(p,j)>lv?drills()[j]+' '+lv+' → '+T.level(p,j):'').filter(Boolean);
   if(gains.length)s+='<p class="gain23">'+tr('Level up! ','¡Subes de nivel! ')+gains.join(' · ')+'</p>';
   s+='<b>+ '+(p.coins-g.before)+' ◈</b>'+dailyBlock()+'<div class="pair">'+(g.setGoal||!g.training&&(!win||!g.unlock||final)?'':button('retry',tr('Again','Repetir')))+button('tour',tr('Career','Carrera'))+'</div>'+button('gym',tr('Practice','Entrenar'));
@@ -538,7 +564,7 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost})=>{
   while(music<n+90){Beat.step(step++,(music-n)/1000,S.vibe,[1,1,+!!g.combo,+(g.score[0]>=5),+(g.score[0]>=15)],false);music+=150}
   World.halfCourt(g,sim,close,map.hidden?null:overhead);drawUI();
  }
- return {screen,frame,graphics,intro:()=>driveway(false),back:()=>{const was=fromTour;fromTour=false;return was?'tour':'home'},
+ return {screen,frame,graphics,get club(){return p.club},intro:()=>driveway(false),back:()=>{const was=fromTour;fromTour=false;return was?'tour':'home'},
   classicTap(){oldTime=now();activeUntil=oldTime+6500},classic(n){count(n,(n-oldTime)/1000);oldTime=n},
   hero:()=>({round:stage(),tab,champ:p.round===15&&!game?.exhibition})};
 };

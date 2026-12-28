@@ -1,0 +1,12 @@
+#duelShare29,#duelEntry29{padding:12px 14px;border:1px solid #388aa4;border-radius:13px;background:linear-gradient(112deg,#183d53,#15243c 72%);text-align:left}
+#duelShare29 h3{margin:0;color:#7affe5;font:400 22px/1.2 Anton,sans-serif}
+#duelShare29 .sub,#duelHint29{color:#d5e6f4;font:600 15px/1.2 Barlow,sans-serif}
+#duelShare29 .row button{flex:1;background:#8efce0;color:#0b2241;min-height:44px}
+#duelShare29 #send{background:#ffbc5a}
+#duelEntry29 button{margin-top:8px;width:100%;border:1px solid #4d849c;background:#0d243d;color:#81fbe7;min-height:42px}
+#shareStatus29{color:#ffdc91;line-height:1.2}
+#shareStatus29:empty{display:none}
+#home:has(#duelEntry29:not([hidden])) #face1{order:3}
+#home:has(#duelEntry29:not([hidden])) .title{order:0}
+#home:has(#duelEntry29:not([hidden])) :is(#musicDuel,#vibes,.grid4,.row:has(#helpTitle),#best){order:2}
+#home:has(#duelEntry29:not([hidden])) #play{min-height:54px}

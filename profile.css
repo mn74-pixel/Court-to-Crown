@@ -45,3 +45,19 @@
  #edit #edone{position:static}
  #later27.quickDone{display:block}
 }
+.uniform29{display:block;width:60px;height:auto;flex:none;border-radius:10px;box-shadow:0 0 0 1px #ffffff38,0 4px 10px #0005}
+#profileKit .uniform29{width:53px}
+#tour .player27:has(.uniform29){padding:6px 10px}
+#tour .player27 span{min-width:0;overflow-wrap:anywhere}
+#fitting29{display:flex;align-items:center;gap:15px;overflow:hidden;border:1px solid #5384ac;border-radius:14px;background:repeating-linear-gradient(115deg,#c8eeff06 0 2px,transparent 2px 8px),linear-gradient(120deg,#1d4567,#0d182e 85%);padding-right:10px}
+#fitting29 .uniform29{width:107px;border-radius:0}
+#fitting29 strong{display:block;color:white;font:400 23px/1.26 Anton,sans-serif;overflow-wrap:anywhere}
+#fitting29 small{font-size:12px;letter-spacing:.1em;color:#74fbe1}
+#fitting29 p{margin:5px 0 0;font:600 14px/1.2 Barlow,sans-serif;color:#d7e3f3}
+#panel #playerPhoto #optional27{display:none}
+#studio #fitting29 .uniform29{width:90px}
+#panel #studioActions{position:sticky;bottom:0;background:#09111e;z-index:2;padding:6px 0}
+#panel #studioActions .go{font-size:19px;border-radius:10px}
+#panel #studio #scan{border-radius:12px;box-shadow:0 0 0 1px #658eac}
+#panel #playerPhoto:has(#studio:not([hidden])) #faceMsg:empty{display:none}
+@media(max-width:365px){#fitting29 .uniform29{width:88px}#fitting29 strong{font-size:20px}#tour .uniform29{width:47px}}

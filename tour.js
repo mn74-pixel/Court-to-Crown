@@ -5,6 +5,7 @@ const clubs=['Brick Lane','West Park','Block Kings','Forge','City North','Academ
 const homeMax=6;
 const total=clubs.length, goal=600, prices=[8,18,12,10];
 const trainingXP=3;
+if(!host.Leadership&&typeof require==='function')require('./leadership.js');
 if(!host.RealRules&&typeof require==='function')require('./real-rules.js');
 if(!host.MatchReview&&typeof require==='function')require('./review.js');
 const R=host.RealRules,Review=host.MatchReview;
@@ -29,6 +30,7 @@ function load(s={},day=dateId()){
   const q=s.previous;
   p.previous={day:q.day,active:clamp(Number(q.active)||0,0,86400),missed:num(q.missed),streak:num(q.streak)};
  }
+ p.club=host.Leadership.progress(p).earned?host.Leadership.name(s.club):'';
  calendar(p,day);return p;
 }
 // Keep the previous local day to undo a clock jump without undoing genuine missed days.

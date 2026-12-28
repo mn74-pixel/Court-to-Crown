@@ -14,7 +14,8 @@ function jersey(av){
  '<path d="M15 4Q28 24 41 4M4 51Q28 55 52 51M11 5Q15 20 3 28M45 5Q41 20 53 28" fill="none" stroke="'+ink+'" opacity=".86" stroke-width="2"/>'+
  '<text x="28" y="43" fill="'+ink+'" text-anchor="middle" font-family="Anton,Impact" font-size="24">'+av[5]+'</text></svg>';
 }
-function create({$,S,esc}){
+function create({$,S,esc,getFace=()=>null,paint=()=>{}}){
+ const portrait=()=>getFace()?Uniform.tag:jersey(S.av);
  const tr=(en,es)=>S.lang==='es'?es:en;
  let welcome=false;
  const panes=['profileFields','playerLook','playerPhoto'];
@@ -33,7 +34,7 @@ function create({$,S,esc}){
   switchTo(photo?2:0);
  }
  function title(){
-  $('profileKit').innerHTML=jersey(S.av);
+  $('profileKit').innerHTML=portrait();
   $('profileTitle').textContent=welcome?tr('Create your player','Crea tu jugador'):tr('My profile','Mi perfil');
   $('later27').classList.toggle('quickDone',!welcome);
   $('profileStats').hidden=welcome;
@@ -53,15 +54,15 @@ function create({$,S,esc}){
   $('profileStatsLabel').textContent=tr('Duel skills','Habilidades de duelo');
   $('optional27').textContent=tr('Optional · You can play without a photo.','Opcional · Puedes jugar sin foto.');
  }
- function card(position){
+ function card(position,club){
   const named=S.name!=='Player';
   const heading=named?esc(S.name)+' · #'+S.av[5]:tr('Complete your profile','Completa tu perfil');
-  const line=named?League.clubs[S.av[3]]+' · '+esc(position):tr('Nickname · Number · Look','Apodo · Número · Aspecto');
+  const line=named?(club?esc(club):League.clubs[S.av[3]])+' · '+esc(position):tr('Nickname · Number · Look','Apodo · Número · Aspecto');
   const action=named?tr('Edit profile','Editar perfil'):tr('Set up','Crear');
-  return '<button data-do="player" class="player27 '+(named?'named':'empty')+'">'+jersey(S.av)+
+  return '<button data-do="player" class="player27 '+(named?'named':'empty')+'">'+portrait()+
    '<span><strong>'+heading+'</strong><small>'+line+'</small></span><b>'+action+' ↗</b></button>';
  }
- return {open,render,title,card,photo:()=>switchTo(2),get welcome(){return welcome},leave(){welcome=false}};
+ return {open,render,title,card,paint,photo:()=>switchTo(2),get welcome(){return welcome},leave(){welcome=false}};
 }
 host.PlayerProfile={create,firstVisit};
 })(globalThis);

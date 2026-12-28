@@ -10,3 +10,10 @@ const eq=(a,b,m)=>{if(JSON.stringify(a)!==JSON.stringify(b)){console.log('FAIL',
 for(const [pre,vibe,ex] of [['v1-',null,[0,0,0]],['v2-123',null,[1,2,3]],['v3-1123',1,[1,2,3]],['v4-1123',1,[1,2,3]]]){const d=f.dec('https://x/#'+pre+body);eq([d.name,d.av,d.b,d.q,d.vibe,d.ex,d.old],['Kuba',[2,0,0,0,1,10],3,q,vibe,ex,pre.slice(0,2)!=='v4'],pre);if(d.old)eq(f.tally(d.q,d.b,true).sum,old(q,3),pre+' score as before')}
 for(const o of [true,false]){const c=f.enc('Ola',[1,2,3,4,1,7],2,q,o),d=f.dec(c);eq([d.name,d.q,d.b,d.old],['Ola',q,2,o],'round trip '+c)}
 eq(f.tally(Array(10).fill(0),0).sum,44,'best new score');eq(f.tally(Array(10).fill(0),0,true).sum,old(Array(10).fill(0),0),'best old score');
+require('../duel-share.js');
+const code=f.enc('Player',[2,0,0,1,1,8],2,q,false);
+const link=DuelShare.address('https://game.example/app/?intro=1#crew-ABCDEFGH',code);
+eq(link,'https://game.example/app/#'+code,'share excludes prior invitations and query');
+eq(f.dec(link).q,q,'friend sees original ten shots');
+eq(f.dec('Want to play? '+link).name,'Player','legacy pasted message');
+eq(DuelShare.address('file:///tmp/GC/index.html',code),'https://mn74-pixel.github.io/Ghost-Court/#'+code,'offline challenge has public destination');
