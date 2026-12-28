@@ -27,5 +27,8 @@ jobs:
       - uses: actions/upload-pages-artifact@v4
         with:
           path: public
+      # The upload can finish before the Pages service can list the artifact.
+      - name: Allow time for artifact indexing
+        run: sleep 25
       - id: deployment
         uses: actions/deploy-pages@v4
