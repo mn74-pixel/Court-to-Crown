@@ -1,6 +1,6 @@
 # Ghost Court audio
 
-The game uses edited excerpts of field recordings and locally generated sound. Everything plays from this folder. No streaming, external audio services, microphone access or additional codecs are needed.
+The game uses edited excerpts of field recordings and locally generated sound. Everything plays from this folder. Game playback requires no streaming, microphone access or external codecs. The optional Real dribbling exercise requests the microphone separately to count impacts on the device.
 
 ## Recording credits
 

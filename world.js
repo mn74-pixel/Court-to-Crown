@@ -3,6 +3,7 @@ window.World = (() => {
 const T = THREE, V = (x, y, z) => new T.Vector3(x, y, z), UP = V(0, 1, 0), lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = k => k * k * (3 - 2 * k);
 const SKIN = ['#f6cdb0', '#e2a67c', '#c4875a', '#9a5f38', '#6d4128', '#43281b'], HAIR = ['#17120f', '#43271a', '#8d5429', '#dcb25a', '#c9365c'], JERSEY = ['#ff3d14', '#2446e8', '#f2b417', '#f2efe9', '#1a1a1d', '#d42a78'];
 const RIM = V(0, 3.05, 0), DIST = [2.9, 3.8, 4.8, 7.1, 7.6], ANG = [0, .5, -.5, .32, -.2];
+let kicks=null;
 let arena, gl, scene, cam, sun, W = 1, H = 1, me, ghost, ball, gball, trail = [], net, crowd, tubes = [], woof = [], cones = [], city, sparks, flash, hoop, skins;
 const canvas = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); return c; };
 const tex = (w, h, f) => { const t = new T.CanvasTexture(canvas(w, h, f)); t.anisotropy = 8; return t; };
@@ -89,6 +90,7 @@ const jersey=av=>tex(1024,512,(c,w,h)=>{
 class Player {
   constructor(av, ex, img, isGhost) {
     const g = this.g = new T.Group(), M = isGhost ? () => ghostMat : toon, tone = img && !isGhost && img.meta.tone, sk = M(tone ? `rgb(${tone.map(v => Math.round(v * .87))})` : SKIN[av[0]]), j = JERSEY[av[3]], top = M('#ffffff', isGhost ? null : jersey(av)), sh = M(shade(j, .67)), trim = M(av[3] === 3 ? '#1a1a1d' : '#f2efe9'), sleeve = av[4] ? M(av[3] === 4 ? '#f2efe9' : '#1d1b1e') : sk, kick = M(av[3] === 4 ? '#ff3d14' : j), hair = M(HAIR[av[2]]);
+    this.kick=kick;this.defaultKick=kick.color?.clone();
     if (top.map) { top.map.wrapS = T.RepeatWrapping; top.map.offset.x = .5; }
     this.thigh = []; this.short = []; this.hem = []; this.shin = []; this.sock = []; this.foot = []; this.up = []; this.fore = []; this.hand = []; this.kn = []; this.el = [];
     for (let i = 0; i < 2; i++) {
@@ -691,7 +693,8 @@ return {
   init(c) { gl = new T.WebGLRenderer({ canvas: c, antialias: true, powerPreference: 'high-performance' }); gl.shadowMap.enabled = true; gl.shadowMap.type = T.PCFShadowMap; scene = new T.Scene(); cam = new T.PerspectiveCamera(45, 1, .1, 260); build(); },
   size(w, h, dpr) { W = w; H = h; gl.setPixelRatio(dpr); gl.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); },
   venue(n,l,caption,practice=false,round=-1){arena?.select(n,l,caption,practice,round)},
-  player(av, ex, img) { me && me.free(); me = new Player(av, ex, img); scene.add(me.g); },
+  shoes(color){kicks=color;if(me)color?me.kick.color.set(color):me.kick.color.copy(me.defaultKick)},
+  player(av, ex, img) { me && me.free(); me = new Player(av, ex, img); if(kicks)me.kick.color.set(kicks);scene.add(me.g); },
   rival(av, ex) { ghost && ghost.free(); ghost = new Player(av, ex, null, true); scene.add(ghost.g); },
   /** s: {mode,i,u,gu,res,gres,load,beat,t,levels,calm,hot} ; returns the ball's place on screen */
   draw(s) {

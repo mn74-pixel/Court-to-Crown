@@ -1,0 +1,79 @@
+/* Home training */
+#tour .realCard{display:flex;align-items:center;text-align:left;overflow:hidden;padding:0 12px 0 0;gap:12px;background:linear-gradient(112deg,#183d47,#14263a);border:1px solid #337071}
+.realCard .realIcon{width:clamp(66px,22%,115px);align-self:stretch;display:grid;place-items:center;background:repeating-linear-gradient(115deg,#68ebc110 0 3px,transparent 3px 8px)}
+.realIcon svg{width:52px;color:#0f2239;fill:#78f3cd;transform:rotate(-25deg)}
+#tour .realCard small:first-child,.realCard b{color:#7effd3}
+.realCard b{font-size:21px}
+.shoeIcon svg{width:44px;display:block}
+#workout{--green:#7effd3;--gold:#ffce61;position:fixed;inset:0;padding:0;margin:auto;max-height:100dvh;height:100dvh;width:100%;max-width:100%;border:0;overflow:auto;overscroll-behavior:contain;color:#f8f6f0;background:radial-gradient(ellipse at 86% 0%,#154357,transparent 42%),#081324}
+#workout::backdrop{background:#081324}
+.wkShell{display:flex;flex-direction:column;gap:clamp(10px,2dvh,20px);padding:max(15px,env(safe-area-inset-top)) 18px max(16px,env(safe-area-inset-bottom));max-width:530px;margin:auto}
+.wkHead{display:flex;align-items:center;gap:14px}
+.wkHead span{font:400 22px/1 Anton;transform:skew(-9deg);margin-right:auto}
+.wkHead i,.wkHead b{font-style:normal;color:var(--gold)}
+.wkHead b{white-space:nowrap;font-size:18px}
+#workout button{border-radius:11px;font-weight:700}
+.wkIntro{padding:10px 0 0}
+.wkIntro small,.wkScore small{display:block;color:var(--green);font:700 14px/1.2 Barlow;letter-spacing:.1em;text-transform:uppercase}
+.wkIntro h2{font-size:clamp(36px,11vw,56px);text-transform:uppercase;margin:8px 0 10px;transform:skew(-6deg);line-height:1.13}
+.wkIntro p,.wkNote{color:#c6d6e8;font-size:16px;line-height:1.32}
+.wkList{display:grid;gap:9px}
+.wkList button{position:relative;overflow:hidden;display:flex;gap:14px;text-align:left;align-items:center;padding:clamp(8px,1.58dvh,16px) 14px;background:#172b44;border:1px solid #304662}
+.wkList button:first-child{background:linear-gradient(105deg,#114543,#162c43);border-color:#358576}
+.wkList button:disabled{opacity:.74}
+.wkList button:active:not(:disabled){background:#23576a}
+.wkList i{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;color:var(--green);background:#08162988}
+.wkList svg{width:35px}
+.wkList button:first-child svg{transform:rotate(-25deg);color:#161e32;fill:var(--green)}
+.wkList span{flex:1;font-size:20px;line-height:1.1}
+.wkList small{display:block;font:600 14px/1.3 Barlow;color:#c3d6e8;margin-top:4px}
+.wkList b{font-size:18px;color:var(--gold)}
+.wkList em{position:absolute;height:3px;bottom:0;left:0;background:var(--green)}
+.wkGuide{font-size:clamp(18px,2.4dvh,24px)}
+.wkArt,.wkMonitor{border-radius:18px;position:relative;overflow:hidden;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 50%,#225465,transparent 76%),repeating-linear-gradient(115deg,#68ebc10d 0 2px,transparent 2px 10px),#102338;color:var(--green);border:1px solid #33586d}
+.wkArt{height:clamp(110px,26dvh,270px);font:400 64px Anton}
+.wkArt svg{height:72%;max-height:175px}
+#workout [role=alert]{color:#ffcb90}
+#workout .wkGo{font:400 24px/1.2 Anton;text-transform:uppercase;background:linear-gradient(110deg,#ff7835,#ffac45);color:#180f0a;min-height:60px}
+.wkLive{display:grid;gap:14px;grid-template-rows:1fr auto;flex:1;min-height:335px}
+#workout.isLive .wkShell{height:100%;max-width:760px}
+.wkMonitor video,.wkMonitor canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transform:scaleX(-1)}
+.wkMonitor:has(video){background:#040916}
+.wkScore{text-align:center;align-self:center}
+.wkScore>div{color:#a6bad2;font:400 32px Anton}
+#wkValue{font:400 clamp(58px,11dvh,112px)/1.22 Anton;color:#fff}
+#wkBar{display:block;width:100%;height:10px;appearance:none;border:0;border-radius:15px;overflow:hidden;background:#2c4259;accent-color:var(--green)}
+#wkBar::-webkit-progress-bar{background:#2c4259}
+#wkBar::-webkit-progress-value{background:var(--green)}
+#wkCue{font-size:clamp(18px,3.2dvh,28px);color:var(--gold);margin:8px 0;line-height:1.14;min-height:2.28em;display:grid;align-content:center}
+#wkPause{width:100%;font-size:18px}
+.wkBall{width:min(48vw,25dvh,210px);position:absolute}
+.wkBall svg{width:100%;transform:rotate(-24deg);fill:#ff823b;color:#162037;stroke-width:1.6}
+#wkLevel{position:absolute;bottom:6%;width:76%;height:7%;max-height:28px;background:repeating-linear-gradient(90deg,transparent 0 3%,#112939 3% 4%),linear-gradient(to right,#73ffd2 calc(100% * var(--level,0)),#365468 0)}
+@media(max-width:355px){.wkHead span{font-size:17px}.wkShell{padding-inline:12px}.wkList button{padding-inline:9px;gap:9px}}
+@media(min-aspect-ratio:1/1){
+ #workout .wkShell{max-width:900px}
+ .wkLive{grid-template-columns:1.4fr 1fr;grid-template-rows:auto;min-height:222px}
+ .wkList{grid-template-columns:1fr 1fr}
+ .wkArt{height:100px}.wkArt svg{max-height:83px}
+ .wkHead{position:sticky;top:0;z-index:4;background:#0b1c2f;padding:4px 8px;border-radius:9px}
+}
+#tour .nav3 button[data-tip],#workout button[data-tip]{flex:0 0 39px;font:700 19px/1 Barlow;padding:0;background:#204345;color:var(--green,#7effd3)}
+#tour [data-tip][aria-expanded=true],#workout [data-tip][aria-expanded=true]{box-shadow:inset 0 0 0 1px #7effd3}
+[data-advice]{display:flex;align-items:center;padding:6px 0 6px 12px;border-left:3px solid #7effd3;color:#defbf4;background:#123339;border-radius:4px 10px 10px 4px;line-height:1.24;font-size:15px}
+[data-advice] span{flex:1}
+[data-advice] button,#workout [data-advice] button{font:500 24px/1 system-ui;min-width:42px;background:transparent;padding:0}
+#workout .wkHead{gap:9px}
+@media(max-width:370px){
+ #tour .nav3 button{padding-inline:3px;font-size:13px}
+ #tour .nav3 button[data-tip],#workout button[data-tip]{flex-basis:34px}
+ #workout .wkHead{gap:6px}
+ .wkHead button{padding-inline:8px}
+}
+@media(max-height:500px) and (orientation:landscape){
+ .wkLive{min-height:188px}
+ .wkShell{padding-block:8px}
+ #wkCue{font-size:16px}
+ .wkScore small{font-size:13px}
+ #wkValue{font-size:44px}
+}

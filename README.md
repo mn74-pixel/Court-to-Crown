@@ -8,6 +8,25 @@ Plain HTML, CSS and JavaScript with no build step. To run it locally:
 
 Then open http://localhost:8000. Opening index.html directly also works with manual face fitting. Automatic fitting needs the local web server.
 
+## Real training
+
+Open **Practice → Real training** on HTTPS or localhost. The first tip in each section can be dismissed. Select **?** to see it again. Choose a set and then **Start microphone** or **Start camera**. Permissions are optional. Ordinary practice still works without sensors.
+
+| Exercise | Daily target | Game credits |
+| --- | ---: | ---: |
+| Real dribbling | 20 bounces | 6 |
+| Squats | 10 reps | 5 |
+| Push-ups | 10 reps | 10 |
+| Jumping jacks | 20 reps | 8 |
+| Plank | 30 cumulative seconds | 10 |
+
+- Put the device clear of the ball. Wait for the room noise check and then dribble steadily. Three similar impacts start the counter and all three count. Quiet or irregular bounces may be missed. Other rhythmic thumps may count. This is a sound estimate, not ball identification.
+- For camera exercises use good light, keep your whole body visible and prop the device up. Try landscape for floor exercises. The counter looks for a complete outward and return movement, or a held position for the plank. It estimates repetitions, not exercise safety or form.
+- Pause at any time and continue the same day. Progress is local. Each set pays once per day, up to 39 credits total. Activity time is estimated only on accepted events, separately from the existing 10-minute daily goal. Camera or microphone access ends on pause, exit, backgrounding, inactivity or completion.
+- **Recovery** lets you buy and equip two permanent cosmetic shoe colors and a fictional one-game shake that gives a wider crossover window. All purchases use game credits. The local save and counters are not suitable for real-money transactions or verified competitions.
+
+The exercise catalog and payout limits are in `real-rules.js`. Append new slots to preserve old saves. `sensors.js` handles permissions and stream lifetime. `movement.js` and `bounce.js` are pure counters testable without devices. `workout.js` and `coach.js` handle controls and hints. Run `node tests/physical.js` for sensor and reward regression checks.
+
 ## The driveway
 
 The one-time prologue starts before World Tour on a fresh save. Tap the scene or press **Shoot** when the white line reaches gold. The goal in each shooting set is at least three baskets in at least six attempts. Extra tries slow the marker and widen the target.
@@ -94,6 +113,7 @@ Choose Add your face (or Change photo), then choose a front-facing photo. Photo 
 ## Privacy
 
 - No accounts, chat or analytics.
+- The workout uses either the microphone or the front camera on request. Only the local counter totals and game progress persist. No audio, camera frames or detected joints are stored or uploaded. Pose files are served from the game origin on demand.
 - The optional photo is processed on the device. The photo is never uploaded or saved. The local photo face lasts until reload or removal. Any previously saved cartoon remains available after reload. Only an explicitly confirmed cartoon is saved in the browser.
 - A challenge link holds the nickname, built player, practice boost and ten shot timings. It never holds a photo or drawing. Local replay shows the selected face. Saved videos use the built player without any custom face.
 - Anton and Barlow are bundled locally under the SIL Open Font License. Font files, audio synthesis and face assets need no external service.
@@ -151,4 +171,4 @@ An iOS release still needs a native project, device testing, privacy review, acc
 - `face/byhand.js`: fallback without the face finder, the player aims with an oval
 - `face/toon.js`: creates a masked photo texture for local play or draws six cartoon expressions
 - `face/vision_*`: MediaPipe Tasks Vision, Apache License 2.0 (`face/LICENSE.txt`). One change to `vision_bundle.js`: its usage reports to Google are switched off
-- `models/`: MediaPipe Face Landmarker and Selfie Multiclass models, unmodified except for the file extension
+- `models/`: MediaPipe Face Landmarker, Selfie Multiclass and [Pose Landmarker Lite](https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker) models. [Pose weights](https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task) are unmodified and stored as `pose_lite.bin`.

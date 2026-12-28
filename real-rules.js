@@ -1,0 +1,48 @@
+// Local practice economy. No camera, microphone, DOM or network dependencies.
+(function(host){
+'use strict';
+// One payout per drill per local day. Keep the high-water day separate
+// from the career calendar so winding the clock back cannot pay twice.
+// Stable slot IDs. Append new exercises, never reorder old slots.
+const sets=[
+ {id:'dribble',goal:20,credits:6,batch:3,seconds:1.35},
+ {id:'squat',goal:10,credits:5},
+ {id:'pushup',goal:10,credits:10},
+ {id:'jack',goal:20,credits:8},
+ {id:'plank',goal:30,credits:10,seconds:1}
+];
+const physical=sets.map(s=>[s.goal,s.credits]);
+function loadProgress(saved,day){
+ const reps=sets.map(({goal},i)=>{
+  const n=saved.reps?.[i];
+  return Number.isSafeInteger(n)&&n>=0?Math.min(n,goal):0;
+ });
+ const repDay=Number.isSafeInteger(saved.repDay)&&saved.repDay>0&&saved.repDay<=1e8?saved.repDay:day;
+ const closet=Array.isArray(saved.closet)?shoes.map((_,i)=>!i||saved.closet[i]===true):shoes.map((_,i)=>!i);
+ const kicks=Number.isInteger(saved.kicks)&&closet[saved.kicks]?saved.kicks:0;
+ return {repDay,reps,closet,kicks};
+}
+function refresh(p,day){
+ if(day>p.repDay){p.repDay=day;p.reps.fill(0)}
+}
+const shoes=[{color:null,price:0},{color:'#00ffd2',price:12},{color:'#ffbb18',price:24}];
+function wear(p,i){
+ if(!Number.isInteger(i)||!shoes[i])return false;
+ if(!p.closet[i]){
+  if(p.coins<shoes[i].price)return false;
+  p.coins-=shoes[i].price;p.closet[i]=true;
+ }
+ p.kicks=i;return true;
+}
+function physicalRep(p,i,n,seconds,add){
+ if(!Number.isInteger(i)||!physical[i]||!Number.isInteger(n)||n<1||n>(sets[i].batch||1)||p.day!==p.repDay)return null;
+ const [target,reward]=physical[i],before=p.reps[i];
+ if(before>=target)return null;
+ p.reps[i]=Math.min(target,before+n);
+ const cash=p.reps[i]===target?reward:0;
+ p.coins+=cash;
+ const bonus=add(p,p.day,Math.min(seconds,(sets[i].seconds||5)*n))?20:0;
+ return {value:p.reps[i],cash,bonus};
+}
+host.RealRules={sets,physical,shoes,wear,loadProgress,refresh,physicalRep};
+})(globalThis);

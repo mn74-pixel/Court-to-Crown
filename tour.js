@@ -3,8 +3,12 @@
 'use strict';
 const clubs=['Brick Lane','West Park','Block Kings','Forge','City North','Academy','Harbor','Capital','Nationals','Lisbon','Riga','Belgrade','Canada','Spain','USA'];
 const homeMax=6;
-const total=clubs.length, goal=600, prices=[8,18,12];
+const total=clubs.length, goal=600, prices=[8,18,12,10];
 const trainingXP=3;
+if(!host.RealRules&&typeof require==='function')require('./real-rules.js');
+const R=host.RealRules;
+const {physical,shoes,wear}=R;
+const physicalRep=(p,i,n,seconds)=>R.physicalRep(p,i,n,seconds,add);
 const rewards=[40,16,6,4];
 const clamp=(x,a,b)=>Math.max(a,Math.min(x,b));
 function dateId(t=new Date()){return Math.round(Date.UTC(t.getFullYear(),t.getMonth(),t.getDate())/86400000)}
@@ -15,7 +19,8 @@ function load(s={},day=dateId()){
  const p={driveway:s.driveway===true,homeCleared:s.driveway===true?Math.max(1,num(s.homeCleared,homeMax)):0,day:num(s.day)||day,active:Number.isFinite(s.active)?clamp(s.active,0,86400):0,
   practice:arr(s.practice,4,1e8),previous:null,round:num(s.round,total),start:num(s.start),missed:num(s.missed),streak:num(s.streak),days:num(s.days),
   coins:num(s.coins),wins:num(s.wins),played:num(s.played),skills:arr(s.skills,4,1e8),
-  boosts:arr(s.boosts,3,5),cups:num(s.cups),records:[],bracket:[]};
+  ...R.loadProgress(s,day),
+  boosts:arr(s.boosts,4,5),cups:num(s.cups),records:[],bracket:[]};
  if(Array.isArray(s.bracket))p.bracket=s.bracket.slice(0,3).map(x=>arr(x,2,1000));
  if(Array.isArray(s.records))p.records=s.records.filter(x=>Array.isArray(x)&&x.length===5&&x.every(y=>Number.isInteger(y)&&y>=0&&y<10000)&&x[0]<total).slice(0,40);
  if(s.previous&&num(s.previous.day)&&s.previous.day<p.day){
@@ -37,6 +42,7 @@ function calendar(p,day){
  roll(p,day);
 }
 function roll(p,day){
+ R.refresh(p,day);
  if(day<=p.day)return;
  p.previous={day:p.day,active:p.active,missed:p.missed,streak:p.streak};
  const skip=day-p.day-1+(p.active<goal?1:0);
@@ -65,7 +71,7 @@ function finishHome(p,stage){
  return true;
 }
 function buy(p,i){
- if(!Number.isInteger(i)||i<0||i>2||!prices[i]||p.coins<prices[i]||p.boosts[i]>=[3,5,3][i])return false;
+ if(!Number.isInteger(i)||i<0||i>3||!prices[i]||p.coins<prices[i]||p.boosts[i]>=[3,5,3,3][i])return false;
  p.boosts[i]++;p.coins-=prices[i];return true;
 }
 function settle(p,g){
@@ -235,7 +241,10 @@ class Game{
   return (.14+.022*level(this.p,3)+((this.used||this.p.boosts)[2]?.055:0)-.042*this.diff)*form(this.p);
  }
  get showLane(){return this.training||!this.attack||this.aiMoved||this.plan==='putback'}
- get crossWindow(){return Math.max(this.width,(.113+level(this.p,0)*.009-.041*this.diff)*form(this.p))}
+ get crossWindow(){
+  const extra=!this.training&&!this.exhibition&&(this.used||this.p.boosts)[3] ? .014 : 0;
+  return Math.max(this.width,(.113+level(this.p,0)*.009-.041*this.diff)*form(this.p))+extra;
+ }
  get recipients(){return [1,0,2].filter(j=>j!==this.shooter)}
  get dist(){return Math.abs(this.needle-this.center)}
  train(i,yes){
@@ -366,5 +375,5 @@ class Game{
   }
  }
 }
-host.Tour={homeLevel,homeMax,finishHome,warmUp,trainingXP,spacePlayers,Game,clubs,total,prices,rewards,dateId,calendar,roll,load,add,form,level,buy,settle,goal,drill,range,circuit,advance};
+host.Tour={physical,physicalRep,shoes,wear,homeLevel,homeMax,finishHome,warmUp,trainingXP,spacePlayers,Game,clubs,total,prices,rewards,dateId,calendar,roll,load,add,form,level,buy,settle,goal,drill,range,circuit,advance};
 })(typeof window==='undefined'?globalThis:window);
