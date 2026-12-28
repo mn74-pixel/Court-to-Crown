@@ -51,7 +51,7 @@ window.CourtCrew=(()=>{
     button('quick29',tr('Quick match · 1×1','Partido rápido · 1×1')+' ↗','go play28',busy)+
     '<small>'+tr('Auto-start with another player. Equal skills, no nickname or chat.','Inicio automático con otro jugador. Mismo nivel, sin apodos ni chat.')+'</small>'+
     button('friends29',tr('Play with friends','Jugar con amigos')+' · 1×1 / 2×2 / 3×3','',busy)+
-    button('band',tr('My club','Mi club')+' · '+(esc(p.club)||Leadership.progress(p).points+'/30'),'',busy);
+    button('house35',tr('Account & club','Cuenta y club')+' ↗','entry35',busy)+button('band',tr('Captain training','Entreno de capitán')+' · '+(esc(p.club)||Leadership.progress(p).points+'/30'),'',busy);
    const join='<div class="join28"><input id="join28" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="8" value="'+esc(code)+'" aria-label="'+tr('Room code','Código de sala')+'" placeholder="'+tr('Room code','Código de sala')+'">'+button('join28',tr('Join','Entrar'),'joinButton28',busy)+'</div><div class="pick28">'+[null,0,1].map((x,i)=>opt('team28'+i,tr(['Any side','Blue','Orange'],['Cualquiera','Azul','Naranja'])[i],team===x)).join('')+'</div>';
    const host='<div class="pick28">'+[1,2,3].map(i=>opt('size28'+i,i+' × '+i,i===capacity)).join('')+'</div>'+button('host28',launch+' &nbsp; ↗','go play28',busy);
    return h+'<p class="sub">'+tr('First to 7 · 2 min · No bots. Share only with friends.','A 7 puntos · 2 min · Sin bots. Solo con amigos.')+'</p>'+
@@ -74,7 +74,7 @@ window.CourtCrew=(()=>{
     }
     return '<div><strong>'+esc(sides()[t])+(room.captains[t]===null?' · Reed':'')+'</strong>'+rows+'</div>';
    }).join('');
-   return '<div class="code28"><div><small>'+tr('Private room','Sala privada')+' · '+size+'×'+size+'</small><b>'+room.code+'</b></div>'+button('copy28',tr('Copy invite','Copiar enlace'))+'</div>'+
+   return (room.clubGame?'<div class="intro28"><h2>'+tr('Club scrimmage','Partido interno')+' · '+size+'×'+size+'</h2></div>'+tr('Teammates join from Account & club.','Tus compañeros entran desde Cuenta y club.'):'<div class="code28"><div><small>'+tr('Private room','Sala privada')+' · '+size+'×'+size+'</small><b>'+room.code+'</b></div>'+button('copy28',tr('Copy invite','Copiar enlace'))+'</div>')+
     '<div class="roster28">'+roster+'</div>'+'<small>'+(voters>1?tr('Tap an eligible teammate to vote. The captain (★) leads the first attack. Ties go to the first slot.','Vota a un candidato. El capitán (★) inicia el ataque. Desempata la primera plaza.'):voters?tr('★ Captain leads the first attack.','★ El capitán inicia el ataque.'):tr('Reed is your virtual captain. Only people play.','Reed es tu capitán virtual. Solo juegan personas.'))+'</small>'+
     button('ready28',(me.ready?tr('Ready ✓ · Undo','Listo ✓ · Cancelar'):tr('I’m ready','Estoy listo'))+' &nbsp; '+count+'/'+2*size,'go play28')+
     '<small>'+tr('New arrival? Confirm again. Everyone ready starts the game.','Si cambia la plantilla, confirma de nuevo. Todos listos inicia el partido.')+'</small>'+button('leave28',tr('Leave room','Salir de la sala'));
@@ -236,7 +236,7 @@ window.CourtCrew=(()=>{
    $('pin3').style.left=(100*(g.posTime/g.period%1))+'%';
   }
   addEventListener('pagehide',()=>{if(token&&room)fetch('./court28',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op:'leave',code:room.code,token}),keepalive:true}).catch(()=>{})});
-  return {selector,art,mount,duels,skillCard,action,frame,leave,confirmLeave,send:k=>{if(running?.phase==='live'&&!room.hold)rpc('act',k)}};
+  return {admit(r){epoch++;connected=true;room=r;token=r.token;version=r.version;lastOK=performance.now();busy=false;notice='';render();schedule()},selector,art,mount,duels,skillCard,action,frame,leave,confirmLeave,send:k=>{if(running?.phase==='live'&&!room.hold)rpc('act',k)}};
  }
  return {create,invite,bucket};
 })();

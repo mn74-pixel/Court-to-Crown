@@ -64,5 +64,5 @@ function create({$,S,esc,getFace=()=>null,paint=()=>{}}){
  }
  return {open,render,title,card,paint,photo:()=>switchTo(2),get welcome(){return welcome},leave(){welcome=false}};
 }
-host.PlayerProfile={create,firstVisit};
+host.PlayerProfile={create,firstVisit,jersey};
 })(globalThis);

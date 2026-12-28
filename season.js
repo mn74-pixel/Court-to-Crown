@@ -2,7 +2,7 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost})=>{
  const T=Tour,key='ghostcourt.world1',tr=(a,b)=>S.lang==='es'?b:a;
  const broadcast=CourtPresentation($,tr,calm);
  let profile,snapshot=null;
- try{snapshot=localStorage.getItem(key);profile=T.load(JSON.parse(snapshot))}catch{profile=T.load()}
+ try{snapshot=CourtStore.getItem(key);profile=T.load(JSON.parse(snapshot))}catch{profile=T.load()}
  const p=profile;
  let circuit=null,game=null,tab=CourtCrew.invite?'crew':'tour',last=0,activeUntil=0,paused=false,oldTime=0,notice='',selected=-1,fromTour=false,music=0,step=0,clockSave=0;
  const stage=()=>Math.min(T.total-1,p.round),venue=i=>Math.min(4,Journey.chapter(i));
@@ -21,14 +21,14 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost})=>{
  }
  function current(){
   if(stale)return false;
-  try{if(localStorage.getItem(key)===snapshot)return true}catch{return true}
+  try{if(CourtStore.getItem(key)===snapshot)return true}catch{return true}
   stale=true;window.Workout?.close();paused=true;activeUntil=0;
   ask(tr('Progress changed in another tab. Reload to continue from the latest save.','El progreso cambió en otra pestaña. Recarga para seguir desde el último guardado.'),tr('Reload','Recargar'),()=>location.reload(),true);
   return false;
  }
  addEventListener('storage',e=>{if(e.key===key||e.key===null)current()});
  const save=()=>{if(!current())return false;try{
-   const data=JSON.stringify(p);if(snapshot!==data){localStorage.setItem(key,data);snapshot=data}
+   const data=JSON.stringify(p);if(snapshot!==data){CourtStore.setItem(key,data);snapshot=data}
   }catch{$('storage').hidden=false}return true};
  const day=()=>{const d=T.dateId();if(d!==p.day){T.calendar(p,d);save()}};
  const num=n=>String(n).padStart(2,'0'),time=n=>Math.floor(n/60)+':'+num(Math.floor(n%60)),daily=()=>p.active>=600?'✓ '+time(p.active):time(p.active)+' / 10:00';
@@ -180,12 +180,14 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost})=>{
   },
   stop(){World.bench();game=null;paused=false;$('pause3').hidden=true;go('crew')}
  });
+ const house=Clubhouse({S,p,tr,esc,button,online,go});
  function menu(){
+  house.labels();
   day();World.shoes(T.shoes[p.kicks].color);const i=stage(),v=Journey.chapter(i),win=p.round===T.total;
   const live=tab==='crew',incoming=tab==='tour'&&Journey.pending(p)>=0;
   online.art(live);
   if(tab==='skills32')$('tourArt').querySelector('strong').innerHTML=tr('PLAYER<br><i>CARD</i>','MI<br><i>FICHA</i>');
-  let html='<div class="nav3">'+nav()+CourtCoach.button+'</div>'+(tab==='tour'||live?online.selector(live):'')+(tab==='tour'&&!incoming?profileUI.card(position(),p.club):'')+CourtCoach.box;
+  let html='<div class="nav3">'+nav()+CourtCoach.button+'</div>'+(tab==='tour'||live?online.selector(live)+(live?'':house.tag()):'')+(tab==='tour'&&!incoming?profileUI.card(position(),p.club):'')+CourtCoach.box;
   if(live){
    $('tour').innerHTML=html+'<div id="crew28" class="col"></div>';
    CourtCoach.mount($('tour'),tab,tr,false);World.venue(0,S.lang,'GHOST   /   CREW',false,2);
@@ -194,7 +196,7 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost})=>{
   if(tab==='skills32'){
    html=journal.player();
   }else if(tab==='band'){
-   html+=band.page();
+   html+=house.tag()+band.page();
   }else if(tab==='tour'){
    html+='<div class="seasonHead"><div><small>3×3 &nbsp; / &nbsp; '+(win?'★ '+p.cups:num(i+1)+' / 30 · '+Destinations.at(i,S.lang).label)+'</small><h2>'+(win?champ():name(v))+'</h2></div>'+coin()+'</div>';
    if(incoming)html+=journal.event()+profileUI.card(position(),p.club);
@@ -249,7 +251,7 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost})=>{
  // Keep the lens separate from the career save and from the match simulation.
  const viewKey='ghostcourt.camera',lens=$('lens3'),switcher=$('switch3'),map=$('map3'),pen=map.getContext('2d');
  let close=!matchMedia('(prefers-reduced-motion: reduce)').matches;
- try{const v=localStorage.getItem(viewKey);if(v==='wide'||v==='close')close=v==='close'}catch{}
+ try{const v=CourtStore.getItem(viewKey);if(v==='wide'||v==='close')close=v==='close'}catch{}
  function handlesUI(g){
   const h=g.handles,end=g.phase==='break';
   const inner=50*.065/g.window;
@@ -292,7 +294,7 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost})=>{
   if(paused||lens.hidden)return;
   if(e.detail)switcher.blur();
   close=!close;
-  try{localStorage.setItem(viewKey,close?'close':'wide')}catch{}
+  try{CourtStore.setItem(viewKey,close?'close':'wide')}catch{}
   lensUI(true);
  };
  function overhead(players,owner,target,ball){
@@ -339,6 +341,7 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost})=>{
  function actions(e){
   const b=e.target.closest('[data-do]');if(!b||b.disabled)return;
   if(!current())return;const a=b.dataset.do;
+  if(a==='house35'){house.open();return}
   if(a==='reed32'&&Journey.perks(p).extra){begin('shoot',stage(),{reed:true,i:2,round:stage(),target:5,limit:7});return}
   if(a==='skills32'){go('skills32');return}
   if(a.startsWith('pick32-')){

@@ -52,3 +52,18 @@ for(const [name,[n,len]] of Object.entries(CourtAudio.groups)){
  start+=n*len;
 }
 console.log('Occluded ankles, view changes, side push-ups, staggered jacks, plank gaps and recorded audio controls OK');
+
+const frozen=new RepTracking(1);
+let ms=0;
+for(const d of [0,0,0,0,0,0,.06,.12,.12,.12,.12])frozen.frame(ms+=83,person(d),480,640);
+assert.equal(frozen.stale(ms+640),null);
+assert.deepEqual(frozen.stale(ms+651),{count:0,cue:'frame',tracked:false,ready:false,depth:0});
+assert.equal(frozen.stale(ms+850),null);
+ms+=900;
+for(let i=0;i<8;i++)assert.equal(frozen.frame(ms+=83,person(0),480,640).count,0);
+for(const kind of [1,2,3,4]){
+ const counter=new RepTracking(kind);
+ counter.frame(0,null,640,480);
+ assert.equal(counter.frame(0,null,640,480).count,0);
+ assert.equal(counter.stale(800).count,0);
+}

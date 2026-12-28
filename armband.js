@@ -6,16 +6,16 @@ window.Armband=({p,S,tr,esc,button})=>{
   const title=earned?(esc(p.club)||tr('Name your club','Nombra tu club')):tr('Earn the armband','Gana el brazalete');
   const status=earned?tr('CAPTAIN','CAPITÁN')+' · '+esc(S.name):tr('CAPTAIN · REED','CAPITÁN · REED');
   return button('band',''+shield(earned)+'<span><small>'+status+'</small><strong>'+title+'</strong>'+
-   (earned?'<small>'+tr('My club','Mi club')+' ↗</small>':'<i><em style="width:'+100*points/30+'%"></em></i>')+'</span><b>'+
+   (earned?'<small>'+tr('Solo club','Club local')+' ↗</small>':'<i><em style="width:'+100*points/30+'%"></em></i>')+'</span><b>'+
    (earned?'★':points+'/30<small>'+(win?'✓':'○')+' Brick Lane</small>')+'</b>','band29'+(earned?' gold29':'')+(promoted?' promote29':''));
  }
  function page(){
   const {marks,points,win,earned}=Leadership.progress(p);
-  const h='<div class="crest29 '+(earned?'gold29':'')+'">'+shield(earned)+'<div><small>'+tr('MY CLUB','MI CLUB')+' · '+points+'/30</small><h2>'+ (earned?esc(p.club)||tr('Captain','Capitán'):tr('Captain Reed','Capitán Reed'))+'</h2></div></div>';
+  const h='<div class="crest29 '+(earned?'gold29':'')+'">'+shield(earned)+'<div><small>'+tr('SOLO CLUB','CLUB LOCAL')+' · '+points+'/30</small><h2>'+ (earned?esc(p.club)||tr('Captain','Capitán'):tr('Captain Reed','Capitán Reed'))+'</h2></div></div>';
   if(earned)return h+'<p>'+tr('Reed: “You earned it. Give us a name.”','Reed: «Te lo ganaste. Danos un nombre».')+'</p>'+
    '<label for="club29">'+tr('Club name','Nombre del club')+'</label><input id="club29" autocomplete="off" maxlength="16" value="'+esc(p.club)+'" placeholder="Ghost United" aria-describedby="hint29">'+
-   '<small id="hint29">'+tr('3–16 letters, numbers, spaces or hyphens. No personal details. Saved in this browser. Visible to friends when you lead.','3–16 letras, números, espacios o guiones. Sin datos personales. Se guarda aquí. Tus amigos lo verán cuando lideres.')+'</small><span id="err29" role="alert"></span>'+
-   button('save29',tr('Save club','Guardar club'),'go play28')+button('friends29',tr('Play with friends','Jugar con amigos'))+button('tour',tr('Back to career','Volver a carrera'));
+   '<small id="hint29">'+tr('3–16 letters, numbers, spaces or hyphens. No personal details. Visible to friends when you lead.','3–16 letras, números, espacios o guiones. Sin datos personales. Tus amigos lo verán cuando lideres.')+'</small><span id="err29" role="alert"></span>'+
+   button('save29',tr('Save solo name','Guardar nombre local'),'go play28')+button('friends29',tr('Play with friends','Jugar con amigos'))+button('tour',tr('Back to career','Volver a carrera'));
   const drill=(i,text,n)=>button('set29'+i,'<span>'+text+'</span><b>'+(n===10?'✓':n+'/10  ›')+'</b>','task29',n===10);
   return h+'<p class="sub">'+tr('Win at Brick Lane and train to 30. Then you lead and name the club.','Gana en Brick Lane y suma 30 puntos. Luego serás capitán y nombrarás al club.')+'</p>'+
    button('replay0','<span>Brick Lane · 3×3</span><b>'+(win?'✓':tr('Play','Jugar')+'  ›')+'</b>','task29',win)+

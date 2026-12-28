@@ -8,7 +8,14 @@ class Tracking {
   this.counter=new host.Movement.Counter(this.kind);
   this.feet=null;this.last=null;this.loss=null;this.lastResult=null;
  }
+ // A stalled stream must clear the last green pose even without new frames.
+ stale(now){
+  if(this.last===null||now-this.last<650)return null;
+  this.reset();
+  return {count:0,cue:'frame',tracked:false,ready:false,depth:0};
+ }
  frame(t,points,w,h){
+  if(!Number.isFinite(t)||this.last===t)return {count:0,cue:'frame',tracked:false};
   if(w!==this.w||h!==this.h||t<this.last||this.last!==null&&t-this.last>640)this.reset();
   this.w=w;this.h=h;this.last=t;
   const kind=this.kind;

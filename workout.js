@@ -68,7 +68,7 @@ function open({tr,T,p,menu,day,earn,shop}){
   CourtCoach.mount(dlg,k===null?'real':'set'+k,tr,k===null,k===null?null:help[k]);
   dlg.scrollTop=0;
  }
- const privacy=tr('Processed on this device. No recordings or uploads.','Análisis local. Sin grabaciones ni envíos.');
+ const privacy=window.CourtStore?.id?tr('Only workout totals sync. Camera and audio stay here.','Solo se guardan totales en la nube. El audio y vídeo quedan aquí.'):tr('Processed on this device. No recordings or uploads.','Análisis local. Sin grabaciones ni envíos.');
  const unit=i=>i===4?' s':'';
  function list(){
   stop();k=null;day();

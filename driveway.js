@@ -158,7 +158,7 @@ function netMask(photo){
 }
 function checkpoint(level){
  try{
-  const data=restore(JSON.parse(localStorage.getItem(sessionKey)));
+  const data=restore(JSON.parse(CourtStore.getItem(sessionKey)));
   if(data?.level===level)return data;
  }catch{}
  return null;
@@ -177,13 +177,13 @@ function start({$,S,p,now,calm,reward,manual=false,level=1,credit,onExit}){
  const url=new URL(location.href),invited=url.searchParams.get('intro')==='1';
  let done='',saved=checkpoint(level);
  try{
-  done=localStorage.getItem(key);
+  done=CourtStore.getItem(key);
  }catch{}
  if(invited){url.searchParams.delete('intro');try{history.replaceState(history.state,'',url)}catch{}}
  // Version 22 used "1". Keep those players in their careers unless they
  // explicitly open the one-time link to the extended warm-up.
  if(!manual&&(done==='23'||level>1||(!saved&&!eligible(p,!!done&&!invited,invited))))return;
- if(manual&&done!=='23')try{localStorage.setItem(key,'23')}catch{}
+ if(manual&&done!=='23')try{CourtStore.setItem(key,'23')}catch{}
  const s=saved||fresh(level),goal=targetFor(level),tr=(en,es)=>S.lang==='es'?es:en;
  const dlg=$('driveway'),scene=$('yardScene'),photo=$('yardPhoto'),fx=$('yardFx');
  const pristine=dlg.innerHTML;
@@ -236,8 +236,8 @@ function start({$,S,p,now,calm,reward,manual=false,level=1,credit,onExit}){
  }
  function save(finish=false){
   try{
-   if(finish){localStorage.setItem(key,'23');localStorage.removeItem(sessionKey)}
-   else localStorage.setItem(sessionKey,JSON.stringify(s));
+   if(finish){CourtStore.setItem(key,'23');CourtStore.removeItem(sessionKey)}
+   else CourtStore.setItem(sessionKey,JSON.stringify(s));
   }catch{$('storage').hidden=false}
  }
  function exit(mark=true){

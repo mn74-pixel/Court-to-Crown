@@ -52,7 +52,13 @@ window.WorkoutSensors={async capture({kind,signal,video,canvas,update,fail,statu
   if(signal.aborted)return;
   id=requestAnimationFrame(frame);
   const t=performance.now();
-  if(video.readyState<2||t-then<72||previous===video.currentTime)return;
+  if(video.readyState<2||previous===video.currentTime){
+   const lost=counter.stale(t);
+   if(lost){overlay.clearRect(0,0,canvas.width,canvas.height);update(lost)}
+   return;
+  }
+  if(t-then<72)return;
+  if(video.currentTime<previous)counter.reset();
   then=t;previous=video.currentTime;
   const scale=640/Math.max(video.videoWidth,video.videoHeight);
   const w=Math.round(video.videoWidth*scale),h=Math.round(video.videoHeight*scale);

@@ -20,7 +20,7 @@ button[aria-pressed=true]{background:var(--bone);color:var(--ink)}
 button:disabled{opacity:.4;cursor:default}
 .go:active{background:#ff6a42}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style><link rel="stylesheet" href="driveway.css?v=24"></head><body>
+</style><link rel="stylesheet" href="driveway.css?v=24"><link rel="stylesheet" href="clubhouse.css?v=35"></head><body>
 <style>
 #stage{position:relative;flex:1 1 0;min-height:220px;touch-action:manipulation;user-select:none;-webkit-user-select:none;overflow:hidden;background:#8c3d31}
 #gl,#ov{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:contain}
@@ -74,6 +74,7 @@ header button{background:#151113b8;padding:8px 11px}
   <div id="yardHands" hidden><button id="yardLeft"></button><button id="yardDown"></button><button id="yardRight"></button></div>
  </div>
 </dialog>
+<dialog id="house35" aria-labelledby="heading35"></dialog>
 <dialog id="worldDialog" aria-labelledby="worldQuestion">
   <p id="worldQuestion"></p><div class="pair"><button id="worldCancel"></button><button id="worldAccept"></button></div>
 </dialog>
@@ -151,7 +152,7 @@ input[type=range]{width:100%;height:36px;margin:0;accent-color:var(--hot)}
  <p class="sub" id="nickHelp"></p>
  <div class="pair"><label><span id="clubLabel"></span><select id="clubName"></select></label><label><span id="roleLabel"></span><select id="role"></select></label></div>
  <label><span id="traitLabel"></span><select id="trait"></select></label>
- <details id="profileStats"><summary id="profileStatsLabel"></summary><div id="card"></div></details></div>
+ <button id="signin35"></button><details id="profileStats"><summary id="profileStatsLabel"></summary><div id="card"></div></details></div>
  <div id="playerLook" class="col" hidden>
  <button id="mix" data-t="mix">Surprise me</button>
  <div id="opts" class="col"></div></div>
@@ -220,7 +221,7 @@ input[type=range]{width:100%;height:36px;margin:0;accent-color:var(--hot)}
  <p id="matchMsg" role="status"></p><button class="go" id="match"></button><button data-back data-t="menu"></button>
 </div></section>
 <style>#vdown{display:grid;place-items:center;min-height:44px;background:var(--dim);border-radius:4px;color:inherit;text-decoration:none;text-align:center}</style>
-<script src="three.min.js?v=10"></script><script src="ball.js?v=33"></script><script src="league.js?v=14"></script><script src="duel-share.js?v=29"></script><script src="uniform.js?v=30"></script><script src="profile.js?v=29"></script><script src="hub.js?v=29"></script><script src="destinations.js?v=33"></script><script src="courtside.js?v=33"></script><script src="terrace.js?v=34"></script><script src="arena.js?v=34"></script><script src="layup.js?v=33"></script><script src="finish.js?v=33"></script><script src="motion.js?v=31"></script><script src="net.js?v=31"></script><script src="athlete.js?v=34"></script><script src="anatomy.js?v=34"></script><script src="world.js?v=34"></script><script src="real-rules.js?v=25.1"></script><script src="review.js?v=33"></script><script src="review-ui.js?v=26"></script><script src="leadership.js?v=29"></script><script src="armband.js?v=29"></script><script src="journey.js?v=32"></script><script src="journal.js?v=32"></script><script src="tour.js?v=33"></script><script src="captain.js?v=21"></script><script src="coach.js?v=29"></script><script src="squat.js?v=34"></script><script src="movement.js?v=34"></script><script src="tracking.js?v=34"></script><script src="sensors.js?v=34"></script><script src="workout.js?v=34"></script><script src="crew.js?v=29"></script><script src="presentation.js?v=33"></script><script src="season.js?v=33"></script><script src="court-audio.js?v=20"></script><script src="beat.js?v=20"></script><script src="driveway.js?v=31"></script>
+<script src="vault.js?v=35"></script><script src="career-data.js?v=35"></script><script src="clubhouse.js?v=35"></script><script src="three.min.js?v=10"></script><script src="ball.js?v=33"></script><script src="league.js?v=14"></script><script src="duel-share.js?v=29"></script><script src="uniform.js?v=30"></script><script src="profile.js?v=35"></script><script src="hub.js?v=35"></script><script src="destinations.js?v=33"></script><script src="courtside.js?v=33"></script><script src="terrace.js?v=34"></script><script src="arena.js?v=34"></script><script src="layup.js?v=33"></script><script src="finish.js?v=33"></script><script src="motion.js?v=31"></script><script src="net.js?v=31"></script><script src="athlete.js?v=34"></script><script src="anatomy.js?v=34"></script><script src="world.js?v=34"></script><script src="real-rules.js?v=25.1"></script><script src="review.js?v=33"></script><script src="review-ui.js?v=26"></script><script src="leadership.js?v=29"></script><script src="armband.js?v=35"></script><script src="journey.js?v=32"></script><script src="journal.js?v=32"></script><script src="tour.js?v=33"></script><script src="captain.js?v=21"></script><script src="coach.js?v=29"></script><script src="squat.js?v=34"></script><script src="movement.js?v=34"></script><script src="tracking.js?v=35"></script><script src="sensors.js?v=35"></script><script src="workout.js?v=35"></script><script src="crew.js?v=35"></script><script src="presentation.js?v=33"></script><script src="season.js?v=35"></script><script src="court-audio.js?v=20"></script><script src="beat.js?v=20"></script><script src="driveway.js?v=35"></script>
 <script>
 {
 
@@ -258,8 +259,8 @@ const okA=(a,m)=>Array.isArray(a)&&a.length===m.length&&a.every((v,i)=>Number.is
 const clean=s=>s.normalize('NFD').replace(/ł/g,'l').replace(/Ł/g,'L').replace(/[^A-Za-z0-9]/g,'').slice(0,10);
 const merge=o=>{for(const k in S)if(o&&typeof o[k]===typeof S[k])S[k]=o[k];if(!okA(S.av,[5,5,4,5,1,99]))S.av=[2,0,0,0,1,10];if(!okA(S.ex,[3,3,3]))S.ex=[0,0,0];if(!Number.isInteger(S.vibe)||!VIBES[S.vibe])S.vibe=0;if(!['en','es'].includes(S.lang))S.lang='en';S.name=clean(S.name)||'Player';S.made=Math.max(0,Math.floor(S.made));if(!S.face3.startsWith('data:image/')||!meta(S.fmeta))S.face3=S.fmeta='';};
 const meta=j=>{try{const m=JSON.parse(j),n=(v,a=0,b=1)=>typeof v==='number'&&v>=a&&v<=b,c=v=>Array.isArray(v)&&v.length===3&&v.every(k=>n(k,0,255));return m&&m.v===1&&[m.chin,m.nose,m.brow].every(p=>Array.isArray(p)&&p.length===2&&p.every(k=>n(k)))&&n(m.top)&&n(m.ear)&&n(m.line,0,.1)&&n(m.fh,.05)&&n(m.fw,.05)&&c(m.hair)&&c(m.skin)?m:null}catch(e){return null}};
-try{merge(JSON.parse(localStorage.getItem('ghostcourt')))}catch(e){}
-const save=()=>{try{localStorage.setItem('ghostcourt',JSON.stringify(S))}catch(e){$('storage').hidden=false}};
+try{merge(JSON.parse(CourtStore.getItem('ghostcourt')))}catch(e){}
+const save=()=>{try{CourtStore.setItem('ghostcourt',JSON.stringify(S))}catch(e){$('storage').hidden=false}};
 const boost=()=>S.day===day()&&S.coach?Math.min(5,Math.floor(S.made/10)):0;
 const t=()=>T[S.lang];
 /* scoring and codes */
@@ -519,7 +520,7 @@ const keep=()=>{
  $('h1').width=$('h1').width;
  if(face.photo)return true; // Keep any previously saved cartoon intact.
  let best=1e9;C.skin.forEach((h,n)=>{const e=[1,3,5].reduce((a,p,j)=>a+(parseInt(h.slice(p,p+2),16)-tmp.skin[j])**2,0);if(e<best){best=e;S.av[0]=n}});
- S.fmeta=JSON.stringify(face.meta);S.face3=face.sheet.toDataURL('image/png');save();try{return(JSON.parse(localStorage.getItem('ghostcourt'))||{}).face3===S.face3}catch(e){return false}};
+ S.fmeta=JSON.stringify(face.meta);S.face3=face.sheet.toDataURL('image/png');save();try{return(JSON.parse(CourtStore.getItem('ghostcourt'))||{}).face3===S.face3}catch(e){return false}};
 $('drop').onclick=quitFace;
 $('keep').onclick=()=>{if(!tmp||busy||moved)return;const ok=keep();quitFace();if(!ok)say(t().full,'full');$('panel').scrollTop=0};
 {let p=null;const q=$('stage');q.addEventListener('pointerdown',e=>{if(mode==='edit'&&!e.target.closest('button')){p=e.clientX;q.setPointerCapture(e.pointerId)}});q.addEventListener('pointermove',e=>{if(p!==null){turn+=(e.clientX-p)*.012;p=e.clientX}});for(const n of['pointerup','pointercancel'])q.addEventListener(n,()=>p=null)}
@@ -581,9 +582,9 @@ $('gl').addEventListener('webglcontextrestored',()=>{lost=false;run3.graphics(tr
 const hot=window.claude&&window.claude.hot;
 if(hot&&hot.snapshot)hot.snapshot(()=>({S,rival}));
 let freshProfile=false;
-try{freshProfile=PlayerProfile.firstVisit(localStorage,new URLSearchParams(location.search))}catch{}
+try{freshProfile=PlayerProfile.firstVisit(CourtStore,new URLSearchParams(location.search))}catch{}
 const boot=d=>{if(d&&d.S){merge(d.S);if(d.rival)rival=d.rival}if(rival.real&&rival.vibe!==null&&rival.vibe!==undefined)S.vibe=rival.vibe;Beat.mute(!S.snd);hub.init(!!rival.real);useFace();foe();fill();
- const welcome=!CourtCrew.invite&&freshProfile&&!lost&&!rival.real&&!d?.S;
+ const welcome=!location.hash.startsWith('#club-')&&!CourtCrew.invite&&freshProfile&&!lost&&!rival.real&&!d?.S;
  freshProfile=false;
  if(welcome)profileUI.open(true);
  show(lost||rival.real?'home':welcome?'edit':'tour');if(lost){$('vsub').textContent=t().gl;$('play').disabled=true;$('match').disabled=true}};
@@ -591,7 +592,7 @@ dress();foe();
 (document.fonts?Promise.race([document.fonts.load('400 40px Anton'),new Promise(r=>setTimeout(r,2500))]).catch(()=>{}):Promise.resolve()).then(()=>{dress()});
 /* start at once; restored data may come late and must not pull the player out of what they are doing */
 boot();if(hot&&hot.ready)hot.ready(d=>{if(d&&d.S&&!face?.photo&&mode==='home'&&!G&&!CL&&!shot0)boot(d)});else if(hot&&hot.data)boot(hot.data);
-if(!lost&&!rival.real&&!CourtCrew.invite&&mode==='tour'&&window.Driveway)run3.intro();
+if(!lost&&!rival.real&&!location.hash.startsWith('#club-')&&!CourtCrew.invite&&mode==='tour'&&window.Driveway)run3.intro();
 requestAnimationFrame(frame);
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
  const cacheSolo=()=>navigator.serviceWorker.register('./offline.js').catch(()=>{});

@@ -1,7 +1,7 @@
 window.createHub=({$,S,t,day,show,save,choose,startTeam,tally,esc})=>{
  const L=League, tr=(a,b)=>S.lang==='es'?b:a, key='ghostcourt.league1';
- let D=L.restore();try{D=L.restore(JSON.parse(localStorage.getItem(key)))}catch{}
- const persist=()=>{D.club=S.av[3];try{localStorage.setItem(key,JSON.stringify(D))}catch{$('storage').hidden=false}};
+ let D=L.restore();try{D=L.restore(JSON.parse(CourtStore.getItem(key)))}catch{}
+ const persist=()=>{D.club=S.av[3];try{CourtStore.setItem(key,JSON.stringify(D))}catch{$('storage').hidden=false}};
  D.club=S.av[3];
  let stage=Math.min(4,D.stage), quick=false, preview=stage;
  const stages=()=>tr(['Tryouts','Club qualifier','Quarterfinal','Semifinal','Final'],['Pruebas','Clasificación','Cuartos de final','Semifinal','Final']);

@@ -1,11 +1,30 @@
 'use strict';
-// Single origin and process. No accounts, media, chat, logs or persistent rooms.
+// Single origin and process. Live rooms stay in memory. Optional accounts use a dedicated PostgreSQL database.
 const http=require('node:http'),path=require('node:path'),fs=require('node:fs');
 const {Room}=require('./live.cjs');
 const root=path.resolve(__dirname,'..');
 const mime={html:'text/html; charset=utf-8',js:'text/javascript',css:'text/css',woff2:'font/woff2',jpg:'image/jpeg',png:'image/png',wasm:'application/wasm',mjs:'text/javascript'};
-function service(){
+function service(options={}){
  const rooms=new Map(),limits=new Map();
+ const pool=options.pool||(process.env.GC_DATABASE_URL?new (require('pg').Pool)({
+  connectionString:process.env.GC_DATABASE_URL,max:5,connectionTimeoutMillis:5000,statement_timeout:8000
+ }):null);
+ if(pool&&!options.pool)pool.on('error',()=>console.error('Database connection lost'));
+ const accounts=require('./accounts.cjs')({pool,origin:options.origin||process.env.GC_ORIGIN,
+  findGame:id=>Array.from(rooms.values()).find(r=>r.clubId===id&&r.phase!=='ended'&&r.seats.some(Boolean)),
+  play(p,c,existing,size){
+   const {world,player}=p.data,now=Date.now();
+   const r=existing||new Room(size,now);
+   if(!existing&&(rooms.size>=150||rooms.has(r.code))||r.seats.some(s=>s?.account===p.id))
+    throw Object.assign(Error('room'),{status:409,publicCode:'room'});
+   r.clubId=c.id;
+   const id=r.join({name:player.name,av:player.av,lead:{...Leadership.claim(world),club:c.title},
+    levels:Tour.drill.map((_,i)=>Tour.level(world,i))},now);
+   r.seats[id].account=p.id;
+   rooms.set(r.code,r);
+   return {...r.state(id),token:r.seats[id].token};
+  }
+ });
  function rpc(req,m){
   const now=Date.now(),{op,code,token}=m;
   if(op==='create'||op==='join'||op==='quick'){
@@ -26,7 +45,7 @@ function service(){
    }
    if(rooms.size>=150&&op==='create')throw Error('busy');
    const r=op==='create'?new Room(m.size,now):rooms.get(code);
-   if(!r||r.quick)throw Error('missing');
+   if(!r||r.quick||r.clubId)throw Error('missing');
    if(op==='create'&&rooms.has(r.code))throw Error('busy');
    const id=r.join(m,now);rooms.set(r.code,r);
    return {...r.state(id),token:r.seats[id].token};
@@ -51,6 +70,7 @@ function service(){
   res.setHeader('Cache-Control','no-store');
   const fail=()=>{res.writeHead(404);res.end()};
   const file=req.url.split('?')[0];
+  if(file==='/account35')return accounts(req,res);
   if(file==='/court28'){
    res.setHeader('Content-Type','application/json');
    if(req.method==='GET')return res.end('{"version":28,"quick":true}');
@@ -71,7 +91,7 @@ function service(){
    fs.createReadStream(full).on('error',()=>res.destroy()).pipe(res);
   });
  });
- app.on('close',()=>clearInterval(tick));return app;
+ app.on('close',()=>{clearInterval(tick);if(pool&&!options.pool)pool.end()});return app;
 }
 if(require.main===module){
  const port=Number(process.env.PORT||8828);

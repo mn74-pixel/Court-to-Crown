@@ -154,7 +154,7 @@ class Room{
  }
  state(id){
   const captains=this.captains||this.leaders();
-  return {quick:!!this.quick,clubs:captains.map(i=>this.seats[i]?.club||''),code:this.code,id,size:this.size,version:this.version,phase:this.phase,reason:this.reason,hold:this.hold,
+  return {clubGame:!!this.clubId,quick:!!this.quick,clubs:captains.map(i=>this.seats[i]?.club||''),code:this.code,id,size:this.size,version:this.version,phase:this.phase,reason:this.reason,hold:this.hold,
    players:this.seats.map(p=>p&&({name:p.name,av:p.av,levels:p.levels,ready:p.ready,vote:p.vote,earned:p.earned})),
    captains,game:this.phase==='ended'?{score:this.game.score}:this.game?.packet()};
  }

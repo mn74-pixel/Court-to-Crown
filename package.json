@@ -1,0 +1,7 @@
+{
+  "name": "ghost-court",
+  "private": true,
+  "scripts": { "start": "node server/start.cjs" },
+  "engines": { "node": ">=22 <27" },
+  "dependencies": { "pg": "8.23.1" }
+}

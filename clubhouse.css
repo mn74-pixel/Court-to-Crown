@@ -1,0 +1,51 @@
+#tour .entry35,#signin35{display:flex;align-items:center;gap:8px;justify-content:center;min-height:44px;background:#102239;border:1px solid #33506a;color:#ecf5ff;font-size:15px;border-radius:10px;padding:7px 12px}
+#tour .entry35 svg,#tour .entry35 span{color:#74f6d2}
+#tour .entry35 span{margin-left:auto;font-size:13px}
+#house35{position:fixed;inset:0;margin:auto;width:min(94vw,420px);height:fit-content;max-height:90dvh;overflow:auto;overscroll-behavior:contain;color:#f4f8ff;background:linear-gradient(148deg,#203954 0,#0a192e 25%,#071427 97%);border:1px solid #496179;border-radius:21px;padding:16px 18px 22px;box-shadow:0 12px 50px #01061388;font:600 16px/1.35 Barlow,system-ui}
+#house35::backdrop{background:#010a19c7;backdrop-filter:blur(6px)}
+#house35[open]{display:flex;flex-direction:column;gap:12px}
+#house35>*{flex-shrink:0;margin:0}
+#house35 header{position:static;display:flex;align-items:center;justify-content:space-between;color:#78f3ce;font-size:12px;letter-spacing:2px;background:none;padding:0;min-height:32px}
+#house35 button,#house35 a{display:flex;align-items:center;justify-content:center;padding:11px 13px;border-radius:10px;min-height:46px;background:#203956;color:#f4f9ff;font:700 16px/1.2 Barlow,system-ui;text-decoration:none}
+#house35 button:active{transform:scale(.98)}
+#house35 .primary35,#house35 a{background:linear-gradient(110deg,#ffb646,#ffd377);color:#171921}
+#house35 .danger35{color:#ffaf9a;background:#3a2331}
+#house35 .x35{border-radius:50%;font-size:23px;width:44px;height:44px;padding:0}
+#house35 h2,#house35 strong{font:400 32px/1.16 Anton,Impact;text-transform:uppercase;overflow-wrap:anywhere;letter-spacing:.3px}
+#house35 h3{margin-top:5px;font-size:18px}
+#house35 p{color:#b8cce1;font-size:15px}
+#house35 #msg35{color:#ffd27a}
+#house35 p:empty{display:none}
+#house35 label{display:grid;gap:6px;color:#cbe1f4;font-size:14px}
+#house35 input,#house35 code{width:100%;height:auto;min-height:46px;padding:10px;border-radius:9px;color:white;background:#060f20;border:1px solid #3c5976;font-size:16px;user-select:text;-webkit-user-select:text;overflow-wrap:anywhere;letter-spacing:0;text-transform:none}
+#house35 code{color:#7dffd4;font-size:17px}
+#house35 .row35{display:flex;align-items:end;gap:8px}
+#house35 .row35>*{flex:auto}
+#house35 .row35 label{flex:1}
+#house35 .member35,#house35 .card35,#house35 .badge35{display:flex;align-items:center;gap:13px;padding:14px;border:1px solid #48627b;border-radius:13px;background:repeating-linear-gradient(123deg,#ffffff06 0 2px,transparent 2px 9px),linear-gradient(112deg,#244769,#0d213c 80%)}
+#house35 .member35{background:#102641;padding:9px 10px;border-color:#233d58}
+#house35 .member35 div,#house35 .card35 div,#house35 .badge35 div{flex:1;overflow-wrap:anywhere}
+#house35 small{font-size:12px;display:block;font-weight:700;color:#7bf7ce;letter-spacing:.9px}
+#house35 .card35 b{font:400 28px Anton;color:#ffca66;text-align:right}
+#house35 strong{display:block;font-size:25px;margin:3px 0}
+#house35 .card35 div span{font-size:13px;color:#d4e4f4}
+#house35 .jersey27{display:block;width:53px;height:57px;filter:drop-shadow(0 3px 3px #01070f88)}
+#house35 .member35 svg{width:37px;height:44px}
+#house35 .badge35 b{font:400 24px Anton;letter-spacing:1px;background:#ffbc54;color:#0c1b31;padding:13px 15px 19px;clip-path:polygon(50% 0,100% 11%,94% 74%,50% 100%,6% 74%,0 11%)}
+#house35 .meter35{height:6px;background:#1f3651;border-radius:5px;overflow:hidden}
+#house35 .meter35 i{display:block;height:100%;background:#79edcc}
+#house35 details button{width:100%;margin-top:10px}
+#house35[aria-busy] button{opacity:.62;pointer-events:none}
+
+#house35.team35{gap:9px}
+#house35.team35 h2{position:absolute;clip-path:inset(100%);height:1px;width:1px}
+#house35.team35 .card35{padding:9px 13px}
+#house35.team35 .member35{padding:4px 10px}
+#house35.team35 .badge35{background:radial-gradient(ellipse at 88% -40%,#5f91bd55,transparent 58%),repeating-linear-gradient(124deg,transparent 0 12px,#ffffff07 12px 14px),#173751}
+#house35.team35 p{font-size:14px}
+#house35.team35 .member35 button{min-height:44px;background:transparent;color:#9ebedc;padding:6px}
+#house35.team35 .badge35 strong{font-size:24px}
+#house35.team35 h3{margin:0}
+#house35.team35 [data-act="invite"]{color:#81ffda;border:1px solid #60f6d05c;background:#0e353b}
+#house35.team35 .badge35{padding:10px 13px}
+@media(max-height:500px){#house35{max-height:96dvh}#house35 header{position:sticky;top:-16px;background:#102239;padding:3px 0}}
