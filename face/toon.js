@@ -34,7 +34,7 @@ function prepare(src, marks, mask, others = [], keep = others.length ? .36 : .5)
   for (const i of OVAL) { const p = marks[i]; L = Math.min(L, p.x); R = Math.max(R, p.x); T = Math.min(T, p.y); B = Math.max(B, p.y); }
   const pad = 14, s = Math.min((N - pad * 2) / ((R - L) * W), (N - pad * 2) / ((B - T) * H)), ox = N / 2 - (L + R) / 2 * W * s, oy = N / 2 - (T + B) / 2 * H * s;
   const pts = marks.map(p => ({ x: p.x * W * s + ox, y: p.y * H * s + oy })), fh = Math.hypot(pts[152].x - pts[10].x, pts[152].y - pts[10].y), fw = Math.hypot(pts[454].x - pts[234].x, pts[454].y - pts[234].y);
-  const up = m => { const a = canvas(mw, mh), g = a.getContext("2d"), d = g.createImageData(mw, mh); for (let i = 0; i < m.length; i++) d.data[i * 4 + 3] = m[i] * 255; g.putImageData(d, 0, 0); const b = canvas(N), q = b.getContext("2d", { willReadFrequently: true }); q.imageSmoothingQuality = "high"; q.drawImage(a, ox, oy, W * s, H * s); const e = q.getImageData(0, 0, N, N).data, o = new Float32Array(N * N); for (let i = 0; i < o.length; i++) o[i] = e[i * 4 + 3] / 255; return blur(o, 3); };
+  const up = (m,raw=false) => { const a = canvas(mw, mh), g = a.getContext("2d"), d = g.createImageData(mw, mh); for (let i = 0; i < m.length; i++) d.data[i * 4 + 3] = m[i] * 255; g.putImageData(d, 0, 0); const b = canvas(N), q = b.getContext("2d", { willReadFrequently: true }); q.imageSmoothingQuality = "high"; q.drawImage(a, ox, oy, W * s, H * s); const e = q.getImageData(0, 0, N, N).data, o = new Float32Array(N * N); for (let i = 0; i < o.length; i++) o[i] = e[i * 4 + 3] / 255; return raw?o:blur(o, 3); };
   const oc = canvas(N), og = oc.getContext("2d", { willReadFrequently: true }); trace(og, OVAL.map(i => pts[i]), true); og.fill(); const od = og.getImageData(0, 0, N, N).data;
   const hair = ramp(up(hairM), .4, .6), head = ramp(up(headM), .4, .6); for (let i = 0; i < head.length; i++) head[i] = Math.max(head[i], od[i * 4 + 3] / 255, hair[i]);
   /* Aligned crop for the photo and brightness for the cartoon. */
@@ -44,7 +44,7 @@ function prepare(src, marks, mask, others = [], keep = others.length ? .36 : .5)
   for (let i = 0; i < lum.length; i += 3) { if (hair[i] > .95) { hl.push(strands[i]); for (let k = 0; k < 3; k++) hv[k].push(d[i * 4 + k]); } else if (od[i * 4 + 3] > 250) { sl.push(soft[i]); for (let k = 0; k < 3; k++) sv[k].push(d[i * 4 + k]); } }
   const skin = sv.map(v => pct(v, .58)), hasHair = hl.length > N * N * .01, hairC = hasHair ? hv.map(v => pct(v, .5)) : mul(skin, .3);
   const iris = EYE.map(e => { const p = pts[e.c]; if (!p) return [58, 38, 28]; const x = Math.round(p.x), y = Math.round(p.y), r = [[], [], []]; for (let a = -4; a <= 4; a++) for (let b = -1; b <= 4; b++) { const i = (clamp(y + b, 0, N - 1) * N + clamp(x + a, 0, N - 1)) * 4; for (let k = 0; k < 3; k++) r[k].push(d[i + k]); } return r.map(v => pct(v, .62)); });
-  return { pixels:pc, pts, fh, fw, hair, head, soft, strands, skin, hairC, hasHair, iris: mix(iris[0], iris[1], .5), sP: [pct(sl, .06), pct(sl, .24), pct(sl, .5), pct(sl, .93)], hP: [pct(hl, .3), pct(hl, .84)] };
+  return { pixels:pc, confidence:mask.prob?up(mask.prob,true):null, pts, fh, fw, hair, head, soft, strands, skin, hairC, hasHair, iris: mix(iris[0], iris[1], .5), sP: [pct(sl, .06), pct(sl, .24), pct(sl, .5), pct(sl, .93)], hP: [pct(hl, .3), pct(hl, .84)] };
 }
 /** skin and hair colours pushed towards the game's warm, flat palette */
 const palette = p => { let s = p.skin, m = Math.max(...s) || 1; s = mul(s, clamp(m, 96, 238) / m); const y = .3 * s[0] + .59 * s[1] + .11 * s[2]; s = s.map(v => clamp(y + (v - y) * 1.12, 0, 255)); s = mix(s, [Math.min(255, y * 1.3 + 12), y * .98, y * .74], .45); let h = p.hairC; const hy = .3 * h[0] + .59 * h[1] + .11 * h[2]; h = h.map(v => clamp(hy + (v - hy) * 1.35, 12, 255)); if (h[1] > h[0] * .84 && h[1] > h[2] + 8) h[1] = Math.max(h[2], h[0] * .8); if (h[0] > h[2] * 2) h[2] = h[0] * .5; return { skin: s, dark: mix(mul(s, .74), [120, 40, 40], .1), light: mix(s, [255, 244, 224], .32), hair: h, hairD: mul(h, .6), hairL: mix(h, [255, 226, 180], .24) }; };
@@ -75,7 +75,8 @@ function photoFace(p) {
   const sheet = canvas(N), g = sheet.getContext("2d");
   g.drawImage(p.pixels,0,0);
   const im = g.getImageData(0,0,N,N);
-  for (let i=0;i<p.head.length;i++) im.data[4*i+3] = Math.round(p.head[i]*255);
+  const alpha=CourtFace.matte.refine(im.data,p.head,p.confidence,N,p);
+  for (let i=0;i<alpha.length;i++) im.data[4*i+3] = Math.round(alpha[i]*255);
   g.putImageData(im,0,0);
   const C = {skin:p.skin, dark:mul(p.skin,.84), hair:p.hairC};
   return {...headInfo(p,sheet,C,1), photo:true};

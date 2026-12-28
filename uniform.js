@@ -32,7 +32,7 @@ window.Uniform=(()=>{
   c.font='41px Anton,sans-serif';c.fillText(String(av[5]),90,196,63);
   if(m){
    const C=image.sheet.width/(image.photo?1:3);
-   const scale=Math.min(265,80/Math.max(.15,m.chin[1]-m.top),111/Math.max(.25,m.fw));
+   const scale=Math.min(265,104/Math.max(.25,m.chin[1]),80/Math.max(.15,m.chin[1]-m.top),111/Math.max(.25,m.fw));
    const x=90-scale*(m.brow[0]+m.chin[0])/2,y=109-scale*m.chin[1];
    c.shadowColor='#080c22aa';c.shadowBlur=10;c.shadowOffsetY=5;
    c.drawImage(image.sheet,0,0,C,C,x,y,scale,scale);

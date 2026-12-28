@@ -147,7 +147,7 @@ This is a position-by-position shooting contest. Each player takes two attempts.
 
 ## Photo face
 
-Choose Add your face (or Change photo), then choose a front-facing photo. Photo is the default. Check the preview and select Use photo, then Done. Use Adjust manually to drag and zoom if needed. To save a stylised face instead, select Cartoon and Use cartoon. Remove my face clears both the current face and any saved drawing.
+Choose Add your face (or Change photo), then choose a front-facing photo. Photo is the default. Inspect the actual cutout on a light or dark background. Hair adjusts the automatic crop. For stray background or missing strands, open Refine edges. Drag to erase or restore with a magnifier. Undo reverses a stroke and Cancel discards the current edits. Apply updates the preview and jersey. Reframing or replacing the source starts a new cutout. Select Use photo, then Done. Use Adjust manually to drag and zoom if needed. To save a stylised face instead, select Cartoon and Use cartoon. Remove my face clears both the current face and any saved drawing.
 
 ## Privacy
 

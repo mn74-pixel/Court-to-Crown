@@ -61,3 +61,21 @@
 #panel #studio #scan{border-radius:12px;box-shadow:0 0 0 1px #658eac}
 #panel #playerPhoto:has(#studio:not([hidden])) #faceMsg:empty{display:none}
 @media(max-width:365px){#fitting29 .uniform29{width:88px}#fitting29 strong{font-size:20px}#tour .uniform29{width:47px}}
+
+.trim30{display:grid;gap:3px}
+#panel .trim30 label{font-size:14px;color:#c6dfef}
+#panel .trim30 input{margin:0;width:100%;min-height:30px}
+#panel #contrast30{color:#86f6e1;background:#163945}
+#panel #contrast30[aria-pressed="true"]{color:#243452;background:#fcf8ec}
+#edges30{width:min(96vw,460px);max-width:96vw;max-height:96dvh;margin:auto;padding:16px;box-sizing:border-box;border:1px solid #426486;border-radius:20px;background:#101d31;color:#f5f8fe;overscroll-behavior:contain}
+#edges30::backdrop{background:#050a14ed}
+#edges30 header,#edges30 div,#edges30 label{position:static;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0}
+#edges30 h2{font-size:26px}
+#edges30 p{font-size:14px;color:#c1d4eb;margin:9px 0}
+#edges30 button{font-size:15px;min-height:44px;background:#243754;border-radius:10px;padding:8px 10px}
+#edges30 div button,#edges30 input{flex:1}
+#edges30 button[aria-pressed=true]{background:#62f5d5;color:#09273b}
+#edges30 #apply30{background:#ff7436;color:#241108;font-weight:800}
+#edges30 input{height:44px;accent-color:#ff7436}
+#edges30 canvas{display:block;width:min(100%,max(195px,100dvh - 286px));height:auto;margin:10px auto 14px;touch-action:none;cursor:crosshair;border-radius:12px;box-shadow:0 0 0 1px #658eac;user-select:none;-webkit-touch-callout:none}
+#panel #brush30{background:#205769;color:white}

@@ -124,7 +124,7 @@ input[type=range]{width:100%;height:36px;margin:0;accent-color:var(--hot)}
 #studioActions .go{font-size:22px;min-height:50px}
 #stage.spin{touch-action:none;cursor:grab}
 </style>
-<link rel="stylesheet" href="club.css?v=15"><link rel="stylesheet" href="season.css?v=29"><link rel="stylesheet" href="workout.css?v=26"><link rel="stylesheet" href="profile.css?v=29"><link rel="stylesheet" href="crew.css?v=29"><link rel="stylesheet" href="duel-share.css?v=29"><link rel="stylesheet" href="armband.css?v=29">
+<link rel="stylesheet" href="club.css?v=15"><link rel="stylesheet" href="season.css?v=29"><link rel="stylesheet" href="workout.css?v=26"><link rel="stylesheet" href="profile.css?v=30"><link rel="stylesheet" href="crew.css?v=29"><link rel="stylesheet" href="duel-share.css?v=29"><link rel="stylesheet" href="armband.css?v=29">
 <section id="panel"><div id="storage" role="status" hidden></div>
 <div id="tour" class="col" hidden></div><div class="col" id="recap" hidden></div>
 <div id="home" class="col" hidden><button id="returnTour"></button>
@@ -163,9 +163,8 @@ input[type=range]{width:100%;height:36px;margin:0;accent-color:var(--hot)}
   <p id="privacy" class="sub"></p>
   <p id="who" class="lab" hidden data-t="who">Which one is you?</p><div id="faces" class="row" hidden></div>
   <div id="stud"><canvas id="scan" width="400" height="400" tabindex="0" role="img" aria-label="Photo"></canvas><div class="col">
-   <button id="align"></button><label id="zoomWrap" hidden><span data-t="zoom">Zoom</span><input id="zoom" type="range" min="0" max="100" step="1"></label>
+   <button id="contrast30" aria-pressed="false"></button><button id="brush30" aria-haspopup="dialog"></button><button id="align"></button><div class="trim30"><label for="hairy" data-t="hairy">Hair</label><input type="range" id="hairy" min="0" max="1" step="0.04" value="0.5"></div><label id="zoomWrap" hidden><span data-t="zoom">Zoom</span><input id="zoom" type="range" min="0" max="100" step="1"></label>
    <div id="drawOpts" class="col"><label for="detail" data-t="detail">Shading</label><input type="range" id="detail" min="0" max="1" step="0.05" value="0.55">
-   <label for="hairy" data-t="hairy">Hair</label><input type="range" id="hairy" min="0" max="1" step="0.04" value="0.5">
    <label class="chk"><input type="checkbox" id="specs"><span data-t="specs">Glasses</span></label><label class="chk"><input type="checkbox" id="freck"><span data-t="freck">Freckles</span></label></div></div></div>
   <div id="moods" class="row"></div>
   <div class="row"><button id="turnp" data-t="turnp">Rotate photo</button><button id="other" data-t="other">Another photo</button></div>
@@ -218,7 +217,7 @@ input[type=range]{width:100%;height:36px;margin:0;accent-color:var(--hot)}
  <p id="matchMsg" role="status"></p><button class="go" id="match"></button><button data-back data-t="menu"></button>
 </div></section>
 <style>#vdown{display:grid;place-items:center;min-height:44px;background:var(--dim);border-radius:4px;color:inherit;text-decoration:none;text-align:center}</style>
-<script src="three.min.js?v=10"></script><script src="ball.js?v=26"></script><script src="league.js?v=14"></script><script src="duel-share.js?v=29"></script><script src="uniform.js?v=29"></script><script src="profile.js?v=29"></script><script src="hub.js?v=29"></script><script src="arena.js?v=28"></script><script src="world.js?v=28"></script><script src="real-rules.js?v=25.1"></script><script src="review.js?v=29"></script><script src="review-ui.js?v=26"></script><script src="leadership.js?v=29"></script><script src="armband.js?v=29"></script><script src="tour.js?v=29"></script><script src="captain.js?v=21"></script><script src="coach.js?v=29"></script><script src="squat.js?v=26"></script><script src="movement.js?v=26"></script><script src="sensors.js?v=26"></script><script src="workout.js?v=26"></script><script src="crew.js?v=29"></script><script src="season.js?v=29"></script><script src="court-audio.js?v=20"></script><script src="beat.js?v=20"></script><script src="driveway.js?v=24.1"></script>
+<script src="three.min.js?v=10"></script><script src="ball.js?v=26"></script><script src="league.js?v=14"></script><script src="duel-share.js?v=29"></script><script src="uniform.js?v=30"></script><script src="profile.js?v=29"></script><script src="hub.js?v=29"></script><script src="arena.js?v=28"></script><script src="world.js?v=28"></script><script src="real-rules.js?v=25.1"></script><script src="review.js?v=29"></script><script src="review-ui.js?v=26"></script><script src="leadership.js?v=29"></script><script src="armband.js?v=29"></script><script src="tour.js?v=29"></script><script src="captain.js?v=21"></script><script src="coach.js?v=29"></script><script src="squat.js?v=26"></script><script src="movement.js?v=26"></script><script src="sensors.js?v=26"></script><script src="workout.js?v=26"></script><script src="crew.js?v=29"></script><script src="season.js?v=29"></script><script src="court-audio.js?v=20"></script><script src="beat.js?v=20"></script><script src="driveway.js?v=24.1"></script>
 <script>
 {
 
@@ -397,17 +396,17 @@ $('play').onclick=$('again').onclick=start;
 const cell=(sheet,n,cv)=>{const C=sheet.width/3,c=cv.getContext('2d');c.clearRect(0,0,cv.width,cv.height);c.drawImage(sheet,n%3*C,Math.floor(n/3)*C,C,C,0,0,cv.width,cv.height)};
 const strip=()=>{if(photoMode)return;const L=t().mood,ids={neutral:0,focus:2,flight:3,win:4,miss:5};if($('moods').dataset.l!==S.lang){$('moods').dataset.l=S.lang;$('moods').innerHTML=Object.keys(ids).map(k=>`<button data-m="${k}"><canvas width="128" height="128"></canvas>${L[k]}</button>`).join('')}
  $('moods').querySelectorAll('button').forEach(b=>cell(tmp.face.sheet,ids[b.dataset.m],b.firstChild))};
-let job=0,pane=null,hand=false,photoMode=true;
+let job=0,pane=null,hand=false,photoMode=true,light30=false;
 // Load only when needed. A broken connection can be retried without reloading the match.
 let kit=null,loadingKit=null;
 const loadKit=()=>loadingKit ||= (async()=>{
- for(const [name,key] of [['portrait','bounds'],['mimic','mimic'],['byhand','manual'],['toon','style'],['draw-face','studio']]){
+ for(const [name,key] of [['portrait','bounds'],['mimic','mimic'],['byhand','manual'],['matte','matte'],['brush','brush'],['toon','style'],['draw-face','studio']]){
   if(window.CourtFace?.[key])continue;
   await new Promise((ok,no)=>{
    const script=document.createElement('script');
    script.onload=()=>window.CourtFace?.[key]?ok():no(new Error(name));
    script.onerror=()=>no(new Error(name));
-   script.src='face/'+name+'.js?v=13';
+   script.src='face/'+name+'.js?v=30';
    document.head.appendChild(script);
   });
  }
@@ -420,6 +419,11 @@ const styleUI=()=>{
  $('keep').textContent=photoMode?L.usePhoto:L.useToon;
  $('moods').hidden=$('drawOpts').hidden=photoMode;
  $('stud').classList.toggle('photoMode',photoMode);
+ $('brush30').hidden=!photoMode;
+ $('brush30').textContent=S.lang==='es'?'Retocar bordes':'Refine edges';
+ $('contrast30').hidden=!photoMode||hand;
+ $('contrast30').textContent=S.lang==='es'?(light30?'Fondo oscuro':'Fondo claro'):(light30?'Dark background':'Light background');
+ $('contrast30').setAttribute('aria-pressed',String(light30));
  $('align').hidden=location.protocol==='file:';$('align').textContent=hand?L.auto:L.fitMe;
  $('zoomWrap').hidden=!hand;$('zoom').setAttribute('aria-label',L.zoom);
  if(pane)$('zoom').value=50*Math.log10(6000/pane.side);
@@ -427,18 +431,33 @@ const styleUI=()=>{
 const redraw=()=>{
  if(!tmp)return;
  const o=kit.draw(tmp.a,{photo:photoMode,detail:+$('detail').value,glasses:$('specs').checked,freckles:$('freck').checked});
- tmp.face={sheet:o.sheet,meta:o.meta,photo:!!o.photo};tmp.skin=o.skin;dress();styleUI();strip();paintCards();
+ if(o.photo)CourtFace.brush.apply(o.sheet,tmp.a.data,tmp.a.strokes);
+ tmp.face={sheet:o.sheet,meta:o.meta,photo:!!o.photo};tmp.skin=o.skin;dress();styleUI();strip();paintCards();view();
 };
 const switchStyle=photo=>{if(!tmp||busy||photo===photoMode)return;photoMode=photo;turn=0;redraw()};
 $('real').onclick=()=>switchStyle(true);$('toon').onclick=()=>switchStyle(false);
 $('align').onclick=()=>{if(!busy&&shot0){hand=!hand;read(shot0,hand?pane:null)}};
-const view=()=>{if(kit&&shot0&&pane)kit.scan(shot0,pane,tmp&&!moved?tmp.a:null,$('scan'))};
+const view=()=>{
+ if(!kit||!shot0||!pane)return;
+ const cv=$('scan');
+ if(tmp?.face?.photo&&!hand&&!moved){
+  const c=cv.getContext('2d');c.fillStyle=light30?'#f4f3e8':'#0a1427';c.fillRect(0,0,cv.width,cv.height);
+  c.drawImage(tmp.face.sheet,0,0,cv.width,cv.height);
+ }else kit.scan(shot0,pane,tmp&&!moved?tmp.a:null,cv);
+};
+$('brush30').onclick=()=>{
+ if(!tmp||!photoMode||busy)return;
+ clearTimeout(cutT);kit.trim(tmp.a,+$('hairy').value);
+ const a=tmp.a,original=kit.draw(a,{photo:true}).sheet;
+ CourtFace.brush.edit(a,original,light30,S.lang,()=>{if(tmp?.a===a)redraw()});
+};
+$('contrast30').onclick=()=>{light30=!light30;styleUI();view()};
 const picks=(list,cur)=>{const many=list.length>1;$('who').hidden=$('faces').hidden=!many;if(!many)return;$('faces').innerHTML=list.slice(0,10).map((f,i)=>`<button data-f="${i}" aria-label="${i+1}" aria-pressed="${!!cur&&Math.hypot(f.cx-cur.cx,f.cy-cur.cy)<cur.side*.2}"><canvas width="96" height="96"></canvas></button>`).join('');$('faces').querySelectorAll('canvas').forEach((c,i)=>kit.thumb(shot0,list[i],c));$('faces').onclick=e=>{const b=e.target.closest('[data-f]');if(b&&!busy)read(shot0,list[+b.dataset.f])}};
 /* Switch to manual mode if the models stop loading. */
 const smart=(m,photo,step,wish)=>new Promise((ok,no)=>{let w;const kick=()=>{clearTimeout(w);w=setTimeout(()=>no(new Error('timeout')),12000)};kick();m.analyse(photo,p=>{kick();step(p)},wish).then(ok,no).finally(()=>clearTimeout(w))});
 const read=async(photo,wish)=>{
  const initial=!wish,me=++job;clearTimeout(slid);clearTimeout(cutT);busy=true;$('keep').disabled=true;tmp=null;
- if(!wish){pane=null;profileUI.photo()}
+ if(!wish){pane=null;light30=false;profileUI.photo()}
  $('who').hidden=$('faces').hidden=true;
  say(hand?t().manual:t().wait(wish?1:0));$('ask').hidden=$('has').hidden=true;
  $('mix').hidden=$('opts').hidden=$('edone').hidden=true;
@@ -456,7 +475,7 @@ const read=async(photo,wish)=>{
   }
   if(hand)a=kit.byHand(photo,wish);
   pane=a.frame;moved=false;tmp={a};$('hairy').value=a.keep;
-  redraw();view();picks(a.faces,pane);
+  redraw();picks(a.faces,pane);
   $('stud').hidden=$('stylePick').hidden=$('privacy').hidden=false;
   $('keep').disabled=false;
   moodN='win';moodT=now()+1400;

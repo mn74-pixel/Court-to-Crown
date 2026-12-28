@@ -22,7 +22,7 @@ const load = onPart => ready ||= (async () => {
   const F = v.FaceLandmarker;
   // CPU on purpose: the GPU path mixes up hair and skin labels on iOS Safari.
   const marks = await F.createFromOptions(files, { baseOptions: { modelAssetBuffer: a, delegate: "CPU" }, runningMode: "IMAGE", numFaces: 5, minFaceDetectionConfidence: .5, minFacePresenceConfidence: .5 });
-  const seg = await v.ImageSegmenter.createFromOptions(files, { baseOptions: { modelAssetBuffer: b, delegate: "CPU" }, runningMode: "IMAGE", outputCategoryMask: true, outputConfidenceMasks: false });
+  const seg = await v.ImageSegmenter.createFromOptions(files, { baseOptions: { modelAssetBuffer: b, delegate: "CPU" }, runningMode: "IMAGE", outputCategoryMask: true, outputConfidenceMasks: true });
   return { marks, seg };
 })().catch(e => { ready = null; throw e; });
 const box = m => { let l = 1, t = 1, r = 0, b = 0; for (const p of m) { l = Math.min(l, p.x); r = Math.max(r, p.x); t = Math.min(t, p.y); b = Math.max(b, p.y); } return { l, t, r, b, w: r - l, h: b - t }; };
@@ -48,7 +48,19 @@ async function analyse(photo, onPart = () => {}, wish = null) {
     if (Math.hypot(t.cx - f.cx, t.cy - f.cy) < f.side * .03 && Math.abs(t.side / f.side - 1) < .06 && Math.abs(t.roll - f.roll) < .04 || n === 2) break; f = t; }
   f.fh = f.side / SPAN; if (f.fh < 40) return { error: "small", faces, frame: f };
   if (!faces.some(o => Math.hypot(o.cx - f.cx, o.cy - f.cy) < f.side * .2)) faces.push({ ...f });
-  const r = k.seg.segment(crop), m = r.categoryMask, mask = { width: m.width, height: m.height, categories: new Uint8Array(m.getAsUint8Array()) }; r.close();
+  const r=k.seg.segment(crop),mask={};
+  try{
+    const m=r.categoryMask;
+    mask.width=m.width;mask.height=m.height;mask.categories=new Uint8Array(m.getAsUint8Array());
+    const masks=r.confidenceMasks;
+    if(masks?.length===6){
+      const hair=masks[1].getAsFloat32Array(),face=masks[3].getAsFloat32Array(),body=masks[2].getAsFloat32Array(),extra=masks[5].getAsFloat32Array();
+      if(hair.length===mask.categories.length){
+        mask.prob=new Float32Array(hair.length);
+        for(let i=0;i<hair.length;i++)mask.prob[i]=Math.min(1,hair[i]+face[i]+body[i]+extra[i]);
+      }
+    }
+  }finally{r.close()}
   const a = Math.hypot(marks[4].x - marks[234].x, marks[4].y - marks[234].y), b = Math.hypot(marks[454].x - marks[4].x, marks[454].y - marks[4].y), turn = Math.min(a, b) / Math.max(a, b);
   const d = g.getImageData(0, 0, SIZE, SIZE).data; let lum = 0; for (const p of marks) { const i = ((Math.min(SIZE - 1, Math.max(0, p.y * SIZE | 0))) * SIZE + Math.min(SIZE - 1, Math.max(0, p.x * SIZE | 0))) * 4; lum += .3 * d[i] + .59 * d[i + 1] + .11 * d[i + 2]; }
   if (turn < .2) return { error: "turned", faces, frame: f };
