@@ -27,11 +27,16 @@ const bounce = (b, nx, ny, nz, deep, e) => {
 };
 
 const step = (b, g, hit) => {
-  const { p, v, w } = b; v[1] -= g * DT; for (let i = 0; i < 3; i++) p[i] += v[i] * DT;
+  const { p, v, w } = b; for (let i = 0; i < 3; i++) p[i] += v[i] * DT;
+  p[1]-=.5*g*DT*DT;v[1]-=g*DT;
   let d = Math.hypot(p[0], p[2]);
   if (Math.abs(p[1] - RIM_Y) < .16 && d > 1e-6) {
     const x = p[0] - p[0] / d * RING, y = p[1] - RIM_Y, z = p[2] - p[2] / d * RING, l = Math.hypot(x, y, z), deep = BALL + TUBE - l;
-    if (deep > 0) hit('rim', bounce(b, x / l, y / l, z / l, deep, .52)); }
+    if (deep > 0 && l>1e-8) {
+      // Compression costs more energy on a fast, head-on impact.
+      const speed=Math.max(0,-(v[0]*x+v[1]*y+v[2]*z)/l);
+      hit('rim',bounce(b,x/l,y/l,z/l,deep,clamp(.59-.014*speed,.46,.59)));
+    } }
   for (const o of BOXES) {
     const x = p[0] - o.c[0], y = p[1] - o.c[1], z = p[2] - o.c[2], a = x - clamp(x, -o.h[0], o.h[0]), c = y - clamp(y, -o.h[1], o.h[1]), f = z - clamp(z, -o.h[2], o.h[2]), l = Math.hypot(a, c, f);
     if (l > 0 && l < BALL) hit(o.kind, bounce(b, a / l, c / l, f / l, BALL - l, o.e)); }
@@ -40,8 +45,17 @@ const step = (b, g, hit) => {
   /* the net is a funnel: it slows the ball, stops its way sideways and lets it drop out at the bottom */
   d = Math.hypot(p[0], p[2]); const depth = (RIM_Y - p[1]) / NET;
   if (b.in && depth > 0 && depth < 1.15) {
-    const k = Math.exp(-14 * DT), room = .1 - .055 * Math.min(1, depth); v[0] *= k; v[2] *= k; v[1] *= Math.exp(-5 * DT);
-    if (d > room) { const x = p[0] / d, z = p[2] / d, out = v[0] * x + v[2] * z; p[0] = x * room; p[2] = z * room; if (out > 0) { v[0] -= x * out * 1.1; v[2] -= z * out * 1.1; } } }
+    const flare=clamp(depth,0,1),room=.074-.048*flare;
+    const load=clamp((d-room+.025)/.035,0,1);
+    // Tension increases near the throat. No instantaneous position snap.
+    const drag=Math.exp(-(10+14*load)*DT);
+    v[0]*=drag;v[2]*=drag;v[1]*=Math.exp(-(2+3.1*flare+2.6*load)*DT);
+    if(d>room){
+      const x=p[0]/d,z=p[2]/d,out=v[0]*x+v[2]*z;
+      const impulse=(3600*(d-room)+Math.max(out,0)*175)*DT;
+      v[0]-=impulse*x;v[2]-=impulse*z;
+    }
+  }
   if (!b.in && b.y >= RIM_Y - .04 && p[1] < RIM_Y - .04 && d < RING - TUBE) b.in = true;
   b.y = p[1];
 };
@@ -49,7 +63,8 @@ const step = (b, g, hit) => {
 /* a shot from s towards the rim, landing `along` metres long (minus = short) and `side` metres to the right */
 const throwAt = (o, along, side) => {
   const T = (1 - LIFT) * (o.seconds||SEC), g = 8 * o.h / (T * T), e = [o.f[0] * along - o.f[1] * side, RIM_Y, o.f[1] * along + o.f[0] * side];
-  return { g, b: { p: [...o.s], v: [(e[0] - o.s[0]) / T, (e[1] - o.s[1]) / T + g * T / 2, (e[2] - o.s[2]) / T], w: [-o.f[1] * 13, 0, o.f[0] * 13], in: false, y: o.s[1] } };
+  const spin=o.seconds?clamp(7.6+Math.hypot(o.s[0],o.s[2])*1.04,9,16):13;
+  return { g, b: { p: [...o.s], v: [(e[0] - o.s[0]) / T, (e[1] - o.s[1]) / T + g * T / 2, (e[2] - o.s[2]) / T], w: [-o.f[1] * spin, 0, o.f[0] * spin], in: false, y: o.s[1] } };
 };
 
 /* does this aim end the way the score says? A perfect tap goes in clean, any other basket touches rim or board first,
@@ -59,10 +74,25 @@ const fits = (o, along, side, touch) => {
   const SEC=o.seconds||1.2;
   const { g, b } = throwAt(o, along, side); let touched = false, felt = false; const m = Math.round((.85 - LIFT) * SEC / DT), last = o.ok ? 1.24 * SEC : o.seconds ? 1.76 : END * SEC;
   /* nothing is in the way before u = .85: jump there in one go, landing exactly where the steps would */
-  for (let i = 0; i < 3; i++) b.p[i] += b.v[i] * m * DT; b.p[1] -= g * DT * DT * m * (m + 1) / 2; b.v[1] -= g * m * DT; b.y = b.p[1];
-  for (let t = .85 * SEC; t < last; t += DT) { step(b, g, (kind, speed) => { if (kind !== 'floor') { touched = true; if (speed > .7) felt = true; } }); if (b.in) return o.ok && (o.pf ? !touched : felt) && t < 1.2 * SEC; if (!o.ok && b.p[1] < RIM_Y - .1) { if (Math.abs(b.p[2] * o.f[0] - b.p[0] * o.f[1]) < .3) return false; } if (b.p[1] < RIM_Y - NET - BALL && t > SEC) return !o.ok && (felt || !touch); }
+  for (let i = 0; i < 3; i++) b.p[i] += b.v[i] * m * DT; b.p[1] -= g * DT * DT * m * m / 2; b.v[1] -= g * m * DT; b.y = b.p[1];
+  for(let t=LIFT*SEC+m*DT;t<last;t+=DT){
+    step(b,g,(kind,speed)=>{
+      if(kind!=='floor'){touched=true;if(speed>.7)felt=true}
+    });
+    if(b.in)return o.ok&&(o.pf?!touched:felt)&&t+DT<1.2*SEC;
+    if(!o.ok&&b.p[1]<RIM_Y-.1&&Math.abs(b.p[2]*o.f[0]-b.p[0]*o.f[1])<.3)return false;
+    if(b.p[1]<RIM_Y-NET-BALL&&t>SEC){
+      // A driveway rep must include the first pavement bounce. Reject long
+      // rattles here rather than speeding up or cutting the visible flight.
+      if(o.floorBy){
+        const vy=b.v[1],fall=(vy+Math.sqrt(vy*vy+2*g*(b.p[1]-BALL)))/g;
+        if(t+2*DT+fall>=o.floorBy*SEC)return false;
+      }
+      return !o.ok&&(felt||!touch);
+    }
+  }
   // Reject unresolved rattles before the 3×3 rebound handoff.
-  return !o.seconds && !o.ok && (felt || !touch);
+  return !o.floorBy && !o.seconds && !o.ok && (felt || !touch);
 };
 
 /** o: {s:[x,y,z] release point, f:[x,z] direction to the rim, h arc height, v timing in 10 ms steps or null, win half window, ok, pf} */
@@ -78,7 +108,7 @@ const plan = o => {
 const fly = o => {
   const SEC=o.seconds||1.2;
   const aim = plan(o), { g, b } = throwAt(o, ...(aim || [0, 0])), n = Math.ceil((END - LIFT) * SEC / DT / KEEP) + 1, P = new Float32Array(n * 3), Q = new Float32Array(n * 4), ev = [], seen = {}; let q = [0, 0, 0, 1], through = null, i = 0;
-  const now = () => LIFT + i * DT / SEC;
+  const now = () => LIFT + (i+1) * DT / SEC;
   for (let k = 0; k < n; k++) { P.set(b.p, k * 3); Q.set(q, k * 4);
     for (let m = 0; m < KEEP; m++, i++) {
       step(b, g, (kind, speed) => { const u = now(); if (speed > .5 && !(u - seen[kind] < .05)) { seen[kind] = u; ev.push({ u, kind, speed }); } });

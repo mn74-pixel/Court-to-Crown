@@ -8,6 +8,14 @@ Plain HTML, CSS and JavaScript with no build step. To run it locally:
 
 Then open http://localhost:8000. Opening index.html directly also works with manual face fitting. Automatic fitting needs the local web server.
 
+## Court motion and replay
+
+In solo 3×3 career games, tap the opening matchup to skip it. The game clock starts after the introduction. Swipe up over the court to shoot or contest, or sideways for a crossover or defensive slide. Buttons and keyboard controls still work. In Crossover drills keep the downward gesture for a between-the-legs move.
+
+After a shot in solo career play or shooting practice, pause and choose **Last shot / ½×**. Close it to return to the pause menu. Playback uses the same ball path, without advancing either clock, awarding points, replaying sound events or writing to the profile. Live and spectator games do not pause for replays.
+
+Player geometry, time-based poses, net simulation and broadcast graphics live in athlete.js, motion.js, net.js and presentation.js. Test the numerical models with node tests/motion.js, node tests/ball.js and node tests/tour.js.
+
 ## Private live games
 
 Run the static game and the live endpoint together in one Node.js process (tested with the local Node runtime, no external packages).

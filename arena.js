@@ -10,7 +10,7 @@ const careerCourts=[
 window.CourtArena=({scene,floor,sun,tex,street,extras})=>{
  const T=THREE,root=new T.Group(),yard=floor.material.map;
  scene.add(root);
- let clockPanel,digits, last='',seed,stream,lights=[],ticker,confetti;
+ let fans=[],clockPanel,digits, last='',seed,stream,lights=[],ticker,confetti;
  const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
  const pick=a=>a[Math.floor(rnd()*a.length)];
  const put=(geo,props,y=0,z=5.5,x=0)=>{
@@ -295,7 +295,7 @@ window.CourtArena=({scene,floor,sun,tex,street,extras})=>{
  function select(n,l,caption="",practice=false,round=-1){
   const profile=careerCourts[round],style=round<0?0:round%3;
   const key=n+l+caption+'/'+round+(practice?'/practice':'');
-  if(last===key)return;last=key;seed=76+n+Math.max(round,0)*23;stream=null;lights=[];ticker=confetti=clockPanel=null;digits=-1;
+  if(last===key)return;last=key;seed=76+n+Math.max(round,0)*23;stream=null;fans=[];lights=[];ticker=confetti=clockPanel=null;digits=-1;
   root.traverse(o=>{if(o.material){o.material.map?.dispose();o.material.dispose();o.geometry.dispose()}});root.clear();
   if(floor.material.map!==yard)floor.material.map.dispose();
   for(const o of street)o.visible=n===0&&!(practice&&o.userData.boundary);
@@ -393,7 +393,8 @@ window.CourtArena=({scene,floor,sun,tex,street,extras})=>{
    }
    let radius=11.8,y=1;
    for(let i=0;i<n-1;i++){
-    band(radius,y,3.9,radius+4,audience(n,a,b),4+i);
+    const crowd=band(radius,y,3.9,radius+4,audience(n,a,b),4+i);
+    fans.push({crowd,y:crowd.position.y});
     y+=3.88;radius+=4;
     const ring=band(radius-.13,y,.96,radius-.13,sign(i%2?'GHOST COURT':title,i%2===0),12+i*4);
     if(i===0)ticker=ring;y+=.94;
@@ -441,6 +442,15 @@ window.CourtArena=({scene,floor,sun,tex,street,extras})=>{
    }
   }
   if(s.calm)return;
+  const path=g?.phase==='air'&&g.flight?.path;
+  const time=path&&path.through!=null?g.time-path.through*path.seconds:-1;
+  for(let i=0;i<fans.length;i++){
+   const {crowd,y}=fans[i];
+   const q=Math.min(1,Math.max(0,(time-.06*i)/.52));
+   const cheer=Math.sin(q*Math.PI)**2;
+   crowd.position.y=y+.013*Math.sin(2*s.t+i)+.105*cheer;
+   crowd.material.color.setScalar(.955+.045*cheer);
+  }
   if(ticker)ticker.rotation.y=s.t*.019;
   for(const p of lights)p.material.opacity=.83+.17*(1-s.beat);
   if(confetti){confetti.rotation.y=s.t*.05;confetti.position.z=5.5*(1-Math.cos(confetti.rotation.y));confetti.position.x=-5.5*Math.sin(confetti.rotation.y);

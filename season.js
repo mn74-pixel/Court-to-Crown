@@ -1,5 +1,6 @@
 window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost})=>{
  const T=Tour,key='ghostcourt.world1',tr=(a,b)=>S.lang==='es'?b:a;
+ const broadcast=CourtPresentation($,tr,calm);
  let profile,snapshot=null;
  try{snapshot=localStorage.getItem(key);profile=T.load(JSON.parse(snapshot))}catch{profile=T.load()}
  const p=profile;
@@ -262,11 +263,13 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost})=>{
   $('keys3').innerHTML='<div>'+controls.map(([key,icon,name])=>'<button data-key="'+key+'" class="'+(!end&&key===h.key?'lit3':'')+'"><b>'+icon+'</b>'+name+'</button>').join('')+'</div>';
  }
  function lensUI(running){
-  $('dock3').classList.remove('inZone3');
+  $('dock3').classList.remove('inZone3','hit31');
+  $('count3').classList.remove('urgent31');
   lens.classList.remove('flight');
   const handles=running&&game.mode==='handle';
   swipe=null;
   $('stage').classList.toggle('gesture3',handles);
+  $('stage').classList.toggle('swipe31',running&&!game.exhibition);
   $('handles3').hidden=!handles;
   $('run').classList.toggle('skills3',handles);
   $('dock3').classList.remove('between3');
@@ -308,6 +311,7 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost})=>{
   dot(ball.x*8.6,ball.z*6.15,2.4,'#ffcc39','#1c1720',.7);
  }
  function screen(m){
+  if(m!=='run')broadcast.reset();
   if(m!=='run')$('bucket28').hidden=true;
   if(m!=='tour')online.art(false);
   lensUI(m==='run');
@@ -372,11 +376,13 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost})=>{
   $('pause3').hidden=true;$('pauseGame').textContent='Ⅱ';$('resume3').textContent=tr('Resume','Continuar');
   $('leave3').textContent=train?tr('Finish practice','Terminar entreno'):tr('Leave game','Salir del partido');
   $('restTitle').textContent=tr('Time out','Pausa');$('restHint').textContent=train?tr('Your practice time is saved.','Se guarda tu tiempo de entrenamiento.'):tr('Leaving ends this game. Your career stays at this round.','Salir termina este partido. Mantienes la ronda.');
+  if(mode==='match')$('restHint').textContent=tr('Swipe up to shoot or contest. Swipe sideways to cross or defend. Leaving ends the game.','Desliza hacia arriba para tirar o saltar. A los lados para cambiar o defender. Salir termina el partido.');
   if(focus)$('restHint').textContent=focus.band?tr('Each success counts. Stop here or finish the set.','Cada acierto cuenta. Puedes parar o terminar la serie.'):reviewUI.goal(focus.i);
   if(watch)$('restHint').textContent=tr('Exhibition only. Choose the next attack or rest a player. No rewards or training minutes.','Exhibición. Elige el ataque o da descanso a un jugador. Sin premios ni minutos de entrenamiento.');
   Beat.wake();courtMix();show('run');
   if(watch)World.venue(2,S.lang,'COMETS   /   WAVES');else court(i,train);
   World.lineup(S.av,i,game);drawUI();
+  if(!train&&!watch)broadcast.introduce(game,careerCourts[i][0],p.club||'GHOST',T.clubs[i],title(i));
  }
  function end(){
   if(game.exhibition){World.bench();show('recap');return}
@@ -446,6 +452,8 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost})=>{
   const width=def?g.defenseWindow/g.delay:g.window*2;
   $('zone3').style.width=100*width+'%';$('zone3').style.left=100*(def?1-width:g.center-width/2)+'%';
   $('pin3').style.left=100*pos+'%';
+  $('dock3').classList.toggle('hit31',g.phase==='live'&&(def?pos>=1-width:g.dist<=g.window));
+  $('count3').classList.toggle('urgent31',!g.training&&g.sc<=4);
   set('home3',handle?g.good:g.training?g.good+'/'+g.reps:g.score[0]);set('away3',g.training?g.combo:g.score[1]);
   set('time3',g.setGoal?tr('Goal','Meta'):circuit?time(Math.ceil(600-circuit.seconds)):g.training?time(g.elapsed):g.ot?'OT':time(Math.ceil(g.clock)));
   set('count3',g.setGoal?g.good+'/'+g.setGoal.target:circuit?(circuit.block+1)+'/4':g.training?'∞':Math.ceil(g.sc));set('daily3',g.setGoal?tr('Tries ','Intentos ')+g.reps+'/'+g.setGoal.limit:daily());
@@ -491,6 +499,7 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost})=>{
   Beat.music=!Beat.music;courtMix();
  };
  function pause(b){
+  if(broadcast.showing){broadcast.stop();if(!b)return}
   if(game?.network){if(b&&!document.hidden)online.confirmLeave();return}
   if(b&&bench.open)bench.close();
   if(!b&&(lost()||!current()))return;
@@ -500,7 +509,7 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost})=>{
  $('pauseGame').onclick=()=>pause(true);$('resume3').onclick=()=>pause(false);
  $('leave3').onclick=()=>{if(game.training)end();else{World.bench();go('tour')}};
  function act(k){
-  if(!game||game.exhibition||paused||document.hidden||lost()||$('run').hidden)return;
+  if(!game||broadcast.showing||game.exhibition||paused||document.hidden||lost()||$('run').hidden)return;
   if(game.network){online.send(k);return}
   if(game.setGoal&&(game.good>=game.setGoal.target||game.reps>=game.setGoal.limit))return;
   if(game.act(k)){activeUntil=now()+6500;drawUI()}
@@ -509,18 +518,20 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost})=>{
  const pad=$('stage');
  let swipe=null;
  pad.addEventListener('pointerdown',e=>{
-  if(!game?.handles||paused||$('run').hidden||!e.isPrimary||e.button!==0||game.phase!=='live'||e.target.closest('button'))return;
-  swipe={id:e.pointerId,x:e.clientX,y:e.clientY,rep:game.reps};
+  if(!game||game.exhibition||broadcast.showing||paused||$('run').hidden||!e.isPrimary||e.button!==0||game.phase!=='live'||e.target.closest('button'))return;
+  swipe={id:e.pointerId,x:e.clientX,y:e.clientY,rep:game.reps,sequence:game.sequence};
   pad.setPointerCapture(e.pointerId);
  });
  function move(e){
   if(!swipe||swipe.id!==e.pointerId)return;
   const dx=e.clientX-swipe.x,dy=e.clientY-swipe.y;
   if(Math.max(Math.abs(dx),Math.abs(dy))<24)return;
-  const rep=swipe.rep;swipe=null;
-  if(!game?.handles||game.reps!==rep||paused||$('run').hidden)return;
-  if(Math.abs(dx)>Math.abs(dy)*1.12)act(dx<0?'crossL':'crossR');
-  else if(dy>Math.abs(dx)*1.12)act('shoot');
+  const {rep,sequence}=swipe;swipe=null;
+  if(!game||game.sequence!==sequence||game.reps!==rep||paused||$('run').hidden||game.phase!=='live')return;
+  const horizontal=Math.abs(dx)>Math.abs(dy)*1.12;
+  if(!game.handles&&!$('keys3').querySelector('[data-key="'+(horizontal?dx<0?'crossL':'crossR':'shoot')+'"]:not(:disabled)'))return;
+  if(horizontal)act(dx<0?'crossL':'crossR');
+  else if(game.handles?dy>Math.abs(dx)*1.12:-dy>Math.abs(dx)*1.12)act('shoot');
  }
  pad.addEventListener('pointermove',move);
  for(const type of ['pointerup','pointercancel','lostpointercapture'])pad.addEventListener(type,e=>{
@@ -545,13 +556,14 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost})=>{
  function frame(n){
   const dt=(n-last)/1000;last=n;
   if(game?.network){online.frame(dt);return}
+  if(broadcast.frame(dt)){music=n;return}
   if(paused)return;
   if(dt>1){pause(true);return}
   const active=game.exhibition?0:count(n,dt),sim=dt*(game.exhibition?game.speed:1);
   for(let t=sim;t>0;t-=.025)game.step(Math.min(t,.025));
   if(T.advance(circuit,game,active)){
    if(circuit.done){end();return}
-   const previous=game;game=new T.Game(p,T.drill[circuit.block],previous.round);
+   broadcast.reset();const previous=game;game=new T.Game(p,T.drill[circuit.block],previous.round);
    lensUI(true);game.levels=previous.levels;game.before=previous.before;game.used=previous.used;selected=-1;activeUntil=0;save();
   }
   const g=game;
@@ -562,7 +574,7 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost})=>{
   if(g.done||MatchReview.check(g)){end();return}
   if(n>music+500)music=n;
   while(music<n+90){Beat.step(step++,(music-n)/1000,S.vibe,[1,1,+!!g.combo,+(g.score[0]>=5),+(g.score[0]>=15)],false);music+=150}
-  World.halfCourt(g,sim,close,map.hidden?null:overhead);drawUI();
+  World.halfCourt(g,sim,close,map.hidden?null:overhead);broadcast.capture(g);drawUI();
  }
  return {screen,frame,graphics,get club(){return p.club},intro:()=>driveway(false),back:()=>{const was=fromTour;fromTour=false;return was?'tour':'home'},
   classicTap(){oldTime=now();activeUntil=oldTime+6500},classic(n){count(n,(n-oldTime)/1000);oldTime=n},

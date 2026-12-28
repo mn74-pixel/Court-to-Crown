@@ -88,7 +88,7 @@ function shot(fraction,width,side=0){
  const bias=(fraction-.5)/width,ok=Math.abs(bias)<=1+1e-10;
  const v=ok?Math.round(bias*7):Math.sign(bias)*Math.min(17,8+Math.round((Math.abs(bias)-1)*6));
  const x=side*.355,z=side?3.77:3.15,d=Math.hypot(x,z);
- return BallSim.fly({s:[x,1.70,z],f:[-x/d,-z/d],h:9.81*1.08**2/8,win:7,v,ok,pf:Math.abs(v)<=3});
+ return BallSim.fly({floorBy:2.2,s:[x,1.70,z],f:[-x/d,-z/d],h:9.81*1.08**2/8,win:7,v,ok,pf:Math.abs(v)<=3});
 }
 function project(p){
  const k=8.5/(8.5-p.z);
