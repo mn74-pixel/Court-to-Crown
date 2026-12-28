@@ -45,7 +45,7 @@
 .live3 #stage{margin-top:calc(86px + env(safe-area-inset-top));min-height:0}
 #run{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #hud3{position:absolute;inset:env(safe-area-inset-top) 0 auto;z-index:3;max-width:660px;margin:auto;background:#0b1528}
-#bar3{display:grid;grid-template-columns:1fr .8fr 1fr 44px;gap:4px;align-items:center;padding:4px 7px;height:60px}
+#bar3{display:grid;grid-template-columns:minmax(0,1fr) .8fr minmax(0,1fr) 44px;gap:4px;align-items:center;padding:4px 7px;height:60px}
 #bar3>div{display:flex;flex-direction:column;align-items:center;font:400 26px/1.1 Anton}
 #bar3 small{display:block;max-width:100%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font:700 14px/1.2 Barlow}
 #home3{color:var(--mint)}#away3{color:#ff8c56}
@@ -66,24 +66,64 @@
 #keys3 button{flex:1;padding:7px 3px;min-height:47px;font-weight:700;font-size:17px;border-radius:10px;border:1px solid #42587c;background:#22304a;color:#c8d6ea}
 #keys3 button.accent{background:#103b42;border-color:#45b098;color:var(--mint)}
 #keys3 button[data-key=shoot]{color:#150c17;background:var(--sun);border-color:#f6bc45;flex:1.28}
-#keys3>div:only-child{flex:1}
+#keys3>div:only-child,#keys3>div:first-child:has(+div:empty){flex:1}
 #keys3>div:empty{display:none}
 #keys3 button:active{transform:scale(.97)}
 #keys3.locked{opacity:.52}
 #pause3{position:fixed;inset:0;z-index:6;background:#020918cc;display:grid;place-items:center}
 #pause3>div{display:grid;gap:14px;width:min(90%,400px);background:#101f36;border:1px solid #3d5272;border-radius:12px;padding:24px}
-@media(min-aspect-ratio:6/5) and (min-width:650px){
+@media(min-aspect-ratio:6/5) and (min-width:540px){
  .live3{flex-direction:row}
  .live3 #stage{margin-top:0}
- #run{width:clamp(260px,34vw,400px);display:flex;flex-direction:column;justify-content:center;padding-right:env(safe-area-inset-right);overflow:auto}
+ #run{width:calc(clamp(260px,34vw,400px) + env(safe-area-inset-right));display:flex;flex-direction:column;justify-content:center;justify-content:safe center;padding-right:env(safe-area-inset-right);overflow:auto}
  #hud3{position:static;width:100%;margin:0}
  #dock3{margin:0;width:100%}
  #keys3 button{font-size:15px}
+}
+@media(min-aspect-ratio:6/5) and (min-width:650px){
  #tourArt strong{font-size:clamp(43px,min(9vw,13vh),124px)}
 }
-@media(max-height:700px){#keys3{min-height:92px}#keys3 button{min-height:42px}#dock3{padding-top:5px;gap:6px}#tour,#recap{gap:7px}}
+@media(max-height:700px){#keys3{min-height:92px}#keys3 button{min-height:44px}#dock3{padding-top:5px;gap:6px}#tour,#recap{gap:7px}}
 #tour button.seasonCTA small{color:#321a12}#keys3>div:has([data-key=shoot]:only-child){flex:1}
 #worldDialog{width:min(90vw,390px);padding:22px;border-radius:14px;border:1px solid #42587c;background:#101f36;color:var(--bone);font-size:17px}
 #worldDialog::backdrop{background:#020918cc}
 #worldDialog .pair{margin-top:16px}
 #worldAccept{background:var(--sun);color:#09111e;font-weight:700}
+
+/* Courtside camera. The two overlays leave the hoop and shooting lane clear. */
+#lens3{position:absolute;inset:0;pointer-events:none;z-index:1}
+#switch3,#map3{position:absolute;top:10px;border:1px solid #d5e5ff55;background:#071328de;box-shadow:0 2px 6px #030e2430}
+#switch3{left:max(10px,env(safe-area-inset-left));pointer-events:auto;display:flex;align-items:center;gap:7px;min-height:44px;padding:8px 11px;border-radius:10px;color:white;font:700 16px Barlow}
+#switch3 svg{width:20px;height:20px;fill:none;stroke:var(--sun);stroke-width:2;stroke-linecap:round}
+#map3{right:max(10px,env(safe-area-inset-right));width:clamp(77px,min(26vw,13.3vh),110px);height:auto;border-radius:9px}
+#lens3.flight #map3{visibility:hidden}
+#bar3>div{font-size:29px}
+#bar3 small{font-weight:700;font-size:15px}
+#ticker3{font-size:14px}
+#ticker3 small{font-size:14px}
+#home3{color:#79ffda}
+#away3{color:#ff9058}
+#bar3 #count3{font-size:23px}
+#guide3{font-size:clamp(16px,4.7vw,20px)}
+#keys3 button{color:#f4f7ff;background:#263b57;border-color:#58749c;box-shadow:inset 0 -3px #0e1e34}
+#keys3 button.accent{background:#65ebc1;color:#041e22;border-color:#90ffe4;box-shadow:inset 0 -3px #269e82}
+#keys3 button[data-key=shoot]{box-shadow:inset 0 -3px #d99627}
+#keys3.locked{opacity:.68}
+#track3{height:16px;background:repeating-linear-gradient(90deg,#3b5174 0 9%,#283a55 9% 10%)}
+#pin3{width:6px;box-shadow:0 0 0 2px #0b1425,0 1px 5px #000b}
+@media (max-width:355px),(max-height:520px){
+ #guide3{font-size:16px}
+ #keys3 button{font-size:15px}
+ #ticker3,#ticker3 small{font-size:12px}
+ #bar3 small{font-size:13px}
+ #switch3{padding:7px;gap:4px;font-size:14px}
+}
+#feed3{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#daily3,#play3{flex-shrink:0}
+#ticker3{gap:4px}
+@media(min-aspect-ratio:6/5) and (max-height:520px){
+ #keys3,#keys3>div{gap:5px}
+ #dock3{padding-left:6px;padding-right:6px}
+ #keys3 button{padding-inline:1px}
+ #guide3{font-size:15px}
+}

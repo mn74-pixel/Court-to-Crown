@@ -10,6 +10,8 @@ Then open http://localhost:8000. Opening index.html directly also works with man
 
 ## World Tour
 
+The close camera follows the ball handler and cuts to the rim for the finish. In the mini-map, mint is your team, orange is the opposition and gold marks the ball. The mint ring identifies an open teammate. Tap **Wide** for a tactical view, then **Close** to return. Your camera preference is saved on this device independently of career progress. Reduced motion starts in the wide view and disables rim cuts and trails.
+
 Start on the block with two teammates. Win three matches in each of five chapters. Advance through the city and national competitions, an international tour and the world championship. **Road** lists games, unlocked replays, the knockout bracket and the last 40 results. The draw, other teams and off-screen scores are fictional. Replays do not advance the draw. A new season keeps your skills, form, credits and trophies.
 
 - Play on one half court. A field goal counts for 1 point inside the arc and 2 beyond it. The shot clock lasts 12 seconds. The first team to 21 or the leader after 10 minutes wins. A tie goes to untimed overtime, won by the first side to add two points. The player gets the opening possession and the opponent starts overtime.

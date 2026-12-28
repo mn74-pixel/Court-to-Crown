@@ -72,11 +72,11 @@ window.CourtArena=({scene,floor,sun,tex,street,extras})=>{
   for(const o of street)o.visible=n===0;
   for(const o of extras)o.visible=false;
   scene.fog.color.set(n?'#07102b':'#c8604a');scene.fog.near=n?18:26;scene.fog.far=n?56:95;
-  sun.color.set(n?'#fff5ee':'#ffd6a4');sun.intensity=n?1.06:.82;
-  floor.material.color.set(n?'#ffffff':'#b6aca8');
+  sun.color.set(n?'#fff5ee':'#ffd6a4');sun.intensity=n?1.06:.95;
+  floor.material.color.set(n?'#ffffff':'#fff4eb');
   if(!n){
    floor.material.map=tex(1024,1024,(c,w)=>{
-    c.drawImage(yard.image,0,0,w,w);c.fillStyle='#373c43a8';c.fillRect(0,0,w,w);
+    c.drawImage(yard.image,0,0,w,w);c.fillStyle='#373c4330';c.fillRect(0,0,w,w);
     for(let i=0;i<42000;i++){c.fillStyle=rnd()>.45?'#ffffff16':'#070d1d2b';c.fillRect(rnd()*w,rnd()*w,1+rnd()*2,1+rnd())}
     for(let i=0;i<14;i++){let x=rnd()*w,y=rnd()*w;c.beginPath();c.moveTo(x,y);for(let j=0;j<18;j++)c.lineTo(x+=rnd()*18-8,y+=rnd()*15);c.lineWidth=1;c.strokeStyle='#09091188';c.stroke()}
    });return;

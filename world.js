@@ -165,7 +165,7 @@ const build = () => {
   /* leather with pebbles and eight panels; the last ball of a match is gold */
   const leather = (base, dark, lite) => tex(1024, 512, (c, w, h) => { c.fillStyle = base; c.fillRect(0, 0, w, h); for (let y = 0; y < 64; y++) for (let x = 0; x < 128; x++) { const X = x * 8 + (y % 2) * 4 + rnd() * 2, Y = y * 8 + rnd() * 2; c.fillStyle = dark; c.beginPath(); c.arc(X + 1, Y + 1, 2.3, 0, 7); c.fill(); c.fillStyle = lite; c.beginPath(); c.arc(X, Y, 1.7, 0, 7); c.fill(); }
     c.strokeStyle = '#1d0f0a'; c.lineWidth = 13; c.beginPath(); c.moveTo(0, 256); c.lineTo(w, 256); for (const x of [0, 512, 1024]) { c.moveTo(x, 0); c.lineTo(x, h); } c.stroke(); for (const x of [256, 768]) { c.beginPath(); c.ellipse(x, 256, 124, 184, 0, 0, 7); c.stroke(); } });
-  skins = [leather('#dd601c', '#a8410f', '#ee7c34'), leather('#f0b91e', '#b07c08', '#ffe07a')];
+  skins = [leather('#dd601c', '#a8410f', '#ee7c34'), leather('#f0b91e', '#b07c08', '#ffe07a'), leather('#ff8620','#d3410c','#ffd05f')];
   const bg = new T.SphereGeometry(.122, 28, 20); ball = mesh(bg, toon('#ffffff', skins[0]), scene); gball = mesh(bg, ghostMat, scene);
   for (let i = 0; i < 16; i++) { const o = new T.Mesh(ballGeo(.1), new T.MeshBasicMaterial({ color: i % 2 ? '#ff7a2a' : '#ffc64a', transparent: true, opacity: .5 * (1 - i / 16), blending: T.AdditiveBlending, depthWrite: false })); o.scale.setScalar(1 - i / 20); o.visible = false; scene.add(o); trail.push(o); }
   const sg = new T.BufferGeometry(); sg.setAttribute('position', new T.Float32BufferAttribute(new Float32Array(270), 3)); sparks = new T.Points(sg, new T.PointsMaterial({ color: '#ffd77a', size: .08, map: tex(32, 32, c => { const g = c.createRadialGradient(16, 16, 2, 16, 16, 16); g.addColorStop(0, '#fff'); g.addColorStop(.5, '#fffc'); g.addColorStop(1, '#fff0'); c.fillStyle = g; c.fillRect(0, 0, 32, 32); }), transparent: true, blending: T.AdditiveBlending, depthWrite: false })); sparks.frustumCulled = false; sparks.userData = Array.from({ length: 90 }, () => { const a = rnd() * 6.283, s = 1 + rnd() * 3.4; return [Math.cos(a) * s, rnd() * 4.4 - .4, Math.sin(a) * s]; }); scene.add(sparks); flash = new T.PointLight('#ffb35a', 0, 9); flash.position.copy(RIM); scene.add(flash);
@@ -203,7 +203,8 @@ function cup(){
 function bench(){
   squad.splice(0).forEach(o=>o.free());
   markers.splice(0).forEach(o=>{scene.remove(o);o.material.dispose();o.geometry.dispose()});
-  me.g.visible=true;lastShot=null;
+  me.g.visible=true;lastShot=null;ball.material.emissive.setHex(0);
+  trail.forEach((o,i)=>{o.visible=false;o.material.opacity=.5*(1-i/16)});
 }
 function lineup(av,round){
   bench();if(trophy)trophy.visible=false;previousBounce=0;me.mood('focus');
@@ -217,9 +218,60 @@ function lineup(av,round){
     const o=new T.Mesh(new T.RingGeometry(.5,.57,48),new T.MeshBasicMaterial({color,side:T.DoubleSide}));
     o.rotation.x=-Math.PI/2;o.visible=false;scene.add(o);markers.push(o);
   }
-  ghost.g.visible=gball.visible=false;trail.forEach(o=>o.visible=false);ball.material.map=skins[0];ball.visible=true;
+  ghost.g.visible=gball.visible=false;trail.forEach(o=>o.visible=false);ball.material.map=skins[2];ball.material.emissive.setHex(0x291000);ball.visible=true;
 }
-function halfCourt(g,dt){
+/* Frame the ball handler and the rim, independent of the player's distance from the arc.
+   The wide lens remains available for reading off-ball movement. */
+function courtCamera(g,aspect,focus,air,u,close,calm){
+  const solo=g.mode==='handle',range=g.mode==='shoot',wide=aspect>1.3;
+  const degrees=360/Math.PI;
+  if(solo){
+    shot(V(.26,1.26,5.05),V(0,.92,7.65),Math.max(51,Math.atan(.39/aspect)*degrees));return;
+  }
+  if(!close){
+    const shift=range?1.2:0;
+    const field=Math.max(42,Math.atan((range?.56:.505)/aspect)*degrees);
+    shot(V(0,8.35-shift*.45,14.4-shift),V(0,1.65,4.52),Math.min(112,field));return;
+  }
+  if(g.mode==='pass'){
+    // Keep both wings and the open passing lane visible for the full drill.
+    shot(V(0,2.95,12.6),V(0,1.35,6.45),Math.max(46,Math.atan(.704/aspect)*degrees));return;
+  }
+  const pos=focus.clone().setY(0),d=Math.max(.01,pos.length());
+  const back=pos.clone().normalize(),right=V(back.z,0,-back.x);
+  const a=clamp(aspect,.44,1),narrow=clamp((.69-a)/.25,0,1);
+  // A cut above and to the side of the rim, always in front of the glass.
+  if(air&&u>=.81&&!calm){
+    const side=pos.x>0?-1:1;
+    const distance=2.1+narrow*.55;
+    const view=V(side*distance,4.48,1.42);
+    const center=RIM.clone().lerp(ball.position,.38*(1-ease(clamp((u-.81)/.26,0,1))));
+    center.y+=.04;
+    const aim=V().subVectors(center,view).normalize(),toward=V().subVectors(ball.position,view);
+    const z=Math.max(.1,toward.dot(aim));
+    const across=V().crossVectors(aim,UP).normalize(),up=V().crossVectors(across,aim);
+    const h=Math.max((Math.abs(toward.dot(across))+.18)/aspect,Math.abs(toward.dot(up))+.18);
+    const minField=Math.max(wide?35:41,Math.atan(.31/a)*degrees);
+    shot(view,center,clamp(Math.atan(h/z)*degrees,minField,88));return;
+  }
+  if(range&&!air&&!calm){
+    const eye=pos.clone().addScaledVector(back,-2.62).addScaledVector(right,-.56).setY(1.34);
+    shot(eye,pos.clone().setY(.96),Math.max(46,Math.atan(.36/aspect)*degrees));return;
+  }
+  const side=1.28-.55*narrow;
+  const eye=pos.clone().addScaledVector(back,3.35+.5*narrow).addScaledVector(right,side).setY(2.42);
+  const forward=Math.min(1.68,d*.34);
+  const look=pos.clone().addScaledVector(back,-forward).addScaledVector(right,.06).setY(1.52);
+  let fov=wide?57:58+5*narrow;
+  if(air){
+    const k=ease(clamp((u-.05)/.43,0,1));
+    look.lerp(ball.position,k*.84);
+    fov+=k*4;
+  }
+  shot(eye,look,fov);
+}
+
+function halfCourt(g,dt,close,map){
   const ps=[me,...squad],off=3*g.attack,def=3-off,owner=off+g.shooter,prev=g.phase==='clear'&&g.time<.9;
   const t=g.elapsed,ui={t,beat:t*1.6667%1,levels:[2,2,1,0,0],calm:matchMedia('(prefers-reduced-motion: reduce)').matches};
   const solo=g.mode==='handle',range=g.mode==='shoot',pass=g.mode==='pass',air=g.phase==='air',u=g.time/BallSim.SEC;
@@ -245,6 +297,12 @@ function halfCourt(g,dt){
       if(mark){
         z-=g.open*.65;
         x+=g.attack?(g.read||0)*.62:-g.side*.48;
+        if(close){
+          const d=Math.hypot(...g.pos[j])||1,dx=g.pos[j][0]/d,dz=g.pos[j][1]/d;
+          const slide=.66+(g.attack?g.read*.28:-g.side*.19);
+          const gap=Math.min(d-.6,1.42+g.open*.65);
+          x=g.pos[j][0]-gap*dx+slide*dz;z=g.pos[j][1]-gap*dz-slide*dx;
+        }
       }
     }
     if(!has&&!mark){x+=.14*Math.sin(t*2+j);z+=.18*Math.cos(t*2+j)}
@@ -278,6 +336,7 @@ function halfCourt(g,dt){
     if(g.attack)dot(2,def+g.shooter)
   }
   const who=ps[owner].g;
+  trail.forEach(o=>o.visible=false);
   if(air){
     if(lastShot!==g.flight){
       lastShot=g.flight;
@@ -285,6 +344,14 @@ function halfCourt(g,dt){
       const at={p,f,r,hold:HELD.clone().applyMatrix4(who.matrixWorld)};
       lastShot.at=at;
       lastShot.path=BallSim.fly({s:handOff(at).toArray(),f:[f.x,f.z],h:1.05+p.length()*.16,v:lastShot.ok?0:10*lastShot.dir,win:7,ok:lastShot.ok,pf:lastShot.clean});
+    }
+    if(!ui.calm&&u>.15&&u<1)for(let i=0;i<7;i++){
+      const q=u-.013*(i+1);
+      if(q>BallSim.LIFT){
+        arc(trail[i],lastShot.at,q,lastShot.path,false);
+        trail[i].material.opacity=.33*(1-i/7)*clamp((1-u)/.15,0,1);
+        trail[i].visible=true;
+      }
     }
     arc(ball,lastShot.at,u,lastShot.path);fx(u,{ok:lastShot.ok,pf:lastShot.clean},[lastShot.path]);
   }else{
@@ -302,13 +369,24 @@ function halfCourt(g,dt){
       ball.position.set(-.47*ballSide,.122+.91*height,.39).applyMatrix4(who.matrixWorld);
     }
   }
-  const aspect=W/H;
-  if(solo){shot(V(.26,1.26,5.05),V(0,.92,7.65),Math.max(51,2*Math.atan(.39/aspect)*57.296))}
-  else{
-    const close=range?1.2:0;
-    const field=Math.max(42,Math.atan((range?.56:.505)/aspect)*114.592);
-    shot(V(0,8.35-close*.45,14.4-close),V(0,1.65,4.52),Math.min(112,field));
+  const focus=who.position.clone();
+  // Keep the arc in view during the outlet instead of orbiting the inbound player.
+  if(clear)focus.set(g.pos[0][0],0,g.pos[0][1]);
+  else if(passer){
+    const from=off+g.lastPass.from,to=off+g.lastPass.to;
+    const q=aiPass?(g.posTime-g.delay*.44)/.38:g.time/.42;
+    focus.lerpVectors(ps[from].g.position,ps[to].g.position,ease(clamp(q,0,1)));
   }
+  courtCamera(g,W/H,focus,air,u,close,ui.calm);
+  if(close&&!solo&&!range){
+    // Avoid a teammate occupying the lens when the ball is in the paint.
+    const axis=cam.getWorldDirection(V());
+    for(let i=0;i<ps.length;i++){
+      const body=ps[i].g;
+      if(i!==owner&&body.position.clone().sub(cam.position).dot(axis)<2.05)body.visible=false;
+    }
+  }
+  if(map)map(ps,clear&&g.time<.69?off+1:owner,target,ball.position);
   arena.update(ui);gl.render(scene,cam);
 }
 
