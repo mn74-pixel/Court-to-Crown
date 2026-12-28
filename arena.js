@@ -16,7 +16,7 @@ const careerCourts=[
 window.CourtArena=({scene,floor,sun,tex,street,extras})=>{
  const T=THREE,root=new T.Group(),yard=floor.material.map;
  scene.add(root);
- let fans=[],clockPanel,digits, last='',seed,stream,lights=[],ticker,confetti;
+ let terrace=null,fans=[],clockPanel,digits, last='',seed,stream,lights=[],ticker,confetti;
  const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
  const pick=a=>a[Math.floor(rnd()*a.length)];
  const put=(geo,props,y=0,z=5.5,x=0)=>{
@@ -100,13 +100,17 @@ window.CourtArena=({scene,floor,sun,tex,street,extras})=>{
    c.restore();
   })
  }
- function audience(n,a,b){
+ function audience(n,a,b,front){
   return tex(2048,512,(c,w,h)=>{
    c.fillStyle='#060b17';c.fillRect(0,0,w,h);
    const shirt=[b,b,b,'#48608b','#313c59','#172447','#6c758b','#201833',a,'#eee4cd'];
    for(let j=0;j<11;j++){
     let y=j*46+23;
     c.fillStyle='#2d3753';c.fillRect(0,y+23,w,2);
+    if(front&&j>=6){
+     c.fillStyle=j%2?'#0c142a':'#1b2743';c.fillRect(0,y-21,w,43);
+     continue;
+    }
     for(let i=0;i<64;i++){
      let x=i*32+rnd()*6,dy=y+rnd()*9;
      if(i%16<2){c.fillStyle=j%2?a:'#778292';c.fillRect(x,dy,32,3);continue}
@@ -317,7 +321,8 @@ window.CourtArena=({scene,floor,sun,tex,street,extras})=>{
   const profile=careerCourts[round],style=round<0?0:round%3;
   const key=n+l+caption+'/'+round+(practice?'/practice':'');
   if(last===key)return;last=key;seed=76+n+Math.max(round,0)*23;stream=null;fans=[];lights=[];ticker=confetti=clockPanel=null;digits=-1;
-  root.traverse(o=>{if(o.material){o.material.map?.dispose();o.material.dispose();o.geometry.dispose()}});root.clear();
+  terrace=null;
+  root.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.material){o.material.map?.dispose();o.material.dispose();o.geometry.dispose()}});root.clear();
   if(floor.material.map!==yard)floor.material.map.dispose();
   for(const o of street)o.visible=n===0&&!(practice&&o.userData.boundary);
   for(const o of extras)o.visible=false;
@@ -424,9 +429,10 @@ window.CourtArena=({scene,floor,sun,tex,street,extras})=>{
      panel.lookAt(0,panel.position.y,5.5);
     }
    }
+   terrace=Terrace.build(root,n,a,b,!!(profile&&style),rnd);
    let radius=11.8,y=1;
    for(let i=0;i<n-1;i++){
-    const crowd=band(radius,y,3.9,radius+4,audience(n,a,b),4+i);
+    const crowd=band(radius,y,3.9,radius+4,audience(n,a,b,i===0),4+i);
     fans.push({crowd,y:crowd.position.y});
     y+=3.88;radius+=4;
     const ring=band(radius-.13,y,.96,radius-.13,sign(i%2?city||'GHOST COURT':title,i%2===0),12+i*4);
@@ -474,6 +480,7 @@ window.CourtArena=({scene,floor,sun,tex,street,extras})=>{
   if(s.calm)return;
   const path=g?.phase==='air'&&g.flight?.path;
   const time=path&&path.through!=null?g.time-path.through*path.seconds:-1;
+  terrace?.(s.t,time);
   for(let i=0;i<fans.length;i++){
    const {crowd,y}=fans[i];
    const q=Math.min(1,Math.max(0,(time-.06*i)/.52));

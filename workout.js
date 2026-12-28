@@ -105,10 +105,11 @@ function open({tr,T,p,menu,day,earn,shop}){
   run=new AbortController();const {signal}=run;
   const [goal]=T.physical[k];
   let recent=false,value=p.reps[k],bonus=0,last=performance.now(),lastSignal=last,started=false;
-  layout(tr('Stop','Parar'),'<div class="wkLive"><div class="wkMonitor">'+(k?'<video id="wkVideo" autoplay muted playsinline></video><canvas id="wkBones"></canvas>'+(k===1?'<div id="wkDepth" aria-hidden="true"><i></i></div>':''):'<div class="wkBall">'+icon(0)+'</div><div id="wkLevel"></div>')+'</div><div class="wkScore"><small>'+names[k]+' · '+(k?cam:mic)+'</small><div><strong id="wkValue">'+value+'</strong> / '+goal+unit(k)+'</div><progress id="wkBar" value="'+value+'" max="'+goal+'"></progress><p id="wkCue" role="status"></p><button id="wkPause">'+tr('Pause & save','Pausa y guarda')+'</button></div></div>',true);
+  layout(tr('Stop','Parar'),'<div class="wkLive"><div class="wkMonitor">'+(k?'<video id="wkVideo" autoplay muted playsinline></video><canvas id="wkBones"></canvas>'+(k!==4?'<div id="wkDepth" aria-hidden="true"><i></i></div>':''):'<div class="wkBall">'+icon(0)+'</div><div id="wkLevel"></div>')+'</div><div class="wkScore"><small>'+names[k]+' · '+(k?cam:mic)+'</small><div><strong id="wkValue">'+value+'</strong> / '+goal+unit(k)+'</div><progress id="wkBar" value="'+value+'" max="'+goal+'"></progress><p id="wkCue" role="status"></p><button id="wkPause">'+tr('Pause & save','Pausa y guarda')+'</button></div></div>',true);
   const cue=get('wkCue');
   const prompts={
-   allow:tr('Allow access to start','Permite el acceso'),loading:tr('Loading movement tracker…','Cargando seguimiento…'),
+   shoulders:tr('Show your shoulders','Muestra los hombros'),hands:tr('Keep hands and feet in view','Muestra manos y pies'),feet:tr('Show both feet','Muestra ambos pies'),
+   counted:tr('Counted ✓','Repetición ✓'),allow:tr('Allow access to start','Permite el acceso'),loading:tr('Loading movement tracker…','Cargando seguimiento…'),
    frame:tr('Show your whole body','Muestra todo el cuerpo'),start:k===1?tr('Stand tall','De pie'):k===3?tr('Feet together','Junta los pies'):tr('Arms extended','Extiende los brazos'),
    down:k===3?tr('Open','Abre'):tr('Lower','Baja'),up:k===3?tr('Close','Cierra'):tr('Come up','Sube'),hold:tr('Holding','Mantén'),
    quiet:tr('Quiet for 1 second','Silencio 1 segundo'),go:tr('GO · 3 steady bounces','YA · 3 botes seguidos'),rhythm:tr('Keep the rhythm','Sigue el ritmo')
@@ -128,11 +129,17 @@ function open({tr,T,p,menu,day,earn,shop}){
    const now=performance.now();lastSignal=now;
    if(!started){last=now;started=true}
    if(k===0)get('wkLevel').style.setProperty('--level',data.meter);
-   if(k===1){
-    depth.style.setProperty('--progress',data.depth);
+   if(depth){
+    depth.style.setProperty('--progress',data.depth||0);
     depth.dataset.phase=data.cue;
+   }
+   if(k===1){
     status(data.cue!=='down'?data.cue:data.depth>.34?'lower':data.count||now-last<430&&value>0&&started&&recent?'counted':'down');
     if(data.count)recent=true;
+   }else if(k&&k!==4&&(data.count||now-last<420&&recent)){
+    recent=true;status('counted');
+   }else if(k&&data.cue&&(!['frame','start'].includes(data.cue)||now-last<7500)){
+    status(data.cue);
    }else if(now-last>7500&&!data.count){
     const advice=tr(['Try a quieter spot. Keep a steady beat.','Step back and show your feet.','Turn sideways. Show both hands.','Keep hands and feet in view.','Turn sideways. Show your feet.'],
       ['Busca silencio y mantén el ritmo.','Aléjate hasta mostrar los pies.','Ponte de lado. Muestra las manos.','Muestra manos y pies.','Ponte de lado. Muestra los pies.'])[k];

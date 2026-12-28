@@ -27,24 +27,35 @@ class Bounce {
  }
  measure(a,wide){
   const t=++this.clock;
-  // First second is for room noise. Require an abrupt low-frequency attack,
-  // then a second frame of resonance. Reject a lone click and the return echo.
+  // Observe 70 ms of the impact. A hand clap has little bass and a
+  // sustained tone does not decay. Compare energy, not microphone gain.
   if(t<=100)this.floor+=.08*(a-this.floor);
   else this.floor+=(a<this.floor?.055:.003)*(Math.min(a,4*this.floor)-this.floor);
-  const gate=Math.max(.0014,this.floor*3.4,this.avg*2.35);
+  const gate=Math.max(.00085,this.floor*3.4,this.avg*2.35);
   let count=0;
-  if(this.attack){
-   if(a>this.attack*.32&&a>wide*.19){
-    const gap=t-this.last;
-    if(gap>128||this.gap&&Math.max(gap/this.gap,this.gap/gap)>1.85)this.run=0;
-    this.gap=this.run?gap:0;this.run++;this.last=t;
-    count=this.run===3?3:this.run>3?1:0;
-   }
-   this.attack=0;
+  if(!this.attack&&t>100&&t-this.last>=22&&a>gate&&a>wide*.19){
+   this.attack={start:t,bass:0,total:0,peak:0,resonance:0,front:0};
   }
-  if(t>100&&t-this.last>=22&&a>gate&&a>wide*.24)this.attack=gate;
+  const hit=this.attack;
+  if(hit){
+   hit.bass+=a*a;hit.total+=wide*wide;
+   if(t-hit.start<2)hit.front+=a*a;
+   hit.peak=Math.max(hit.peak,a);
+   if(a>gate*.36&&a>wide*.39)hit.resonance++;
+   if(t-hit.start>=6){
+    this.attack=null;
+    const gap=hit.start-this.last;
+    // A late bass peak with a sharp treble attack is often backboard noise.
+    const ratio=hit.front<hit.bass*.5?.48:.40;
+    if(hit.resonance>=2&&hit.bass>ratio*hit.total&&a<hit.peak*.52){
+     if(gap>128||this.gap&&Math.max(gap/this.gap,this.gap/gap)>1.85)this.run=0;
+     this.gap=this.run?gap:0;this.run++;this.last=hit.start;
+     count=this.run===3?3:this.run>3?1:0;
+    }
+   }
+  }
   this.avg+=.13*(a-this.avg);
-  if(t-this.last>128)this.gap=this.run=0;
+  if(!this.attack&&t-this.last>128)this.gap=this.run=0;
   this.peak=Math.max(this.peak,a);
   if(count||t%6===0){
    this.send({count,run:this.run,ready:t>100,meter:Math.min(1,this.peak/Math.max(.009,7*this.floor)),time:t*.01});

@@ -1,0 +1,51 @@
+// Short-lived camera observations only. Never infer a whole pose or finish a
+// rep from a missing joint. Stretch the usable window around a squat's turn.
+(function(host){
+'use strict';
+class Tracking {
+ constructor(kind){this.kind=kind;this.reset()}
+ reset(){
+  this.counter=new host.Movement.Counter(this.kind);
+  this.feet=null;this.last=null;this.loss=null;this.lastResult=null;
+ }
+ frame(t,points,w,h){
+  if(w!==this.w||h!==this.h||t<this.last||this.last!==null&&t-this.last>640)this.reset();
+  this.w=w;this.h=h;this.last=t;
+  const kind=this.kind;
+  let m=host.Movement.posture(kind,points,w,h),assisted=false;
+  if(kind===1&&points?.length>=29){
+   if(m){
+    if(!this.counter.ref||Math.abs(m.ankle-this.counter.ref.ankle)<.13*this.counter.ref.span)
+     this.feet={t,joints:points.slice(27,29),knees:points.slice(25,27)};
+   }else if(this.counter.ref&&this.counter.phase==='down'&&this.feet&&t-this.feet.t<=300){
+    const fixed=points.slice();
+    for(let i=0;i<2;i++){
+     const a=points[27+i],k=points[25+i],prior=this.feet.knees[i];
+     if(a?.visibility<.38&&k?.visibility>=.62&&prior?.visibility>=.62&&
+         Math.abs(k.y-prior.y)*h<.2*this.counter.ref.span&&Math.abs(k.x-prior.x)*w<.32*this.counter.ref.span)
+      fixed[27+i]=this.feet.joints[i];
+    }
+    m=host.Movement.posture(kind,fixed,w,h);
+    // Only bridge a turn after a measured descent, never start calibration.
+    if(!m||this.counter.filter.depth<.055||m.top&&m.span>.91*this.counter.ref.span)m=null;
+    else assisted=true;
+   }
+  }
+  const state=this.counter.step(t,m);
+  if(m&&!assisted){this.loss=null;this.lastResult=state}
+  else{
+   this.loss??=t;
+   if(!m&&this.lastResult&&t-this.loss<150&&kind!==4)
+    return {...this.lastResult,count:0,tracked:false};
+   if(t-this.loss>400){
+    const seen=i=>points?.[i]?.visibility>.48&&points[i].y>0&&points[i].y<1;
+    if(!seen(11)&&!seen(12))state.cue='shoulders';
+    else if(kind===2||kind===3)state.cue='hands';
+    else if(!seen(27)&&!seen(28))state.cue='feet';
+   }
+  }
+  return {...state,tracked:!!m&&!assisted&&state.cue!=='frame'};
+ }
+}
+host.RepTracking=Tracking;
+})(globalThis);

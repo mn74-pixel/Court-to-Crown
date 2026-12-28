@@ -18,6 +18,8 @@ On an open drive in solo career, hit the center of the gold window to dunk. Else
 
 After a shot in solo career play or shooting practice, pause and choose **Last shot / ½×**. Close it to return to the pause menu. Playback uses the same ball path, without advancing either clock, awarding points, replaying sound events or writing to the profile. Live and spectator games do not pause for replays.
 
+The active lineup uses continuous elbow meshes, separate fingers and two pose-driven garment folds in `anatomy.js`. The match selects expressions on stock and illustrated heads. Photo heads retain the chosen expression. `terrace.js` batches the nearest spectator rows and animates their cheers at a reduced update rate. Run `node tests/anatomy.js` to check geometry and animation isolation.
+
 Player geometry, time-based poses, net simulation and broadcast graphics live in athlete.js, motion.js, net.js and presentation.js. Test the numerical models with node tests/motion.js, node tests/ball.js and node tests/tour.js.
 
 ## Private live games
@@ -66,7 +68,9 @@ Open **Practice → Real training** on HTTPS or localhost. The first tip in each
 - Pause at any time and continue the same day. Progress is local. Each set pays once per day, up to 39 credits total. Activity time is estimated only on accepted events, separately from the existing 10-minute daily goal. Camera or microphone access ends on pause, exit, backgrounding, inactivity or completion.
 - **Recovery** lets you buy and equip two permanent cosmetic shoe colors and a fictional one-game shake that gives a wider crossover window. All purchases use game credits. The local save and counters are not suitable for real-money transactions or verified competitions.
 
-The exercise catalog and payout limits are in `real-rules.js`. Append new slots to preserve old saves. `sensors.js` handles permissions and stream lifetime. `movement.js`, `squat.js` and `bounce.js` are pure counters testable without devices. `workout.js` and `coach.js` handle controls and hints. Run `node tests/physical.js` and `node tests/squat.js` for sensor and reward regression checks. Run `node tests/review.js` for coach and ball checks.
+The exercise catalog and payout limits are in `real-rules.js`. Append new slots to preserve old saves. `sensors.js` handles permissions and stream lifetime. `movement.js`, `squat.js` and `bounce.js` are pure counters testable without devices. `workout.js` and `coach.js` handle controls and hints. `tracking.js` handles short gaps in a session. During an observed squat descent it can briefly use the last visible ankles for up to 300 ms if the knees remain visible and close. A return must be measured to count. Changing video dimensions discards unfinished movements. Push-ups require shoulder travel relative to the hands. Jacks allow 175 ms between arm and leg extension. Plank time excludes gaps above 300 ms. The audio detector compares bass energy and decay in 70 ms windows.
+
+Run `node tests/physical.js`, `node tests/tracking.js` and `node tests/squat.js` for sensor and reward regression checks. Run `node tests/review.js` for coach and ball checks.
 
 ## The driveway
 

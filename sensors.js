@@ -26,7 +26,7 @@ window.WorkoutSensors={async capture({kind,signal,video,canvas,update,fail,statu
  if(signal.aborted){stop(stream);return}
  for(const track of stream.getTracks())track.onended=()=>{if(!signal.aborted)fail('ended')};
  if(audio){
-  await context.audioWorklet.addModule('./bounce.js?v=25');
+  await context.audioWorklet.addModule('./bounce.js?v=34');
   if(signal.aborted)return;
   source=context.createMediaStreamSource(stream);
   node=new AudioWorkletNode(context,'court-meter');
@@ -43,7 +43,7 @@ window.WorkoutSensors={async capture({kind,signal,video,canvas,update,fail,statu
  if(signal.aborted)return;
  model=await PoseLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:'models/pose_lite.bin',delegate:'CPU'},runningMode:'VIDEO',numPoses:1});
  if(signal.aborted){model.close();return}
- const counter=new Movement.Counter(kind);
+ const counter=new RepTracking(kind);
  const feed=document.createElement('canvas'),ctx=feed.getContext('2d',{alpha:false});
  const overlay=canvas.getContext('2d');
  const edges=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[24,26],[25,27],[26,28]];
@@ -58,17 +58,17 @@ window.WorkoutSensors={async capture({kind,signal,video,canvas,update,fail,statu
   const w=Math.round(video.videoWidth*scale),h=Math.round(video.videoHeight*scale);
   if(!w||!h)return;
   if(w!==feed.width||h!==feed.height){
-   if(kind===1)counter.reset();
+   counter.reset();
    canvas.width=feed.width=w;canvas.height=feed.height=h;
   }
   try{
    ctx.drawImage(video,0,0,w,h);
    const p=model.detectForVideo(feed,t).landmarks[0];
-   const state=Movement.posture(kind,p,w,h);
+   const result=counter.frame(t,p,w,h);
    overlay.clearRect(0,0,w,h);
-   const result=counter.step(t,state);
+
    if(p){
-    overlay.lineWidth=4;overlay.lineCap='round';overlay.strokeStyle=state&&(kind!==1||result.ready)?'#7effd3':'#ffb341';
+    overlay.lineWidth=4;overlay.lineCap='round';overlay.strokeStyle=result.tracked&&(kind!==1||result.ready)?'#7effd3':'#ffb341';
     overlay.beginPath();
     for(const [a,b] of edges){
      if(p[a].visibility<.53||p[b].visibility<.53)continue;

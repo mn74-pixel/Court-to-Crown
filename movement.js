@@ -9,8 +9,12 @@ function angle(a,b,c){
  return Math.acos(Math.min(1,Math.max(-1,cos)))*180/Math.PI;
 }
 function posture(kind,points,w,h){
- if(!points||points.length<29)return null;
- const p=points.map(a=>({x:a.x*w,y:a.y*h,v:a.x>.005&&a.x<.995&&a.y>.005&&a.y<.995?a.visibility??1:0}));
+ if(!points||points.length<29||!(w>0&&h>0))return null;
+ const p=Array.from({length:29},(_,i)=>{
+  const a=points[i],v=a?.visibility??1;
+  return a&&a.x>.005&&a.x<.995&&a.y>.005&&a.y<.995&&Number.isFinite(v)?
+    {x:a.x*w,y:a.y*h,v}:{x:0,y:0,v:0};
+ });
  const confidence=ids=>Math.min(...ids.map(i=>p[i].v));
  if(kind===1)return host.Squat.read(p,h,angle);
  if(kind===3){
@@ -19,7 +23,9 @@ function posture(kind,points,w,h){
   if(span<.06*w||p[27].y-p[11].y<.35*h)return null;
   const high=p[15].y<p[11].y-.38*span&&p[16].y<p[12].y-.38*span;
   const low=p[15].y>p[11].y+.5*span&&p[16].y>p[12].y+.5*span;
-  return {top:low&&gap<span*1.28,bottom:high&&gap>span*1.36};
+  const wide=gap>span*1.36,closed=gap<span*1.28;
+  return {top:low&&closed,bottom:high&&wide,wide,high,low,closed,
+    depth:Math.min(1,Math.max(0,(gap/span-1)/.75))};
  }
  const need=kind===2?[11,13,15,23]:[11,13,23,27];
  const left=confidence(need),right=confidence(need.map(i=>i+1));
@@ -36,38 +42,61 @@ function posture(kind,points,w,h){
   const hips=(p[23].y+p[24].y)/2;
   if(dist(p[15],p[16])<dist(p[11],p[12])*.85||arms<h*.06||
      Math.min(p[15].y,p[16].y)<hips-h*.04||hips-(p[11].y+p[12].y)/2>arms*.9)return null;
-  const bend=Math.min(angle(p[11],p[13],p[15]),angle(p[12],p[14],p[16]));
-  return {top:bend>137,bottom:bend<121,arms,base:(p[15].y+p[16].y)/2};
+  const angles=[angle(p[11],p[13],p[15]),angle(p[12],p[14],p[16])];
+  const bend=Math.min(...angles);
+  return {top:bend>137,bottom:bend<121&&Math.max(...angles)<152,view:2,arms,base:(p[15].y+p[16].y)/2};
  }
  if(a.v<.46||length<w*.32||Math.abs(s.y-a.y)>length*.52||angle(s,b,a)<145||e.y<s.y-.04*length)return null;
- if(kind===4)return {hold:e.y>s.y+.06*length&&Math.abs(e.x-s.x)<length*.25};
+ if(kind===4){
+  const straight=n.v<.46||angle(b,n,a)>143;
+  return {hold:straight&&e.y>s.y+.06*length&&Math.abs(e.x-s.x)<length*.25};
+ }
  const elbow=angle(s,e,r),arm=dist(s,e)+dist(e,r),reach=(r.y-s.y)/arm;
  if(arm<.16*length||r.y<=s.y)return null;
- return {top:elbow>146&&reach>.68,bottom:elbow<117&&reach<.8};
+ return {top:elbow>146&&reach>.68,bottom:elbow<117&&reach<.8,arms:r.y-s.y,base:r.y,view:1};
 }
 class Counter{
  constructor(kind){if(kind===1)return new host.Squat.Tracker();this.kind=kind;this.last=null;this.fraction=0;this.reset()}
- reset(){this.ref=null;this.phase='start';this.candidate=null;this.valid=null;this.held=false}
+ reset(){this.switchAt=null;this.openHands=this.openFeet=-Infinity;this.ref=null;this.phase='start';this.candidate=null;this.valid=null;this.held=false}
  step(t,pose){
   const dt=this.last===null?0:t-this.last;this.last=t;
   if(dt<0||dt>650||this.valid!==null&&t-this.valid>550)this.reset();
   if(!pose){this.candidate=null;this.held=false;return {cue:'frame',count:0}}
   this.valid=t;
   if(this.kind===4){
-   if(pose.hold&&this.held)this.fraction+=dt;
+   if(pose.hold&&this.held&&dt<=300)this.fraction+=dt;
    this.held=pose.hold;
    const count=Math.floor(this.fraction/1000);this.fraction-=count*1000;
-   return {cue:this.held?'hold':'frame',count};
+   return {cue:this.held?'hold':'frame',count,depth:this.fraction/1000};
   }
   let count=0;
   if(this.phase!=='start'&&t-this.start>14000)this.reset();
+  let depth=pose.depth||0;
+  if(this.kind===3&&this.phase==='down'){
+   if(pose.high)this.openHands=t;
+   if(pose.wide)this.openFeet=t;
+   if(pose.top)this.openHands=this.openFeet=-Infinity;
+   // Feet may already be closing while hands reach the apex.
+   if((pose.high||pose.wide)&&t-Math.min(this.openHands,this.openFeet)<=175)pose={...pose,bottom:true};
+  }
   if(pose.arms){
+   pose={...pose};
+   if(this.ref&&pose.view!==this.ref.view){
+    this.switchAt??=t;this.candidate=null;
+    if(t-this.switchAt<270)return {cue:'frame',count:0};
+    this.reset();
+   }
+   this.switchAt=null;
    if(this.ref&&Math.abs(pose.base-this.ref.base)>this.ref.arms*.22)this.reset();
    if(this.ref){
-    pose.top=pose.top&&pose.arms>this.ref.arms*.87;
+    depth=Math.min(1,Math.max(0,(1-pose.arms/this.ref.arms)/.32));
+    pose.top=pose.top&&pose.arms>this.ref.arms*.84;
     pose.bottom=pose.bottom&&pose.arms<this.ref.arms*.78;
    }
-   if(pose.top&&(!this.ref||pose.arms>this.ref.arms))this.ref=pose;
+   if(pose.top){
+    if(!this.ref)this.ref={...pose};
+    else for(const key of ['arms','base'])this.ref[key]+=.16*(pose[key]-this.ref[key]);
+   }
   }
   const want=this.phase==='down'?pose.bottom:pose.top;
   if(!want)this.candidate=null;
@@ -76,12 +105,12 @@ class Counter{
    if(this.phase==='start'){this.start=t;this.phase='down'}
    else if(this.phase==='down'){this.phase='up';this.bottom=t}
    else if(t-this.bottom>=95&&t-this.start>=(this.kind===3?300:450)){
-    count=1;this.phase='down';this.start=t;
+    count=1;this.phase='down';this.start=t;this.openHands=this.openFeet=-Infinity;
    }
    this.candidate=null;
   }
   if(this.phase==='down'&&pose.top)this.start=t-70;
-  return {cue:this.phase,count};
+  return {cue:this.phase,count,depth};
  }
 }
 host.Movement={posture,Counter};

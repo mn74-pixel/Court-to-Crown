@@ -29,7 +29,7 @@ function read(p,h,angle){
 class Tracker{
  constructor(){this.reset()}
  reset(){
-  this.phase='start';this.ref=null;this.last=null;this.valid=null;this.filter=null;
+  this.glitch=null;this.phase='start';this.ref=null;this.last=null;this.valid=null;this.filter=null;
   this.candidate=null;this.peak=0;this.prep=null;this.start=null;this.bottom=null;
  }
  result(cue,depth=0,count=0){
@@ -60,16 +60,22 @@ class Tracker{
    if(!this.prep||Math.abs(m.span-this.prep.span)>.062*this.prep.span){
     this.prep=m;this.candidate=t;
    }
-   if(!this.confirm(t,true,210))return this.result('calibrating');
+   if(!this.confirm(t,true,195))return this.result('calibrating');
    this.ref={...m};this.phase='down';this.filter={depth:0,body:0,thigh:0};
    return this.result('down');
   }
   const r=this.ref;
   // Ignore a moving phone, a cut to another player, or a step out of frame.
+  if(this.start!==null&&t-this.start>14000){this.reset();return this.result('start')}
   if(Math.abs(m.ankle-r.ankle)>.22*r.span||Math.abs(m.shin-r.shin)>.48*r.shin||
-    m.span>1.23*r.span||this.start!==null&&t-this.start>14000){
+    m.span>1.23*r.span){
+   // A bad ankle estimate for one or two samples is not a new person.
+   this.glitch??=t;
+   this.candidate=null;
+   if(t-this.glitch<195)return this.result('frame',this.filter.depth);
    this.reset();return this.result('start');
   }
+  this.glitch=null;
   const f=this.filter,alpha=1-Math.exp(-Math.min(gap,200)/48);
   const smooth=(key,x)=>f[key]+=alpha*(x-f[key]);
   const depth=smooth('depth',(r.span-m.span)/r.span);
