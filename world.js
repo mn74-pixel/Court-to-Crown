@@ -690,7 +690,7 @@ return {
   lineup,bench,halfCourt,SKIN, HAIR, JERSEY,
   init(c) { gl = new T.WebGLRenderer({ canvas: c, antialias: true, powerPreference: 'high-performance' }); gl.shadowMap.enabled = true; gl.shadowMap.type = T.PCFShadowMap; scene = new T.Scene(); cam = new T.PerspectiveCamera(45, 1, .1, 260); build(); },
   size(w, h, dpr) { W = w; H = h; gl.setPixelRatio(dpr); gl.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); },
-  venue(n,l,caption,practice=false){arena?.select(n,l,caption,practice)},
+  venue(n,l,caption,practice=false,round=-1){arena?.select(n,l,caption,practice,round)},
   player(av, ex, img) { me && me.free(); me = new Player(av, ex, img); scene.add(me.g); },
   rival(av, ex) { ghost && ghost.free(); ghost = new Player(av, ex, null, true); scene.add(ghost.g); },
   /** s: {mode,i,u,gu,res,gres,load,beat,t,levels,calm,hot} ; returns the ball's place on screen */

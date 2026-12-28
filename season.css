@@ -216,3 +216,4 @@
 @media(max-width:350px){#bench21{padding:10px}#bench21 .line21{font-size:14px}#bench21 small{font-size:12px}}
 #bench21 header,.box21 header{position:static}
 #bench21 header{background:none;padding:0}
+#tour small.gain23,#recap .gain23{color:var(--mint);margin-top:5px}

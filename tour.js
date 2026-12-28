@@ -3,6 +3,7 @@
 'use strict';
 const clubs=['Brick Lane','West Park','Block Kings','Forge','City North','Academy','Harbor','Capital','Nationals','Lisbon','Riga','Belgrade','Canada','Spain','USA'];
 const total=clubs.length, goal=600, prices=[8,18,12];
+const trainingXP=3;
 const rewards=[40,16,6,4];
 const clamp=(x,a,b)=>Math.max(a,Math.min(x,b));
 function dateId(t=new Date()){return Math.round(Date.UTC(t.getFullYear(),t.getMonth(),t.getDate())/86400000)}
@@ -10,7 +11,7 @@ const num=(n,max=1e8)=>Number.isInteger(n)&&n>=0&&n<=max?n:0;
 function load(s={},day=dateId()){
  s=s||{};
  const arr=(x,l,m)=>Array.from({length:l},(_,i)=>num(x?.[i],m));
- const p={day:num(s.day)||day,active:Number.isFinite(s.active)?clamp(s.active,0,86400):0,
+ const p={driveway:s.driveway===true,day:num(s.day)||day,active:Number.isFinite(s.active)?clamp(s.active,0,86400):0,
   practice:arr(s.practice,4,1e8),previous:null,round:num(s.round,total),start:num(s.start),missed:num(s.missed),streak:num(s.streak),days:num(s.days),
   coins:num(s.coins),wins:num(s.wins),played:num(s.played),skills:arr(s.skills,4,1e8),
   boosts:arr(s.boosts,3,5),cups:num(s.cups),records:[],bracket:[]};
@@ -49,6 +50,11 @@ function add(p,day,seconds){
 }
 const form=p=>1-Math.min(p.missed,12)*.0025;
 const level=(p,i)=>Math.min(10,Math.floor(Math.sqrt(p.skills[i]/4)));
+function warmUp(p){
+ if(p.driveway)return false;
+ p.driveway=true;p.skills[0]+=16;p.skills[2]+=4;
+ return true;
+}
 function buy(p,i){
  if(!Number.isInteger(i)||i<0||i>2||!prices[i]||p.coins<prices[i]||p.boosts[i]>=[3,5,3][i])return false;
  p.boosts[i]++;p.coins-=prices[i];return true;
@@ -127,11 +133,19 @@ class Game{
   this.phaseTo(how==='clear'?'clear':how==='board'?'board':how==='check'&&!this.training?'check':'live');
   if(how==='board'){this.pos[0]=[this.side*1.3,1.8];this.drive=1;this.plan='putback'}
  }
+ // The marker and the shot resolution use the same release interval.
+ get center(){
+  if(this.training||this.exhibition||this.sequence===1&&!this.assist&&!this.drive)return .5;
+  return [.48,.6,.42,.55,.44,.58,.51][(this.sequence+3*this.shooter+2*Math.abs(this.drive)+this.round)%7];
+ }
  get width(){
-  const p=this.p,s=this.range===1?.195:.126;
-  const space=this.open*(.035-.023*this.diff);
-  const bonus=level(p,2)*.002+p.boosts[1]*.003+((this.used||p.boosts)[0]?.012:0);
-  return (s+space+bonus-this.diff*(this.range===1?.022:.067))*form(p);
+  const p=this.p,close=this.range===1;
+  if(this.training)return (close?.16:.108)*form(p);
+  const base=close?.075-.021*this.diff:.026-.004*this.diff;
+  const space=this.open*(this.drive?.012+.002*level(p,0):.003+.00135*level(p,1));
+  const skill=level(p,2)*(close?.008:.0046);
+  const help=p.boosts[1]*.002+((this.used||p.boosts)[0]?.009:0);
+  return (base+space+skill+help)*form(p);
  }
  get range(){return range(...this.pos[this.shooter])}
  // Each set specifies dribbles rather than absolute directions. Keep possession
@@ -207,12 +221,17 @@ class Game{
  get period(){return this.mode==='handle'?this.handles.duration:1.55-this.diff*.29}
  get needle(){return (this.posTime/this.period)%1}
  get window(){return this.mode==='handle'?(.22+level(this.p,0)*.004)*form(this.p):this.width}
- get defenseWindow(){return (.44+level(this.p,3)*.008+((this.used||this.p.boosts)[2]?.09:0)-.12*this.diff)*form(this.p)}
+ get defenseWindow(){
+  if(this.training)return .32*form(this.p);
+  return (.14+.022*level(this.p,3)+((this.used||this.p.boosts)[2]?.055:0)-.042*this.diff)*form(this.p);
+ }
+ get showLane(){return this.training||!this.attack||this.aiMoved||this.plan==='putback'}
+ get crossWindow(){return Math.max(this.width,(.113+level(this.p,0)*.009-.041*this.diff)*form(this.p))}
  get recipients(){return [1,0,2].filter(j=>j!==this.shooter)}
- get dist(){return Math.abs(this.needle-.5)}
+ get dist(){return Math.abs(this.needle-this.center)}
  train(i,yes){
   this.reps++;this.combo=yes?this.combo+1:0;this.best=Math.max(this.combo,this.best);
-  if(yes){this.good++;this.p.skills[i]++;this.p.practice[i]++;if(this.p.practice[i]%rewards[i]===0)this.p.coins++}
+  if(yes){this.good++;this.p.skills[i]+=trainingXP;this.p.practice[i]++;if(this.p.practice[i]%rewards[i]===0)this.p.coins++}
  }
  act(key){
   if(this.done||this.phase!=='live'||this.cool>0)return false;
@@ -223,11 +242,11 @@ class Game{
   const dir=key.endsWith('L')?-1:1,correct=dir===this.side;
   if(this.attack){
    if(key==='shoot'&&this.jump<0){this.jump=this.posTime;return true}
-   if(key.startsWith('cross')&&this.jump<0&&!this.read){this.read=dir;this.cool=.18;this.say(correct?'cutoff':'beaten',.5);return true}
+   if(key.startsWith('cross')&&this.jump<0&&!this.read&&this.showLane){this.read=dir;this.cool=.18;this.say(correct?'cutoff':'beaten',.5);return true}
    return false;
   }
   if(key.startsWith('cross')&&this.mode==='match'&&!this.drive){
-   const ok=correct&&this.dist<=Math.max(this.width,(.205+level(this.p,0)*.004-.038*this.diff)*form(this.p));
+   const ok=correct&&this.dist<=this.crossWindow;
    this.oldHand=-this.side;this.hand=dir;this.handAt=this.elapsed;
    if(!ok){this.turnover(correct?'steal':'trap');return true}
    this.throughLegs=this.dist<=.065;
@@ -243,7 +262,7 @@ class Game{
   }
   if(key==='shoot'&&['shoot','match'].includes(this.mode)){
    const ok=this.dist<=this.width;
-   this.release(ok,this.dist<.045,this.needle<.5?-1:1);return true;
+   this.release(ok,this.dist<Math.min(.045,this.width*.55),this.needle<this.center?-1:1);return true;
   }
   return false;
  }
@@ -326,8 +345,9 @@ class Game{
     const jump=this.jump>=0&&this.delay-this.jump<=this.defenseWindow;
     const read=this.read===this.side,stop=jump&&read;
     if(this.training)this.train(3,stop);else if(stop)this.p.skills[3]++;
-    const rate=(this.range===2?.41:.62)+this.diff*.26
-      -(jump?.24-.09*this.diff:0)-(read?.14:0)-(stop?.15-.09*this.diff:0);
+    const defense=level(this.p,3);
+    const rate=(this.range===2?.56:.76)+this.diff*.18
+      -(jump?.10+.008*defense:0)-(read?.06+.004*defense:0)-(stop?.12+.009*defense:0);
     const ok=this.training?!stop:this.rng()<clamp(rate,.05,.93);
     this.say(stop?'contest':this.jump<0?'jump':'beaten');
     this.release(ok,ok&&this.rng()<.55,this.side);
@@ -337,5 +357,5 @@ class Game{
   }
  }
 }
-host.Tour={spacePlayers,Game,clubs,total,prices,rewards,dateId,calendar,roll,load,add,form,level,buy,settle,goal,drill,range,circuit,advance};
+host.Tour={warmUp,trainingXP,spacePlayers,Game,clubs,total,prices,rewards,dateId,calendar,roll,load,add,form,level,buy,settle,goal,drill,range,circuit,advance};
 })(typeof window==='undefined'?globalThis:window);

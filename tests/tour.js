@@ -39,9 +39,9 @@ const live=(p,rand=seed())=>{const g=new T.Game(p,'match',p.round,rand);tick(g,.
  h.release(true,true,1);tick(h,2);assert(h.done);assert.equal(h.score[0],22);
  const m=live(p);m.clock=.1;m.posTime=m.period*.5;assert(m.act('shoot'));tick(m,2);assert(m.done);assert.equal(m.score[0],2);
  const n=live(p);n.score=[20,19];n.posTime=n.period*.5;n.act('shoot');tick(n,2);assert(n.done);assert.equal(n.score[0],22);
- const t=live(p);t.posTime=t.period*.5;t.act(t.side<0?'crossL':'crossR');tick(t,1.76);assert.equal(t.range,1);assert(t.act('shoot'));tick(t,2);assert.equal(t.score[0],1);assert.equal(t.phase,'clear');assert(!t.act('shoot'));
+ const t=live(p);t.posTime=t.period*.5;t.act(t.side<0?'crossL':'crossR');tick(t,1.03);t.posTime=t.center*t.period;assert.equal(t.range,1);assert(t.act('shoot'));tick(t,2);assert.equal(t.score[0],1);assert.equal(t.phase,'clear');assert(!t.act('shoot'));
  const b=live(p,()=>0);b.act('shoot');tick(b,2);assert.equal(b.stats[0].reb,1);assert.equal(b.phase,'board');
- const r=live(p);r.act(r.side<0?'passL':'passR');tick(r,1.2);r.act('shoot');tick(r,2);assert.equal(r.stats[0].ast,1);
+ const r=live(p);r.act(r.side<0?'passL':'passR');tick(r,.45);r.posTime=r.center*r.period;r.act('shoot');tick(r,2);assert.equal(r.stats[0].ast,1);
 }
 {
  const p=T.load();for(const mode of T.drill){
@@ -114,7 +114,7 @@ const live=(p,rand=seed())=>{const g=new T.Game(p,'match',p.round,rand);tick(g,.
  for(const round of [0,6,14]){
   const p=T.load({skills:[0,0,400,0],boosts:[1,5,0],round}),g=live(p);
   assert(g.act(g.side<0?'passL':'passR'));tick(g,.5);
-  g.posTime=g.period*(.5+g.window-.0001);assert(g.act(g.side<0?'crossL':'crossR'));assert.equal(g.phase,'drive');
+  g.posTime=g.period*(g.center+g.window-.0001);assert(g.act(g.side<0?'crossL':'crossR'));assert.equal(g.phase,'drive');
  }
  const p=T.load();
  for(let i=0;i<4;i++){
@@ -164,4 +164,34 @@ console.log('Clock correction, end-of-circuit defense, crossover window and prac
   assert.equal(m.phase,'drive');assert.equal(m.range,1);
  }
  console.log('Handles: both hands, adaptive pace, gesture timing, idle, rewards, circuit and match variants OK.');
+}
+{
+ const p=T.load({round:6,coins:12,played:8});
+ assert(T.warmUp(p));assert(!T.warmUp(T.load(p)));
+ assert.deepEqual(p.skills,[16,0,4,0]);assert.equal(p.coins,12);assert.equal(p.round,6);
+ const rookie=T.load(),trained=T.load();
+ T.drill.forEach((mode,i)=>{
+  const g=new T.Game(trained,mode);
+  g.train(i,false);assert.equal(trained.skills[i],0);
+  for(let n=0;n<34;n++)g.train(i,true);
+  assert.equal(trained.skills[i],102);assert.equal(trained.practice[i],34);
+  assert.equal(T.level(trained,i),5);
+ });
+ for(let i=0;i<15;i++){
+  const fresh=new T.Game(T.load({...rookie,round:i}));
+  const expert=new T.Game(T.load({...trained,round:i}));
+  assert(fresh.width<expert.width&&fresh.defenseWindow<expert.defenseWindow);
+  assert(fresh.crossWindow<expert.crossWindow);
+  for(const g of [fresh,expert]){
+   tick(g,.9);
+   g.posTime=(g.center+.04)*g.period;assert(g.act('shoot'));assert.equal(g.flight.ok,g===expert);
+   g.newPoss(1,'check');tick(g,.9);assert(!g.showLane);
+   const side=g.side<0?'crossL':'crossR';
+   assert(!g.act(side));tick(g,g.delay*.5);assert(g.showLane);assert(g.act(side));
+   g.posTime=g.delay-.18;g.cool=0;assert(g.act('shoot'));tick(g,.2);
+   assert.equal(g.feedback,g===expert?'contest':'beaten');
+   g.newPoss(0,'check');assert(g.center>=g.width&&g.center+g.width<=1);
+  }
+ }
+ console.log('One-time driveway reward, drill growth, release and defensive windows in all rounds OK.');
 }

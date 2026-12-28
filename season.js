@@ -34,13 +34,13 @@ window.WorldRun=({$,S,show,now,fill,esc,lost})=>{
  const name=i=>tr(['The block','City league','National cup','Continental tour','World championship'],['El barrio','Liga local','Copa nacional','Gira continental','Campeonato mundial'])[i];
  const story=i=>tr(['The lights come on between the towers. Win your first game with the neighborhood crew.','A spot on the club roster is open. Beat three city rivals to earn it.','Three wins stand between you and the national team. Find the open shooter.','Your first international road trip. Cut off the drive before you jump.','Three elimination games. Win the final and bring the trophy home.'],['Se encienden las luces del barrio. Gana tu primer partido con tus amigos.','Hay una plaza en el club. Supera a tres rivales locales.','Tres victorias te separan de la selección. Busca al tirador libre.','Tu primera gira internacional. Cierra la penetración antes de saltar.','Tres eliminatorias. Gana la final y lleva el trofeo a casa.'])[i];
  const title=i=>i>=12?tr(['Quarterfinal','Semifinal','World final'],['Cuartos de final','Semifinal','Final mundial'])[i-12]:tr('Game ','Partido ')+(i%3+1)+' / 3';
- const court=(i,training=false)=>World.venue(training?0:venue(i),S.lang,training?'':(i>=12?title(i):name(venue(i))).toUpperCase(),training);
+ const court=(i,training=false)=>World.venue(training?0:venue(i),S.lang,training?'':(i>=12?title(i):name(venue(i))).toUpperCase(),training,training?-1:i);
  const drills=()=>tr(['Crossover','Passing lanes','Spot shooting','On-ball defense'],['Cambio de mano','Líneas de pase','Tiro por zonas','Defensa al balón']);
  const tips=()=>tr(['Swipe ← → or tap on gold. Swipe ↓ for a dribble between the legs.','Find the teammate with a clear passing lane.','Shoot when the white marker reaches gold.','Slide to the arrow, then contest in the gold zone.'],['Desliza ← → o pulsa en dorado. Desliza ↓ para botar entre las piernas.','Busca al compañero con línea de pase libre.','Tira cuando el indicador llegue al dorado.','Muévete hacia la flecha y salta en la zona dorada.']);
  const nav=()=>['tour','gym','route3','care'].map((a,i)=>'<button data-do="'+a+'" aria-pressed="'+(a===tab)+'">'+tr(['Career','Practice','Road','Recovery'],['Carrera','Entreno','Ruta','Cuidados'])[i]+'</button>').join('');
  const coin=()=>'<b class="cash">◈ '+p.coins+'</b>';
  const button=(a,v,cls='',off=false)=>'<button data-do="'+a+'" class="'+cls+'" '+(off?'disabled':'')+'>'+v+'</button>';
- const line=(i,mark)=>'<div class="rival3"><strong>'+num(i+1)+'</strong><span>'+T.clubs[i]+'<small>'+title(i)+'</small></span><b>'+mark+'</b></div>';
+ const line=(i,mark)=>'<div class="rival3"><strong>'+num(i+1)+'</strong><span>'+T.clubs[i]+'<small>'+careerCourts[i][0]+' · '+title(i)+'</small></span><b>'+mark+'</b></div>';
  const dailyBlock=()=>'<div class="routine"><div><b>'+tr('Daily practice','Entreno diario')+'</b><span>'+daily()+'</span></div><i><em style="width:'+Math.min(100,p.active/6)+'%"></em></i><small>'+tr('Streak · ','Racha · ')+p.streak+(p.streak===1?tr(' day',' día'):tr(' days',' días'))+' &nbsp; / &nbsp; '+tr('Form ','Forma ')+(T.form(p)*100).toFixed(2)+'%</small></div>';
  const champ=()=>tr('World champions','Campeones del mundo');
  const rules=()=>'<details><summary>'+tr('Rules & daily form','Reglas y forma diaria')+'</summary><p>'+tr('One hoop, two teams of three. Score 1 inside the arc or 2 outside. First to 21 or the leader at 10:00 wins. Tied? First to add two wins overtime. Shoot within 12 seconds. After a basket or defensive rebound the ball clears the arc automatically. Rebounds are simulated. No contact fouls or free throws.','Una canasta, dos tríos. 1 punto dentro del arco y 2 fuera. Gana quien llegue a 21 o lidere tras 10 minutos. En la prórroga gana quien sume 2 primero. Lanza en 12 segundos. Tras canasta o rebote defensivo el balón sale del arco automáticamente. Rebotes simulados. Sin faltas de contacto ni tiros libres.')+'</p><p>'+tr('Attack · tap Shoot on gold, or cross toward the arrow on gold to get closer. Pass to the marked side for a wider shooting window. Defense · match the arrow first, then contest once on gold. Keyboard · A/D move, Q/E pass, Space shoots or contests.','Ataque · tira en dorado o cambia de mano hacia la flecha en dorado para acercarte. Pasa al lado marcado para tirar con más margen. Defensa · sigue la flecha y salta una vez en dorado. Teclado · A/D mover, Q/E pasar, espacio tirar o saltar.')+'</p><p>'+tr('Starting the day after your first win, play 10 active minutes daily. Each missed day permanently reduces form by 0.25 percentage points. At 97% form, timing windows are 3% narrower.','Desde el día siguiente a tu primera victoria, juega 10 minutos activos al día. Cada día perdido resta 0,25 puntos porcentuales de forma permanentemente. Al 97 % de forma, el margen de tiempo se reduce un 3 %.')+'</p></details>';
@@ -135,7 +135,7 @@ window.WorldRun=({$,S,show,now,fill,esc,lost})=>{
   day();const i=stage(),v=venue(i),win=p.round===15;
   let html='<div class="nav3">'+nav()+'</div>';
   if(tab==='tour'){
-   html+='<div class="seasonHead"><div><small>3×3 &nbsp; / &nbsp; '+(win?'★ '+p.cups:num(i+1)+' / 15')+'</small><h2>'+(win?champ():name(v))+'</h2></div>'+coin()+'</div>';
+   html+='<div class="seasonHead"><div><small>3×3 &nbsp; / &nbsp; '+(win?'★ '+p.cups:num(i+1)+' / 15 · '+careerCourts[i][0])+'</small><h2>'+(win?champ():name(v))+'</h2></div>'+coin()+'</div>';
    if(!win){
     html+='<p class="sub">'+story(v)+'</p>'+button('match','<span>'+tr('Play','Jugar')+' &nbsp; / &nbsp; '+T.clubs[i]+'</span><small>'+title(i)+' ↗</small>','go seasonCTA',lost());
    }else html+='<p>'+tr('From the block to the world podium. Your trophies and skills stay with you.','Del barrio al podio mundial. Conservas tus trofeos y habilidades.')+'</p>'+button('again',tr('New season','Nueva temporada'),'go');
@@ -143,7 +143,13 @@ window.WorldRun=({$,S,show,now,fill,esc,lost})=>{
   }else if(tab==='gym'){
    html+=dailyBlock()+'<p class="sub">'+tr('Practice without limits. Active play adds up across sessions. Menus, pauses and idle time do not count.','Entrena sin límite. El tiempo activo se acumula entre sesiones. Menús, pausas e inactividad no cuentan.')+'</p>';
    html+=button('circuit','<span>'+tr('10-minute circuit','Circuito de 10 min')+'</span><small>4 × 2:30</small>','go seasonCTA',lost());
-   html+=T.drill.map((d,j)=>button(d,'<strong>0'+(j+1)+'</strong><span>'+drills()[j]+'<small>'+tips()[j]+'</small></span><b>'+T.level(p,j)+'/10</b>','drill3',lost())).join('');
+   const effect=tr(['More time to cross','Better looks after a pass','More time to shoot','More time to contest'],['Más tiempo para cambiar','Mejores tiros tras pase','Más tiempo para tirar','Más tiempo para defender']);
+   html+='<b>'+tr('Each good rep builds skill 3× faster than in a match.','Cada acierto suma el triple que en un partido.')+'</b>';
+   html+=T.drill.map((d,j)=>{
+    const lv=T.level(p,j),need=Math.ceil((4*(lv+1)**2-p.skills[j])/T.trainingXP);
+    const next=lv===10?tr('Max level','Nivel máximo'):need+(need===1?tr(' good rep to level up',' acierto para subir'):tr(' good reps to level up',' aciertos para subir'));
+    return button(d,'<strong>0'+(j+1)+'</strong><span>'+drills()[j]+'<small>'+tips()[j]+'</small><small class="gain23">'+effect[j]+' · '+next+'</small></span><b>'+lv+'/10</b>','drill3',lost());
+   }).join('');
    html+='<p class="sub">'+tr('Earn 1 credit for 40 dribbles, 16 passes, 6 makes or 4 stops in practice. Complete 10 minutes for 20 credits. After your first win the daily goal starts the next day. Each missed day costs 0.25 percentage points of form permanently, up to 3.','Gana 1 crédito por 40 botes, 16 pases, 6 canastas o 4 defensas exitosas en el entreno. Diez minutos suman 20 créditos. La meta diaria empieza al día siguiente de tu primera victoria. Cada día perdido resta 0,25 puntos porcentuales de forma permanentemente, hasta 3.')+'</p>'+button('log',tr('Log physical practice','Anotar entrenamiento físico'));
   }else if(tab==='route3'){
    html+='<h2>'+tr('Road to gold','Camino al oro')+'</h2><p>'+p.wins+' / '+p.played+tr(' games won · ',' victorias · ')+p.cups+' ★</p>';
@@ -278,7 +284,7 @@ window.WorldRun=({$,S,show,now,fill,esc,lost})=>{
   circuit=mode==='circuit'?T.circuit():null;
   game=watch?new Courtside.Exhibition(S.name,S.av[5]):new T.Game(p,circuit?T.drill[0]:mode,i);game.used=watch?[0,0,0]:train?[0,p.boosts[1],0]:p.boosts.slice();
   if(!train&&!watch){for(const k of [0,2])if(p.boosts[k])p.boosts[k]--;save()}
-  game.before=p.coins;game.unlock=p.round===i;
+  game.levels=T.drill.map((_,j)=>T.level(p,j));game.before=p.coins;game.unlock=p.round===i;
   paused=false;activeUntil=0;last=now();music=last;step=0;selected=-1;
   $('pause3').hidden=true;$('pauseGame').textContent='Ⅱ';$('resume3').textContent=tr('Resume','Continuar');
   $('leave3').textContent=train?tr('Finish practice','Terminar entreno'):tr('Leave game','Salir del partido');
@@ -308,6 +314,8 @@ window.WorldRun=({$,S,show,now,fill,esc,lost})=>{
    if(final)s+='<p>'+tr('You made it from the block to the world title.','Del barrio al título mundial.')+'</p>';
   }
   if(!circuit&&g.handles)s+='<div class="drillStats">'+[[tr('Sets','Series'),g.handles.finished],[tr('Best set','Mejor serie'),g.handles.finished?g.handles.best+'/8':'–'],[tr('Perfect','Perfectos'),g.handles.perfect]].map(([k,v])=>'<span>'+k+'<b>'+v+'</b></span>').join('')+'</div>';
+  const gains=g.levels.map((lv,j)=>T.level(p,j)>lv?drills()[j]+' '+lv+' → '+T.level(p,j):'').filter(Boolean);
+  if(gains.length)s+='<p class="gain23">'+tr('Level up! ','¡Subes de nivel! ')+gains.join(' · ')+'</p>';
   s+='<b>+ '+(p.coins-g.before)+' ◈</b>'+dailyBlock()+'<div class="pair">'+button('retry',tr('Again','Repetir'))+button('tour',tr('Career','Carrera'))+'</div>'+button('gym',tr('Practice','Entrenar'));
   $('recap').innerHTML=s;court(g.round,g.training);
  }
@@ -316,7 +324,7 @@ window.WorldRun=({$,S,show,now,fill,esc,lost})=>{
  };
  function drawUI(){
   const g=game,def=g.attack===1,shoot=g.mode==='shoot',pass=g.mode==='pass',handle=g.mode==='handle';
-  const id=[g.sequence,g.attack,g.shooter,g.drive,g.side,g.read,g.jump>=0,g.phase,g.handles?.set,g.handles?.index].join();
+  const id=[g.sequence,g.attack,g.showLane,g.shooter,g.drive,g.side,g.read,g.jump>=0,g.phase,g.handles?.set,g.handles?.index].join();
   const set=(el,v)=>{if($(el).textContent!==String(v))$(el).textContent=v};
   if(g.exhibition)return captainUI(g,set);
   if(id!==selected){
@@ -326,7 +334,8 @@ window.WorldRun=({$,S,show,now,fill,esc,lost})=>{
    const primary=def?tr('Contest','Saltar'):tr('Shoot','Tirar')+' · '+g.range;
    const canMove=!shoot&&!pass&&(def||!g.drive)&&(!def||!g.read)&&g.jump<0;
    const canPass=!def&&!handle&&!shoot;
-   if(handle)handlesUI(g);else $('keys3').innerHTML=(canPass?'<div>'+btn('passL','↖ '+feed,g.side<0)+btn('passR',feed+' ↗',g.side>0)+'</div>':'')+'<div>'+(canMove?btn('crossL','← '+move,g.side<0):'')+(!handle&&!pass?btn('shoot',primary):'')+(canMove?btn('crossR',move+' →',g.side>0):'')+'</div>';
+   if(handle)handlesUI(g);else $('keys3').innerHTML=(canPass?'<div>'+btn('passL','↖ '+feed,g.side<0)+btn('passR',feed+' ↗',g.side>0)+'</div>':'')+'<div>'+(canMove?btn('crossL','← '+move,g.showLane&&g.side<0):'')+(!handle&&!pass?btn('shoot',primary):'')+(canMove?btn('crossR',move+' →',g.showLane&&g.side>0):'')+'</div>';
+   if(def&&!g.showLane)for(const btn of $('keys3').querySelectorAll('[data-key^="cross"]'))btn.disabled=true;
    $('keys3').classList.toggle('locked',g.phase!=='live'||g.jump>=0);
    set('us3',handle?tr('Correct','Aciertos'):g.training?drills()[T.drill.indexOf(g.mode)]:S.name);
    set('them3',g.training?tr('Streak','Racha'):T.clubs[g.round]);
@@ -335,7 +344,7 @@ window.WorldRun=({$,S,show,now,fill,esc,lost})=>{
   }
   const pos=def?Math.min(1,g.posTime/g.delay):g.needle;
   const width=def?g.defenseWindow/g.delay:g.window*2;
-  $('zone3').style.width=100*width+'%';$('zone3').style.left=100*(def?1-width:(1-width)/2)+'%';
+  $('zone3').style.width=100*width+'%';$('zone3').style.left=100*(def?1-width:g.center-width/2)+'%';
   $('pin3').style.left=100*pos+'%';
   set('home3',handle?g.good:g.training?g.good+'/'+g.reps:g.score[0]);set('away3',g.training?g.combo:g.score[1]);
   set('time3',circuit?time(Math.ceil(600-circuit.seconds)):g.training?time(g.elapsed):g.ot?'OT':time(Math.ceil(g.clock)));
@@ -349,6 +358,7 @@ window.WorldRun=({$,S,show,now,fill,esc,lost})=>{
   }
   const dir=g.side<0?'←':'→';
   let instruction=def?g.read?tr('Contest on gold','Salta en dorado'):tr('Slide ','Cierra ')+dir+tr(' then contest on gold',' y salta en dorado'):pass?dir+tr(' Pass to the open player ',' Pase al libre ')+dir:tr('Shoot on gold','Tira en dorado')+(shoot||g.drive?'':tr(' or cross ',' o cambia ')+dir);
+  if(def&&!g.showLane)instruction=tr('Read the attack…','Observa el ataque…');
   if(g.phase==='drive')instruction=g.throughLegs?tr('Between the legs','Entre las piernas'):tr('Drive to the rim','Penetra hacia el aro');
   if(g.phase==='board')instruction=tr('Offensive rebound','Rebote ofensivo');
   if(g.phase==='lost')instruction=tr('Turnover','Pérdida');
@@ -436,7 +446,7 @@ window.WorldRun=({$,S,show,now,fill,esc,lost})=>{
   if(T.advance(circuit,game,active)){
    if(circuit.done){end();return}
    const previous=game;game=new T.Game(p,T.drill[circuit.block],previous.round);
-   lensUI(true);game.before=previous.before;game.used=previous.used;selected=-1;activeUntil=0;save();
+   lensUI(true);game.levels=previous.levels;game.before=previous.before;game.used=previous.used;selected=-1;activeUntil=0;save();
   }
   const g=game;
   for(const a of g.events.splice(0)){
@@ -448,7 +458,7 @@ window.WorldRun=({$,S,show,now,fill,esc,lost})=>{
   while(music<n+90){Beat.step(step++,(music-n)/1000,S.vibe,[1,1,+!!g.combo,+(g.score[0]>=5),+(g.score[0]>=15)],false);music+=150}
   World.halfCourt(g,sim,close,map.hidden?null:overhead);drawUI();
  }
- return {screen,frame,graphics,intro:calm=>Driveway.start({$,S,p,now,calm}),back:()=>{const was=fromTour;fromTour=false;return was?'tour':'home'},
+ return {screen,frame,graphics,intro:calm=>Driveway.start({$,S,p,now,calm,reward:()=>current()&&T.warmUp(p)&&save()}),back:()=>{const was=fromTour;fromTour=false;return was?'tour':'home'},
   classicTap(){oldTime=now();activeUntil=oldTime+6500},classic(n){count(n,(n-oldTime)/1000);oldTime=n},
   hero:()=>({round:stage(),tab,champ:p.round===15&&!game?.exhibition})};
 };

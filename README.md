@@ -1,6 +1,6 @@
 # Ghost Court
 
-An English and Spanish 3D basketball game. A short driveway warm-up introduces World Tour, a solo 3×3 career. **Shooting duels** opens the original rhythm game. Time ten shots against a rival’s ghost and save or share a highlight video. Music is optional. Challenge links preserve the shot timings and style without overriding a friend’s audio settings.
+An English and Spanish 3D basketball game. A four-stage driveway warm-up introduces World Tour, a solo 3×3 career. **Shooting duels** opens the original rhythm game. Time ten shots against a rival’s ghost and save or share a highlight video. Music is optional. Challenge links preserve the shot timings and style without overriding a friend’s audio settings.
 
 Plain HTML, CSS and JavaScript with no build step. To run it locally:
 
@@ -10,9 +10,16 @@ Then open http://localhost:8000. Opening index.html directly also works with man
 
 ## The driveway
 
-The one-time prologue starts before World Tour on a fresh save. Tap the scene or press **Shoot** when the white line reaches gold. Take three shots, then swipe left and right for four crossovers. Space shoots and A/D or the arrow keys change hands. Select **World Tour** to start your career. **Skip** dismisses the prologue permanently for this browser. Challenge links go straight to the duel.
+The one-time prologue starts before World Tour on a fresh save. Tap the scene or press **Shoot** when the white line reaches gold. The goal in each shooting set is at least three baskets in at least six attempts. Extra tries slow the marker and widen the target.
 
-The background is an AI reconstruction based on a supplied driveway image. The ball uses the same flight, collision and sound routines as the main game. The workout has its own completion flag and gives no credits, stats or daily practice time. Existing players can try the introduction once with `?intro=1` before it has been completed or skipped. Starting a new season does not bring it back.
+1. Take six close shots.
+2. Follow the rhythm for twelve dribbles. Swipe down to keep the ball on the same side or across to the other hand. You can also tap the arrow buttons. The highlighted move is due as the ball returns to your hand.
+3. Shoot from alternating positions. The target moves between attempts.
+4. Link two or three dribbles before each of six shots.
+
+Space shoots, A/S/D or the arrow keys control the dribble. Reloading resumes from the last completed action. Finishing adds 16 ball-handling points and 4 shooting points once. The warm-up gives no credits or daily practice minutes. Select **World Tour** to start your career. **Skip** dismisses this warm-up permanently for this browser without the bonus. Returning players can try the extended warm-up once with `?intro=1`. Starting a new season does not bring it back. Challenge links go straight to the duel.
+
+The background is an AI reconstruction based on a supplied driveway image. The ball uses the same flight, collision and sound routines as the main game.
 
 ## Captain mode
 
@@ -32,11 +39,13 @@ Start on the block with two teammates. Win three matches in each of five chapter
 - This is a timing-based adaptation of [FIBA 3×3](https://about.fiba.basketball/en/our-sport/3x3-basketball). Players move into position automatically. The game simulates rebounds, check balls and clearing the arc. Career games have no contact fouls, free throws or substitutions.
 - Shoot on gold, cross into the indicated lane on gold or pass to the teammate with a mint ring. Slide to close the indicated lane, then contest in the gold zone. On a keyboard use A/D, Q/E and Space. Escape pauses.
 - **Practice** includes unlimited crossover, passing, shooting and defensive drills. The circuit has four blocks of 150 active seconds. A block change waits for the current action to resolve. Individual reps can be repeated after the daily goal.
-- Practice uses a separate teal rooftop with padded rails, benches and cones. Match courts still change with the chapter.
+- Practice uses a separate teal rooftop with padded rails, benches and cones. Each of the 15 games has its own court design. Sunset Row, Grove Park and East Bridge lead into three gyms and nine arena designs. The name appears in Career and Road. Replaying a game restores its venue.
 - **Crossover** runs in sets of eight. Swipe across the court or tap Left / Right on gold (A / D). A crossover changes hands. An in-and-out fakes a change and keeps the same hand. Swipe down or tap Legs (Space) to switch between the legs. The next cue assumes a successful move and adjusts to your actual hand after a mistake. Gold segments show perfect timing, mint shows a successful move, orange a miss. Completing at least six speeds up the next set. Fewer than four slows it down. There are seven pace levels. The first cue loops until you start and the drill waits after two unanswered cues. In a match, an accurately timed crossover automatically plays a between-the-legs move without a scoring bonus.
 - Play actively for 600 seconds in a local calendar day to earn 20 credits. Time accumulates across sessions on this browser. After an accepted action the game counts up to 6.5 seconds of active foreground time, including shot animations. Pauses, background time, menus, clips and coach-entered activity do not count.
 - Starting the day after your first win each missed full day permanently reduces form by 0.25 percentage points, capped at 3. Timing windows scale with form. Clearing site data removes the entire save. There is no account or cloud sync.
-- Successful reps build four skills. Practice awards one credit per 40 successful dribbles, 16 passes, six makes or four defensive stops. Each drill keeps its own count. Each completed game awards 14 credits for a win or 5 for a loss. **Recovery** spends earned credits only. Coaching improves shots permanently. Massage and team meals improve one game each and are consumed on entry. These are fictional bonuses. They never restore lost form.
+- A successful drill repetition adds three points to its skill. The equivalent match action adds one. Level N requires 4 × N² points, up to level 10. Practice shows the remaining successful reps, and results show any levels gained.
+- Watch the gold target move between possessions. Shooting increases the release window, passing improves the window after an open pass, and dribbling helps you enter the lane and finish. In career defense, wait for the attacker to commit before sliding. Defensive training gives you more time to jump and reduces the opponent’s chance of scoring when challenged. A good contest can still result in a basket.
+- Practice awards one credit per 40 successful dribbles, 16 passes, six makes or four defensive stops. Each drill keeps its own count. Each completed game awards 14 credits for a win or 5 for a loss. **Recovery** spends earned credits only. Coaching improves shots permanently. Massage and team meals improve one game each and are consumed on entry. These are fictional bonuses. They never restore lost form.
 
 ## Shooting duels and the original cup
 
