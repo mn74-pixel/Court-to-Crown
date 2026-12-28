@@ -270,19 +270,16 @@ window.WorldRun=({$,S,show,now,fill,esc,lost})=>{
   $('resume3').disabled=!ready;
   $('restHint').textContent=ready?tr('Graphics restored. Resume when ready.','Gráficos recuperados. Puedes continuar.'):tr('Graphics interrupted. Game paused until the picture returns.','Se interrumpieron los gráficos. Juego en pausa hasta que vuelva la imagen.');
  }
- const musicKey='ghostcourt.music3';
- let withMusic=true;
- try{withMusic=localStorage.getItem(musicKey)!=='off'}catch{}
  function courtMix(){
-  Beat.scene(venue(game.round),game.training,false,withMusic);
+  Beat.scene(venue(game.round),game.training);
+  const withMusic=Beat.music;
   const el=$('music3');
   el.hidden=!S.snd;
   el.setAttribute('aria-pressed',String(withMusic));
   el.textContent=withMusic?tr('Music on','Música sí'):tr('Music off','Música no');
  }
  $('music3').onclick=()=>{
-  withMusic=!withMusic;courtMix();
-  try{localStorage.setItem(musicKey,withMusic?'on':'off')}catch{}
+  Beat.music=!Beat.music;courtMix();
  };
  function pause(b){
   if(!b&&(lost()||!current()))return;

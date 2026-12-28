@@ -1,6 +1,6 @@
 # Ghost Court
 
-An English and Spanish 3D basketball game. The default screen opens World Tour, a solo 3×3 career. **Shooting duels** opens the original rhythm game. Take ten shots on the beat against a rival's ghost. Every basket adds a layer to a trap, reggaeton or funk track, and the match ends as a music video you can save and share. A challenge link sends your ghost, and your track, to a friend.
+An English and Spanish 3D basketball game. The default screen opens World Tour, a solo 3×3 career. **Shooting duels** opens the original rhythm game. Time ten shots against a rival’s ghost and save or share a highlight video. Music is optional. Challenge links preserve the shot timings and style without overriding a friend’s audio settings.
 
 Plain HTML, CSS and JavaScript with no build step. To run it locally:
 
@@ -58,7 +58,7 @@ Partial sessions accumulate. Each full cap earns one point, up to five per skill
 
 Finish ten attempts and tap **Player code**. In **Teams** a coach can paste five different GC1 player codes, assign positions, select a club and choose an offense. **Build team A** creates a GC5 code. Paste another lineup into Team B and choose **Watch club duel**. **Load example lineups** fills both sides for a quick test.
 
-This is a position-by-position shooting contest. Each player takes two attempts. C and PF open inside, SF shoots from midrange, SG and PG finish beyond the arc. Pick and roll favors the bigs, five-out favors the guards and motion offense distributes the advantage evenly. Skills, position fit, the opposing lineup and both saved seeds modify timing. Each role adds a musical layer. The same two codes always give the same result. No accounts, online matchmaking, payment or live verification.
+This is a position-by-position shooting contest. Each player takes two attempts. C and PF open inside, SF shoots from midrange, SG and PG finish beyond the arc. Pick and roll favors the bigs, five-out favors the guards and motion offense distributes the advantage evenly. Skills, position fit, the opposing lineup and both saved seeds modify timing. With music enabled, each role adds a musical layer. The same two codes always give the same result. No accounts, online matchmaking, payment or live verification.
 
 ## Photo face
 
@@ -83,7 +83,7 @@ Choose Add your face (or Change photo), then choose a front-facing photo. Photo 
 
 ## Court sound
 
-Use **Sound** in the menu to mute everything. During a 3×3 game or practice, pause and tap **Music on** to keep only the court sounds. This choice is saved on the device. Shooting duels and their videos keep their own musical backing. See [audio credits and playback details](AUDIO.md).
+Use **Sound** in the menu to mute everything. Music starts off across practice, games, duels and videos, even if the previous 3×3 soundtrack was enabled. Tap **Music off** in the 3×3 pause menu or the shooting duel menu to opt in. Tap again to return to court sounds only. Both menus share this preference on this device. See [audio credits and playback details](AUDIO.md).
 
 ## Checks
 

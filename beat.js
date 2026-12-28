@@ -2,7 +2,11 @@
    level 0 = silent, 1-2 = basic part, 3-4 = full part. 100 BPM, 16 steps a bar. */
 window.Beat = (() => {
 let ac, out, rec, nz, echo, backing, duck, on = true;
-let floor='street', mix=.72, bank, lastCrowd=-Infinity;
+// The old 3×3 preference cannot opt a player into music across all modes.
+const musicKey='ghostcourt.musicAll';
+let useMusic=false, sceneLevel=.72;
+try{useMusic=localStorage.getItem(musicKey)==='on'}catch{}
+let floor='street', mix=useMusic?sceneLevel:0, bank, lastCrowd=-Infinity;
 const last={},takes={};
 // Unpack once on the first gesture. The browser resamples at playback and
 // every voice reads from an immutable, mono AudioBuffer.
@@ -58,9 +62,16 @@ return {
   mute(m) { on = !m; if (ac) out.gain.setTargetAtTime(on ? .55 : 0, ac.currentTime, .02); },
   /** step n of the track, dt seconds from now */
   step(n, dt, vibe, L, guide) { if (!this.ready || !on || !mix || dt < -.06) return; const t = ac.currentTime + Math.max(0, dt - (guide ? ac.outputLatency || 0 : 0)) + .003, bar = (n >> 4) & 3, i = n & 15; if (guide) { if (i % 8 === 0) { L[0] || kick(t, .6); rim(t, .12); } else if (i % 4 === 0) hat(t, .1); } KIT[vibe](n, t, L, CH[bar], ROOT[bar], i, LEAD[bar][i]); },
-  scene(stage,training=false,classic=false,music=true){
+  get music(){return useMusic},
+  set music(value){
+    useMusic=!!value;
+    musicLevel(useMusic?sceneLevel:0);
+    try{localStorage.setItem(musicKey,useMusic?'on':'off')}catch{}
+  },
+  scene(stage,training=false,classic=false){
     floor=stage>0&&!training?'wood':'street';
-    musicLevel(!music?0:classic?.72:training?.14:.24);
+    sceneLevel=classic?.72:training?.14:.24;
+    musicLevel(useMusic?sceneLevel:0);
   },
   // Cursor belongs to a single shot, never to a cached/replayed trajectory.
   contacts(shot,path,u){
@@ -74,7 +85,9 @@ return {
   hit(kind,clean=false,vol=1){
     if(!this.ready||!on)return;
     const t=ac.currentTime+.002;
-    const name=kind==='floor'?floor:kind==='wall'?'board':kind;
+    // The net after a rim or board hit is softer than a clean make.
+    const name=kind==='floor'?floor:kind==='wall'?'board':
+      kind==='swish'&&!clean?'net':kind;
     const clips=bank?.[name];
     if(!clips)return;
     // Merge rapid contacts of the same kind. A rim touch can still be

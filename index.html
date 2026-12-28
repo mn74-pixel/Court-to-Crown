@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <title>Ghost Court</title>
 <meta name="theme-color" content="#09111e"><meta name="apple-mobile-web-app-title" content="Ghost Court">
-<meta name="claude:search" content="Ghost Court is a 3D street basketball duel in English and Spanish. Ten shots on the beat against a rival's ghost, and every basket adds a layer to a trap, reggaeton or funk track. Afterwards the player watches a music video of their best shots, can save it as a vertical clip on the web version, and sends a challenge link. It has a painted rooftop court at sunset, a player builder and an optional local photo face or cartoon head. Also described as a rhythm hoops or music maker game.">
+<meta name="claude:search" content="Ghost Court is a 3D street basketball duel in English and Spanish. Take ten shots against a rival's ghost with court sounds and optional music. Afterwards the player watches a video of their best shots, can save it as a vertical clip on the web version, and sends a challenge link. It has a painted rooftop court at sunset, a player builder and an optional local photo face or cartoon head. Also described as a rhythm hoops or music maker game.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="preload" href="fonts/anton.woff2" as="font" type="font/woff2" crossorigin>
 <style>
@@ -71,7 +71,7 @@ header button{background:#151113b8;padding:8px 11px}
   <div id="guide3"></div><div id="track3"><div id="zone3"></div><i id="pin3"></i></div>
   <div id="keys3"></div>
  </div>
- <div id="pause3" hidden><div><h2 id="restTitle"></h2><p id="restHint"></p><button id="resume3" class="go"></button><button id="music3" aria-pressed="true"></button><button id="leave3"></button></div></div>
+ <div id="pause3" hidden><div><h2 id="restTitle"></h2><p id="restHint"></p><button id="resume3" class="go"></button><button id="music3" aria-pressed="false"></button><button id="leave3"></button></div></div>
 </section>
 <style>
 #panel{max-height:58%;overflow-y:auto;padding:14px max(16px,calc(50vw - 340px)) 18px;background:var(--ink)}
@@ -108,7 +108,8 @@ input[type=range]{width:100%;height:36px;margin:0;accent-color:var(--hot)}
  <div class="row switch"><button id="career"></button><button id="duel"></button></div>
  <div class="title"><div><h2 id="vs"></h2><p id="vsub" class="sub"></p></div><button id="route"></button></div>
  <div class="row" id="bots"></div>
- <div class="row" id="vibes"></div>
+ <button id="musicDuel" aria-pressed="false"></button>
+ <div class="row" id="vibes" hidden></div>
  <button id="face1" class="photo"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray="7 6"/><circle cx="32" cy="26" r="9" fill="currentColor"/><path d="M14 52c2-11 9-15 18-15s16 4 18 15a29 29 0 0 1-36 0z" fill="currentColor"/></svg><span><b data-t="addH">Add your face</b><span class="sub" data-t="addP">Use your photo on the court or choose a cartoon</span></span></button>
  <button class="go" id="play" data-t="play">Play</button>
  <div class="grid4"><button id="toEdit"></button><button id="toTrain"></button><button id="toStats"></button><button id="toClub"></button></div>
@@ -183,7 +184,7 @@ input[type=range]{width:100%;height:36px;margin:0;accent-color:var(--hot)}
  <p id="matchMsg" role="status"></p><button class="go" id="match"></button><button data-back data-t="menu"></button>
 </div></section>
 <style>#vdown{display:grid;place-items:center;min-height:44px;background:var(--dim);border-radius:4px;color:inherit;text-decoration:none;text-align:center}</style>
-<script src="three.min.js?v=10"></script><script src="ball.js?v=11"></script><script src="league.js?v=14"></script><script src="hub.js?v=15"></script><script src="arena.js?v=18.1"></script><script src="world.js?v=19"></script><script src="tour.js?v=19"></script><script src="season.js?v=19"></script><script src="court-audio.js?v=19"></script><script src="beat.js?v=19"></script>
+<script src="three.min.js?v=10"></script><script src="ball.js?v=11"></script><script src="league.js?v=14"></script><script src="hub.js?v=15"></script><script src="arena.js?v=18.1"></script><script src="world.js?v=19"></script><script src="tour.js?v=19"></script><script src="season.js?v=20"></script><script src="court-audio.js?v=20"></script><script src="beat.js?v=20"></script>
 <script>
 {
 const PAGE='';
@@ -274,7 +275,7 @@ const play=(n,t)=>{const i=G.i,bt=((n-G.base)/600%1+1)%1,ph=((n-G.base)%P+P)%P,L
 const t2=t;
 /* sounds come from what the ball really touches; the score shows when it is through, or bounced off */
 const path=(g,i,r)=>{g.way=World.flight(i,r);g.ev=0;g.in=0;const f=g.way.ev.find(e=>e.u>.9&&e.kind!=='floor');g.due=r.ok?Math.max(1,g.way.through):f?Math.max(1,f.u+.03):1;g.good=r};
-const touch=(g,u)=>{const w=g.way;Beat.contacts(g,w,u);if(!g.in&&u>=g.due){g.in=1;if(g.good.ok){Beat.hit('swish',g.good.pf||g.good.gold);if(G)Beat.crowd(team?3:hub.stage(),g.good.gold||g.good.fire)}}};
+const touch=(g,u)=>{const w=g.way;Beat.contacts(g,w,u);if(!g.in&&u>=g.due){g.in=1;if(g.good.ok){Beat.hit('swish',g.good.pf);if(G)Beat.crowd(team?3:hub.stage(),g.good.gold||g.good.fire)}}};
 const shoot=(q,at)=>{G.q.push(q);G.last=tally(G.q,G.b,G.old).r[G.i];path(G,G.i,G.last);G.fly=at};
 const tap=()=>{if(lost||team||!G||G.fly||G.i>9)return;const n=now();if(n<G.base-170||(G.i&&n<G.aim+180))return;run3.classicTap();const k=Math.round((n-G.base)/P),o=n-G.base-k*P;shoot(Math.max(-17,Math.min(17,Math.round(o/10))),G.base+k*P)};
 const board=()=>{const k=G.i+(G.shown?1:0),r=tally(G.q,G.b,G.old).r.slice(0,k),sum=r=>r.reduce((a,b)=>a+b.p,0);$('s1').textContent=sum(r);$('s2').textContent=sum(G.g.r.slice(0,k));$('mid').textContent=t().shot(Math.min(10,G.i+1));bars(levels(r))};
@@ -292,17 +293,17 @@ const clip=(n,t)=>{const T0=n-CL.t0,b=Math.floor(T0/BAR),k=Math.max(0,T0%BAR/BAR
   if(CL.cut!==b){CL.cut=b;changeFive(i);path(CL,i,r)}
   if(u>=0)touch(CL,u);
   World.draw({mode:'shot',cam:calm?'game':['orbit','low','orbit','rim','orbit'][b],k,i,u,gu:u<0?-1:Math.max(0,u-.03),res:r,gres:fin.g.r[i],load:0,beat:bt,t,levels:fin.L,calm,hot:r.ok,gold:r.gold});
-  word(League.pos[4-b]+'   /   '+t2().lay[b].toUpperCase(),OW/2,OH*.12,Math.min(35,OW*.075),'#ffbd42');
+  word(League.pos[4-b]+(Beat.music&&S.snd?'   /   '+t2().lay[b].toUpperCase():''),OW/2,OH*.12,Math.min(35,OW*.075),'#ffbd42');
   word(team.run[0].line[i].n+'   ×   '+team.run[1].line[i].n,OW/2,OH*.81,Math.min(42,OW*.067),'#fff');
   word(League.clubs[team.a.c]+'  '+fin.me.sum+' : '+fin.g.sum+'  '+League.clubs[team.b.c],OW/2,OH*.9,Math.min(34,OW*.056),'#ffbd42');
  }else{
  const L=fin.L,big=Math.min(OW*.24,OH*.13),bang=calm?1:1+.35*Math.pow(1-Math.min(1,k*7),2);
  if(b===0||b===4){World.draw({mode:'hero',k,t,beat:bt,levels:L,calm,spin:b===0});
-  if(b===0){word(S.name.toUpperCase(),OW/2,OH*.84,big*1.1,'#f2efe9',bang);word(VIBES[fin.vibe].toUpperCase()+'  #'+S.av[5],OW/2,OH*.84+big*.62,big*.42,'#f0b429')}
+  if(b===0){word(S.name.toUpperCase(),OW/2,OH*.84,big*1.1,'#f2efe9',bang);word((Beat.music&&S.snd?VIBES[fin.vibe].toUpperCase():'GHOST COURT')+'  #'+S.av[5],OW/2,OH*.84+big*.62,big*.42,'#f0b429')}
   else{word(fin.me.sum+' '+t2().pts,OW/2,OH*.2,big*1.1,'#f0b429',bang);word(t2().beatme,OW/2,OH*.86,big*.8,'#f2efe9',bang);word('GHOST COURT',OW/2,OH*.86+big*.55,big*.36,'#ff4a1c')}}
  else{const s=CL.top[b-1],u=k<.2?-1:k<.75?(k-.2)/.55:1+(k-.75)*1.4;if(CL.cut!==b){CL.cut=b;path(CL,s.i,s.r)}touch(CL,u);
   World.draw({mode:'shot',cam:['low','orbit','rim'][b-1],k,i:s.i,u,gu:u<0?-1:Math.max(0,u-.03),res:s.r,gres:fin.g.r[s.i],load:k<.2?k*5:0,beat:bt,t,levels:L,calm,hot:s.r.ok,gold:s.r.gold});
-  if(u>=CL.due&&s.r.ok)word('+'+s.r.p,OW/2,OH*.8,big*1.5,s.r.pf?'#f0b429':'#f2efe9',calm?1:1+Math.pow(1-Math.min(1,(u-CL.due)*9),2));if(b===1&&k<.7)word(t2().track,OW/2,OH*.9,big*.42,'#f2efe9')}
+  if(u>=CL.due&&s.r.ok)word('+'+s.r.p,OW/2,OH*.8,big*1.5,s.r.pf?'#f0b429':'#f2efe9',calm?1:1+Math.pow(1-Math.min(1,(u-CL.due)*9),2));if(Beat.music&&S.snd&&b===1&&k<.7)word(t2().track,OW/2,OH*.9,big*.42,'#f2efe9')}
  }if(CL.rec){const c=CL.rec.c;c.fillStyle='#000';c.fillRect(0,0,540,960);c.drawImage($('gl'),0,0,540,960);c.drawImage(ov,0,0,540,960)}};
 const endClip=()=>{const r=CL.rec;CL=null;if(r){r.done=true;try{r.m.stop()}catch(e){}dress();size()}show('end')};
 const record=()=>{const target=fin,cv=document.createElement('canvas');cv.width=540;cv.height=960;const type=['video/mp4;codecs=avc1.42E01F,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm'].find(m=>window.MediaRecorder&&MediaRecorder.isTypeSupported(m));
@@ -330,6 +331,11 @@ const text=()=>{const L=t();document.documentElement.lang=S.lang;document.queryS
  if(mode==='edit'&&!busy)say(tmp?(hand?L.manual:tmp.a.warn?L.w[tmp.a.warn]:L.ready):face?.photo?L.local:hasFace?L.mine:L.priv);
  $('studio').hidden=!shot0;$('mix').hidden=$('opts').hidden=$('edone').hidden=editing;
  if(tmp){styleUI();strip()}
+ const musical=S.snd&&Beat.music;
+ $('musicDuel').hidden=!S.snd;
+ $('musicDuel').setAttribute('aria-pressed',String(musical));
+ $('musicDuel').textContent=S.lang==='es'?(musical?'Música sí':'Música no'):(musical?'Music on':'Music off');
+ $('vibes').hidden=$('mix5').hidden=!musical;
  $('vibes').innerHTML=VIBES.map((v,i)=>`<button data-v="${i}" aria-pressed="${S.vibe===i}">${v}</button>`).join('');
  $('num').setAttribute('aria-label',L.num);$('lvl').textContent=L.lvl(boost());
  const val=n=>n<5?S.av[n]:S.ex[n-5],o=(k,n,items,sw)=>`<div class="row"><span class="lab">${L[k]}</span>${items.map((c,i)=>sw?`<button class="sw" style="background:${c}" data-o="${n},${i}" aria-label="${L[k]} ${i+1}" aria-pressed="${val(n)===i}"></button>`:`<button data-o="${n},${i}" aria-pressed="${val(n)===i}">${c}</button>`).join('')}</div>`;
@@ -468,6 +474,7 @@ $('send').onclick=async()=>{const m=t().msg(fin.me.sum,(own?location.href.split(
 $('watch').onclick=()=>{Beat.wake();startClip(false)};
 $('video').onclick=()=>{Beat.wake();$('vidrow').hidden=true;$('sent').hidden=false;$('sent').textContent=own?t().recing:t().novid;if(own)startClip(true)};
 $('vshare').onclick=()=>navigator.share({files:[blob],title:'Ghost Court'}).catch(()=>{});
+$('musicDuel').onclick=()=>{Beat.music=!Beat.music;text()};
 $('vibes').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;S.vibe=+b.dataset.v;save();text();Beat.wake();const go=()=>{for(let i=0;i<16;i++)Beat.step(i,i*Beat.STEP/1000+.05,S.vibe,[4,4,4,4,4],false)};Beat.ready?go():setTimeout(go,120)};
 $('stage').addEventListener('pointerdown',e=>{if(G&&!e.target.closest('button')){e.preventDefault();tap()}});
 addEventListener('keydown',e=>{if(G&&(e.code==='Space'||e.code==='Enter')&&!e.repeat&&!e.target.closest('button')){e.preventDefault();tap()}});

@@ -69,15 +69,27 @@ global.AudioContext=class{
  createDynamicsCompressor(){return node()}
 };
 Beat.wake();
+assert.equal(Beat.music,false);
+for(const scene of [[0,true],[2,false],[3,false,true]]){
+ Beat.scene(...scene);
+ // With backing disabled no synthesizer or guide beat should be scheduled.
+ Beat.step(0,0,0,[4,4,4,4,4],true);
+}
+assert.equal(played.length,0);
+Beat.music=true;
+assert.equal(Beat.music,true);
+Beat.music=false;
 Beat.scene(0,true);
 function play(t,k){Beat.ctx.currentTime=t;Beat.hit(k)}
 play(.2,'floor');play(.21,'floor');play(.8,'floor');
 assert.equal(played.length,2);assert.notEqual(played[0].id,played[1].id);
-assert(played[0].id<=4&&played[1].id<=4);
-Beat.scene(3,false,false,false);
+assert(played.every(b=>b.n===groups.street[1]));
+Beat.scene(3,false);
 play(1,'catch');play(1.08,'floor');play(1.55,'floor');
-assert.equal(played.length,4);assert(played.at(-1).id>=5&&played.at(-1).id<=8);
+assert.equal(played.length,4);assert.equal(played.at(-1).n,groups.wood[1]);
 play(2,'rim');play(2.04,'rim');play(2.06,'swish');play(2.08,'swish');
-assert.deepEqual(played.slice(-2).map(b=>b.n),[groups.rim[1],groups.swish[1]]);
-Beat.mute(true);play(3,'floor');assert.equal(played.length,6);
+assert.deepEqual(played.slice(-2).map(b=>b.n),[groups.rim[1],groups.net[1]]);
+Beat.ctx.currentTime=2.55;Beat.hit('swish',true);
+assert.equal(played.at(-1).n,groups.swish[1]);
+Beat.mute(true);play(3,'floor');assert.equal(played.length,7);
 console.log('Audio: PCM bank, timing at 20–120 fps, passes, makes, misses, replay, mute and overlapping hits OK');
