@@ -65,7 +65,8 @@ function settle(p,g){
 }
 const stats=()=>({fg:0,made:0,two:0,long:0,ast:0,reb:0,to:0});
 const range=(x,z)=>Math.hypot(x,z)>6.75||Math.abs(x)>6.6?2:1;
-const base=[ [0,7.65],[-3.4,6.45],[3.4,6.45] ];
+// Stagger the top and wings, keeping all three release points beyond the arc.
+const base=[ [0,8.25],[-2.58,6.65],[2.58,6.65] ];
 const spots=[[0,4.2],[-2.2,3.8],[2.2,3.8],[-3.4,6.45],[3.4,6.45],[0,7.65]];
 // Four equal blocks. Only active time advances the circuit and every block ends on a dead ball.
 function circuit(){return {seconds:0,block:0,results:[],done:false}}
@@ -97,6 +98,7 @@ class Game{
   this.sequence++;this.aiMoved=false;this.attack=side;this.how=how;this.stolen=false;this.sc=12;this.shooter=0;this.open=0;this.drive=0;
   this.assist=false;this.jump=-1;this.read=0;this.side=this.rng()<.5?-1:1;
   this.pos=base.map(a=>[...a]);this.flight=null;this.posTime=0;this.lastPass=null;
+  if(this.mode==='handle')this.pos[0]=[0,7.65];
   if(this.mode==='shoot')this.pos[0]=spots[this.reps%spots.length].slice();
   this.plan=this.rng()<.44?'deep':this.rng()<.55?'cut':'kick';
   this.delay=this.training?2.45:2.55-this.diff*.74+this.rng()*.55;

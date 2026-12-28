@@ -34,7 +34,7 @@ window.WorldRun=({$,S,show,now,fill,esc,lost})=>{
  const name=i=>tr(['The block','City league','National cup','Continental tour','World championship'],['El barrio','Liga local','Copa nacional','Gira continental','Campeonato mundial'])[i];
  const story=i=>tr(['The lights come on between the towers. Win your first game with the neighborhood crew.','A spot on the club roster is open. Beat three city rivals to earn it.','Three wins stand between you and the national team. Find the open shooter.','Your first international road trip. Cut off the drive before you jump.','Three elimination games. Win the final and bring the trophy home.'],['Se encienden las luces del barrio. Gana tu primer partido con tus amigos.','Hay una plaza en el club. Supera a tres rivales locales.','Tres victorias te separan de la selección. Busca al tirador libre.','Tu primera gira internacional. Cierra la penetración antes de saltar.','Tres eliminatorias. Gana la final y lleva el trofeo a casa.'])[i];
  const title=i=>i>=12?tr(['Quarterfinal','Semifinal','World final'],['Cuartos de final','Semifinal','Final mundial'])[i-12]:tr('Game ','Partido ')+(i%3+1)+' / 3';
- const court=(i,training=false)=>World.venue(training?0:venue(i),S.lang,training?'':(i>=12?title(i):name(venue(i))).toUpperCase());
+ const court=(i,training=false)=>World.venue(training?0:venue(i),S.lang,training?'':(i>=12?title(i):name(venue(i))).toUpperCase(),training);
  const drills=()=>tr(['Crossover','Passing lanes','Spot shooting','On-ball defense'],['Cambio de mano','Líneas de pase','Tiro por zonas','Defensa al balón']);
  const tips=()=>tr(['Swipe ← → or tap on gold. Swipe ↓ for a dribble between the legs.','Find the teammate with a clear passing lane.','Shoot when the white marker reaches gold.','Slide to the arrow, then contest in the gold zone.'],['Desliza ← → o pulsa en dorado. Desliza ↓ para botar entre las piernas.','Busca al compañero con línea de pase libre.','Tira cuando el indicador llegue al dorado.','Muévete hacia la flecha y salta en la zona dorada.']);
  const nav=()=>['tour','gym','route3','care'].map((a,i)=>'<button data-do="'+a+'" aria-pressed="'+(a===tab)+'">'+tr(['Career','Practice','Road','Recovery'],['Carrera','Entreno','Ruta','Cuidados'])[i]+'</button>').join('');
@@ -120,7 +120,7 @@ window.WorldRun=({$,S,show,now,fill,esc,lost})=>{
   $('dock3').classList.remove('between3');
   lens.hidden=!running||game.mode==='handle';
   map.hidden=lens.hidden||!close||game.mode==='shoot';
-  switcher.lastElementChild.textContent=close?tr('Wide','General'):tr('Close','Cerca');
+  switcher.lastElementChild.textContent=close?tr('Zoom out','Alejar'):tr('Zoom in','Acercar');
   switcher.setAttribute('aria-label',close?tr('Show full court','Ver toda la pista'):tr('Follow the ball','Seguir el balón'));
  }
  switcher.onclick=e=>{
@@ -132,11 +132,11 @@ window.WorldRun=({$,S,show,now,fill,esc,lost})=>{
  };
  function overhead(players,owner,target,ball){
   const c=pen;
-  c.setTransform(2,0,0,2,108,27);c.clearRect(-54,-13.5,108,77);
+  c.setTransform(2,0,0,2,108,23);c.clearRect(-54,-11.5,108,77);
   c.strokeStyle='#c9deff88';c.lineWidth=1;
-  c.strokeRect(-15,-8,30,35);
-  c.beginPath();c.arc(0,27,10,0,Math.PI);c.stroke();
-  c.beginPath();c.arc(0,0,41,0,Math.PI);c.stroke();
+  c.strokeRect(-21,-10,42,36);
+  c.beginPath();c.ellipse(0,26,15.48,11.07,0,0,Math.PI);c.stroke();
+  c.beginPath();c.ellipse(0,0,58.05,41.51,0,0,Math.PI);c.stroke();
   c.strokeStyle='#ffcb60';c.lineWidth=2;
   c.beginPath();c.moveTo(-7,-3);c.lineTo(7,-3);c.stroke();
   c.beginPath();c.arc(0,1,3,0,Math.PI*2);c.stroke();
@@ -146,14 +146,14 @@ window.WorldRun=({$,S,show,now,fill,esc,lost})=>{
    if(line){c.lineWidth=w;c.strokeStyle=line;c.stroke()}
   };
   const paint=i=>{
-   const pos=players[i].g.position,x=pos.x*7.5,y=pos.z*6.15;
+   const pos=players[i].g.position,x=pos.x*8.6,y=pos.z*6.15;
    if(!game.attack&&i===target&&game.phase==='live')dot(x,y,6,null,'#7effd3',1.8);
    dot(x,y,i===owner?4.6:3.6,i<3?'#7effd3':'#ff7848','#081427',1.3);
    if(i===owner)dot(x,y,5.6,null,'#ffcc39',1.4);
   };
   for(let j=0;j<6;j++)if(j!==owner&&(game.mode!=='pass'||j!==3))paint(j);
   paint(owner);
-  dot(ball.x*7.5,ball.z*6.15,2.4,'#ffcc39','#1c1720',.7);
+  dot(ball.x*8.6,ball.z*6.15,2.4,'#ffcc39','#1c1720',.7);
  }
  function screen(m){
   lensUI(m==='run');

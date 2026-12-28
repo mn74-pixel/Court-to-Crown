@@ -10,7 +10,7 @@ Then open http://localhost:8000. Opening index.html directly also works with man
 
 ## World Tour
 
-The close camera follows the ball handler and cuts to the rim for the finish. In the mini-map, mint is your team, orange is the opposition and gold marks the ball. The mint ring identifies an open teammate. Tap **Wide** for a tactical view, then **Close** to return. Your camera preference is saved on this device independently of career progress. Reduced motion starts in the wide view and disables rim cuts and trails.
+The close camera follows the ball handler and cuts to the rim for the finish. In the mini-map, mint is your team, orange is the opposition and gold marks the ball. The mint ring identifies an open teammate. Tap **Zoom out** for a fixed view of all six players, then **Zoom in** to follow the ball again. In spot shooting, the wide view stays behind the shooter from release to finish. Your camera preference is saved on this device independently of career progress. Reduced motion starts in the wide view and disables rim cuts and trails.
 
 Start on the block with two teammates. Win three matches in each of five chapters. Advance through the city and national competitions, an international tour and the world championship. **Road** lists games, unlocked replays, the knockout bracket and the last 40 results. The draw, other teams and off-screen scores are fictional. Replays do not advance the draw. A new season keeps your skills, form, credits and trophies.
 
@@ -18,6 +18,7 @@ Start on the block with two teammates. Win three matches in each of five chapter
 - This is a timing-based adaptation of [FIBA 3×3](https://about.fiba.basketball/en/our-sport/3x3-basketball). Players move into position automatically. The game simulates rebounds, check balls and clearing the arc. Games are contact-free with no fouls, free throws or substitutions.
 - Shoot on gold, cross into the indicated lane on gold or pass to the teammate with a mint ring. Slide to close the indicated lane, then contest in the gold zone. On a keyboard use A/D, Q/E and Space. Escape pauses.
 - **Practice** includes unlimited crossover, passing, shooting and defensive drills. The circuit has four blocks of 150 active seconds. A block change waits for the current action to resolve. Individual reps can be repeated after the daily goal.
+- Practice uses a separate teal rooftop with padded rails, benches and cones. Match courts still change with the chapter.
 - **Crossover** runs in sets of eight. Swipe across the court or tap Left / Right on gold (A / D). A crossover changes hands. An in-and-out fakes a change and keeps the same hand. Swipe down or tap Legs (Space) to switch between the legs. The next cue assumes a successful move and adjusts to your actual hand after a mistake. Gold segments show perfect timing, mint shows a successful move, orange a miss. Completing at least six speeds up the next set. Fewer than four slows it down. There are seven pace levels. The first cue loops until you start and the drill waits after two unanswered cues. In a match, an accurately timed crossover automatically plays a between-the-legs move without a scoring bonus.
 - Play actively for 600 seconds in a local calendar day to earn 20 credits. Time accumulates across sessions on this browser. After an accepted action the game counts up to 6.5 seconds of active foreground time, including shot animations. Pauses, background time, menus, clips and coach-entered activity do not count.
 - Starting the day after your first win each missed full day permanently reduces form by 0.25 percentage points, capped at 3. Timing windows scale with form. Clearing site data removes the entire save. There is no account or cloud sync.
@@ -89,7 +90,7 @@ From this directory with Node.js installed, run the four independent checks.
     node tests/ball.js
     node tests/tour.js
 
-They cover legacy scoring, ten-player round trips, 1,000 seeded lineup pairs and 2,160 legacy flights, 80 half-court trajectories, the 15-game career, drills, daily rewards, missed days and overtime.
+They cover legacy scoring, ten-player round trips, 1,000 seeded lineup pairs and 2,160 legacy flights, 108 half-court trajectories, the 15-game career, drills, daily rewards, missed days and overtime.
 
 ## Mobile
 

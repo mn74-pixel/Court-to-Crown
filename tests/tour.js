@@ -79,7 +79,10 @@ const live=(p,rand=seed())=>{const g=new T.Game(p,'match',p.round,rand);tick(g,.
 }
 {
  let n=0;
- for(const [x,z] of [[0,7.65],[-3.4,6.45],[3.4,6.45],[0,4.2],[-2.2,3.8],[2.2,3.8],...[1,-1].flatMap(k=>[[1.3*k,1.8],[1.65*k,3.5],[1.15*k,3.25],[.38*k,3.25],[2.68*k,3.25],[1.735*k,3.25],[.565*k,3.25]])]){
+ const lineUp=live(T.load(null,102)).pos;
+ for(const [x,z] of lineUp)assert(Math.hypot(x,z)>6.75);
+ const drives=lineUp.slice(1).flatMap(([x])=>[-1,1].map(side=>[x*.45+side*1.15,3.25]));
+ for(const [x,z] of [...lineUp,...drives,[0,7.65],[-3.4,6.45],[3.4,6.45],[0,4.2],[-2.2,3.8],[2.2,3.8],...[1,-1].flatMap(k=>[[1.3*k,1.8],[1.65*k,3.5],[1.15*k,3.25],[.38*k,3.25],[2.68*k,3.25],[1.735*k,3.25],[.565*k,3.25]])]){
   const d=Math.hypot(x,z),f=[-x/d,-z/d],s=[x+.33*f[0]-.1*f[1],2.18,z+.33*f[1]+.1*f[0]];
   for(const [ok,pf,v] of [[true,true,0],[true,false,0],[false,false,10],[false,false,-10]]){
    const path=BallSim.fly({s,f,h:1.05+d*.16,ok,pf,v,win:7});

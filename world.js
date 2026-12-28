@@ -161,7 +161,7 @@ const arc = (o, at, u, fl, turn = true) => { if (u < BallSim.LIFT) { o.position.
 function district(){
  let seed=127;
  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
- const map=tex(3072,768,(c,w,h)=>{
+ const map=tex(3072,1024,(c,w,h)=>{
   const rect=(x,y,a,b,color)=>{c.fillStyle=color;c.fillRect(x,y,a,b)};
   const line=(x,y,X,Y,color,width=1)=>{c.beginPath();c.moveTo(x,y);c.lineTo(X,Y);c.strokeStyle=color;c.lineWidth=width;c.stroke()};
   const sky=c.createLinearGradient(0,0,0,630);
@@ -226,13 +226,17 @@ function district(){
   for(let j=0;j<3;j++){
    c.beginPath();c.moveTo(950,370+24*j);c.quadraticCurveTo(1530,617-6*j,1900,380+j*15);c.stroke()
   }
+  // Continue the towers below court level, even from the tactical camera.
+  const dusk=c.createLinearGradient(0,600,0,990);
+  dusk.addColorStop(0,'#1b254100');dusk.addColorStop(1,'#141e38');
+  rect(0,600,w,h-600,dusk);
   const fade=c.createLinearGradient(0,0,0,190);fade.addColorStop(0,'#0000');fade.addColorStop(1,'#000');
   c.globalCompositeOperation='destination-in';rect(0,0,w,h,fade);
  });
  map.wrapS=T.RepeatWrapping;map.repeat.x=-2;map.offset.x=.5;
  city=new T.MeshBasicMaterial({map,side:T.BackSide,transparent:true,depthWrite:false,fog:false});
- const skyline=new T.Mesh(new T.CylinderGeometry(29,29,22.78,128,1,true),city);
- skyline.position.set(0,8.39,5.5);skyline.renderOrder=-4;scene.add(skyline);
+ const skyline=new T.Mesh(new T.CylinderGeometry(29,29,30.375,128,1,true),city);
+ skyline.position.set(0,4.59,5.5);skyline.renderOrder=-4;scene.add(skyline);
 }
 
 // Soft floor contact remains visible even when the light casts a long shadow.
@@ -278,11 +282,12 @@ const build = () => {
   const px = 2048 / 24, X = x => (x + 12) * px, Z = z => (z + 4) * px, ft = tex(2048, 2048, (c, w) => {
     c.fillStyle = '#3a3739'; c.fillRect(0, 0, w, w); c.fillStyle = '#17324a'; c.fillRect(X(-7.6), Z(-1.6), 15.2 * px, 14 * px); c.save(); c.beginPath(); c.rect(X(-7.6), Z(-1.6), 15.2 * px, 14 * px); c.clip();
     c.fillStyle = '#e4431d'; c.beginPath(); c.arc(X(0), Z(0), 6.75 * px, 0, 7); c.fill(); c.fillStyle = '#f0b429'; c.beginPath(); c.moveTo(X(-7.6), Z(7)); c.lineTo(X(-1), Z(12.4)); c.lineTo(X(-7.6), Z(12.4)); c.fill(); c.fillStyle = '#f2efe9'; c.beginPath(); c.moveTo(X(7.6), Z(5.2)); c.lineTo(X(7.6), Z(6.4)); c.lineTo(X(1.6), Z(12.4)); c.lineTo(X(.4), Z(12.4)); c.fill();
-    c.save(); c.translate(X(0), Z(8.0)); c.rotate(Math.PI); c.fillStyle = '#f2efe9'; c.textAlign = 'center'; c.font = '400 250px Anton,Impact,sans-serif'; c.fillText('GHOST COURT', 0, 0, 13 * px); c.restore();
+    c.save(); c.translate(X(0), Z(10.1)); c.fillStyle = '#f2efe9aa'; c.textAlign = 'center';
+    c.font = '400 55px Anton,Impact,sans-serif'; c.fillText('GHOST COURT', 0, 0, 3.15 * px); c.restore();
     c.fillStyle = '#17324a'; c.fillRect(X(-2.45), Z(-1.6), 4.9 * px, 5.8 * px); c.restore();
     c.strokeStyle = '#f2efe9'; c.lineWidth = 9; c.strokeRect(X(-7.6), Z(-1.6), 15.2 * px, 14 * px); c.strokeRect(X(-2.45), Z(-1.6), 4.9 * px, 5.8 * px); c.beginPath(); c.arc(X(0), Z(4.2), 1.8 * px, 0, Math.PI); c.moveTo(X(-6.6), Z(-1.6)); c.lineTo(X(-6.6), Z(1.4)); c.arc(X(0), Z(0), 6.75 * px, Math.PI - .21, .21, true); c.lineTo(X(6.6), Z(-1.6)); c.stroke();
     for (let i = 0; i < 9000; i++) { c.fillStyle = rnd() > .5 ? '#ffffff0b' : '#00000018'; const s = 1 + rnd() * 5; c.fillRect(rnd() * w, rnd() * w, s, s); } c.strokeStyle = '#2b292b66'; for (let i = 0; i < 130; i++) { c.lineWidth = 1 + rnd() * 4; const x = rnd() * w, y = rnd() * w; c.beginPath(); c.moveTo(x, y); c.lineTo(x + (rnd() - .5) * 150, y + (rnd() - .5) * 90); c.stroke(); }
-    c.strokeStyle = '#1b191b'; c.lineWidth = 4; for (let i = 0; i < 7; i++) { let x = rnd() * w, y = rnd() * w; c.beginPath(); c.moveTo(x, y); for (let k = 0; k < 9; k++) c.lineTo(x += (rnd() - .5) * 130, y += (rnd() - .3) * 90); c.stroke(); } });
+    c.strokeStyle = '#1b191b50'; c.lineWidth = 2; for (let i = 0; i < 7; i++) { let x = rnd() * w, y = rnd() * w; c.beginPath(); c.moveTo(x, y); for (let k = 0; k < 9; k++) c.lineTo(x += (rnd() - .5) * 130, y += (rnd() - .3) * 90); c.stroke(); } });
   const floor = new T.Mesh(new T.PlaneGeometry(24, 24), new T.MeshLambertMaterial({ map: ft })); floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, 8); floor.receiveShadow = true; scene.add(floor);
   buildShadows();
   const first=scene.children.length;
@@ -291,7 +296,7 @@ const build = () => {
   for(let u=0;u<W0;u+=64){
     c.fillStyle=u%128?'#ff7b344f':'#327c9c60';c.beginPath();c.moveTo(u,128);c.lineTo(u+106,0);c.lineTo(u+76,0);c.fill()
   }
-  c.font = '400 italic 82px Anton,Impact,sans-serif'; c.lineWidth = 12; c.lineJoin = 'round'; for (let k = 0; k < 4; k++) { c.strokeStyle = '#17120f'; c.fillStyle = col[k % col.length]; c.strokeText(word[k % word.length], 100 + k * 510, 100); c.fillText(word[k % word.length], 100 + k * 510, 100); } }) })); m.position.set(x, .575, z); m.rotation.y = ry; m.receiveShadow = true; scene.add(m); };
+  c.font = '400 italic 82px Anton,Impact,sans-serif'; c.lineWidth = 12; c.lineJoin = 'round'; for (let k = 0; k < 4; k++) { c.strokeStyle = '#17120f'; c.fillStyle = col[k % col.length]; c.strokeText(word[k % word.length], 100 + k * 510, 100); c.fillText(word[k % word.length], 100 + k * 510, 100); } }) })); m.userData.boundary=true;m.position.set(x, .575, z); m.rotation.y = ry; m.receiveShadow = true; scene.add(m); };
   const words = ['NO MISS','GHOST','ON BEAT','SWISH'], cols = ['#f2efe9', '#f0b429', '#4fb3d9', '#ff5a2e'];
   wall(19, 0, -2.6, 0, words, cols); wall(19, 0, 13.6, Math.PI, words, cols); wall(16.2, -9.5, 5.5, Math.PI / 2, words, cols); wall(16.2, 9.5, 5.5, -Math.PI / 2, words, cols);
   const fence = tex(64, 64, c => { c.strokeStyle = '#d9d3cc'; c.lineWidth = 3; c.beginPath(); c.moveTo(0, 0); c.lineTo(64, 64); c.moveTo(64, 0); c.lineTo(0, 64); c.stroke(); }), dark = new T.MeshLambertMaterial({ color: '#2a2729' });
@@ -379,14 +384,26 @@ function courtCamera(g,aspect,focus,air,u,close,calm){
   if(solo){
     shot(V(.012,.71,5.05),V(0,.936,7.65),Math.max(50,Math.atan(.349/aspect)*degrees));return;
   }
+  if(range&&!close){
+    // Reset only between reps. Stay behind the shooter through the release,
+    // with room for both the backboard and the peak of a long shot.
+    const back=focus.clone().setY(0).normalize(),right=V(back.z,0,-back.x);
+    const eye=focus.clone().addScaledVector(back,4.1).addScaledVector(right,1.05).setY(3.2);
+    const look=focus.clone().addScaledVector(back,-1.7).setY(2.07);
+    shot(eye,look,Math.atan(Math.max(.61,.35/aspect))*degrees);return;
+  }
   if(!close){
-    const shift=range?1.2:0;
-    const field=Math.max(42,Math.atan((range?.56:.505)/aspect)*degrees);
-    shot(V(0,8.35-shift*.45,14.4-shift),V(0,1.65,4.52),Math.min(112,field));return;
+    // A lower, fixed half-court view. Reserve room for the shot apex and the
+    // near edge of the ball carrier's ring independently of screen shape.
+    const z=13.2,eye=V(0,4.7,z);
+    const low=Math.atan2(eye.y,z-8.95),high=Math.atan2(eye.y-5.38,z-4.25);
+    const tilt=(low+high)*.5;
+    const field=Math.max(Math.tan((low-high)*.5)*1.055,.491/aspect);
+    shot(eye,V(0,eye.y-Math.tan(tilt)*7, z-7),Math.atan(field)*degrees);return;
   }
   if(g.mode==='pass'){
     // Keep both wings and the open passing lane visible for the full drill.
-    shot(V(0,2.95,12.6),V(0,1.35,6.45),Math.max(46,Math.atan(.704/aspect)*degrees));return;
+    shot(V(0,3.3,12.75),V(0,1.4,6.75),Math.max(47,Math.atan(.558/aspect)*degrees));return;
   }
   const pos=focus.clone().setY(0),d=Math.max(.01,pos.length());
   const back=pos.clone().normalize(),right=V(back.z,0,-back.x);
@@ -483,9 +500,12 @@ function halfCourt(g,dt,close,map){
       const offset=j===target&&!g.attack?2.45:1.04;
       z-=offset;x*=.84;
       if(mark){
-        z-=g.open*.65;
-        x+=g.attack?(g.read||0)*.62:-g.side*.48;
-        if(close){
+        if(!close){
+          // Keep the on-ball defender clear of the handler in projection.
+          const side=Math.abs(g.pos[j][0])>1.8?-Math.sign(g.pos[j][0]):g.attack?(g.read||g.side):-g.side;
+          x=g.pos[j][0]+side*.80;
+          z=Math.max(.65,g.pos[j][1]-1.45-g.open*.48);
+        }else{
           const d=Math.hypot(...g.pos[j])||1,dx=g.pos[j][0]/d,dz=g.pos[j][1]/d;
           const slide=.66+(g.attack?g.read*.28:-g.side*.19);
           const gap=Math.min(d-.6,1.42+g.open*.65);
@@ -594,7 +614,7 @@ return {
   lineup,bench,halfCourt,SKIN, HAIR, JERSEY,
   init(c) { gl = new T.WebGLRenderer({ canvas: c, antialias: true, powerPreference: 'high-performance' }); gl.shadowMap.enabled = true; gl.shadowMap.type = T.PCFShadowMap; scene = new T.Scene(); cam = new T.PerspectiveCamera(45, 1, .1, 260); build(); },
   size(w, h, dpr) { W = w; H = h; gl.setPixelRatio(dpr); gl.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); },
-  venue(n,l,caption){arena?.select(n,l,caption)},
+  venue(n,l,caption,practice=false){arena?.select(n,l,caption,practice)},
   player(av, ex, img) { me && me.free(); me = new Player(av, ex, img); scene.add(me.g); },
   rival(av, ex) { ghost && ghost.free(); ghost = new Player(av, ex, null, true); scene.add(ghost.g); },
   /** s: {mode,i,u,gu,res,gres,load,beat,t,levels,calm,hot} ; returns the ball's place on screen */
