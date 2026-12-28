@@ -38,10 +38,15 @@ window.CourtStore=(()=>{
  function pack(fallback){
   return CareerData.pack(JSON.parse(getItem(profile))||fallback,JSON.parse(getItem(career))||Tour.load(),JSON.parse(getItem(league)),getItem(yard)==='23');
  }
+ // AbortSignal.timeout is missing before iOS 16.
+ function deadline(ms){
+  if(AbortSignal.timeout)return AbortSignal.timeout(ms);
+  const c=new AbortController();setTimeout(()=>c.abort(),ms);return c.signal;
+ }
  async function request(op,extra={}){
   if(staticSite)throw Error('unavailable');
   const r=await fetch('./account35',{method:'POST',credentials:'same-origin',cache:'no-store',keepalive:op==='save',
-   signal:AbortSignal.timeout(18000),headers:{'Content-Type':'application/json','X-Court':'35'},body:JSON.stringify({op,id,...extra})});
+   signal:deadline(18000),headers:{'Content-Type':'application/json','X-Court':'35'},body:JSON.stringify({op,id,...extra})});
   const result=await r.json();
   if(!r.ok)throw Error(result.error||'offline');
   return result;

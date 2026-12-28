@@ -1,6 +1,6 @@
 // One standalone copy for a cold solo start. Deliberately exclude live requests,
 // personal data and the optional computer vision models.
-const prefix='gc-solo:'+self.registration.scope+':',store=prefix+'36';
+const prefix='gc-solo:'+self.registration.scope+':',store=prefix+'37';
 const home=new URL('./',self.registration.scope).href;
 async function get(path){
  const r=await fetch(new URL(path,home),{cache:'reload'});
@@ -18,7 +18,7 @@ async function dataURL(file){
 async function install(){
  let page=await (await get(home)).text();
  const assets=[...page.matchAll(/<script src="([\w.-]+\.js\?v=[\d.]+)"><\/script>|<link rel="stylesheet" href="([\w.-]+\.css\?v=[\d.]+)">/g)];
- if(!assets.some(m=>m[1]==='crew.js?v=36'))throw Error('Missing crew bundle');
+ if(!assets.some(m=>m[1]==='crew.js?v=37'))throw Error('Missing crew bundle');
  const files=await Promise.all(assets.map(async m=>{
   const source=await (await get(m[1]||m[2])).text();
   return m[1]?'<script>'+source.replace(/<\/script/gi,'<\\/script')+'</script>':'<style>'+source+'</style>';
@@ -41,9 +41,13 @@ self.addEventListener('fetch',event=>{
  if(req.mode!=='navigate'||req.method!=='GET'||!req.url.startsWith(home))return;
  const file=u.pathname.slice(new URL(home).pathname.length);
  if(file!==''&&file!=='index.html')return;
- event.respondWith(fetch(req).catch(async()=>{
-  const page=await (await caches.open(store)).match(home);
-  if(!page)return Response.error();
-  return new Response(await page.arrayBuffer(),{headers:{'Content-Type':'text/html; charset=utf-8'}});
+ // A sleeping or restarting host answers with 5xx. The saved solo game is more useful than an error page.
+ event.respondWith(fetch(req).catch(()=>null).then(async live=>{
+  if(live&&live.status<500)return live;
+  try{
+   const page=await (await caches.open(store)).match(home);
+   if(page)return new Response(await page.arrayBuffer(),{headers:{'Content-Type':'text/html; charset=utf-8'}});
+  }catch{} // Storage can be blocked or damaged. The answer of the server is then the best one left.
+  return live||Response.error();
  }));
 });

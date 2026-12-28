@@ -73,7 +73,7 @@ window.CompetitionDesk=({tr:t,esc,act,page,api,remote,open,enterRoom,message})=>
   const hero='<div class="banner36">'+trophy+'<div><small>'+esc(clock(season).toUpperCase())+'</small><strong>'+title+'</strong><span>'+summary+'</span></div><b>'+rank+'</b></div>';
   const switcher=rows(...[1,2,3].map(i=>button('size:'+i,format(i),i===size?'on36':'')));
   const tabs=rows(...[['clubs',t('Clubs','Clubes')],['players',t('Scorers','Anotadores')],['games',t('Games','Partidos')+(pending&&!previous?' · '+pending:'')]].map(([k,v])=>button('tab:'+k,v,k===tab?'line36':'')));
-  const enter=previous||own?'':owner&&remote().club.roster.length>=size?button('enter',t('Enter league','Inscribir club')+' · '+format(size),'primary35'):
+  const enter=previous||own?'':owner&&remote().club?.roster.length>=size?button('enter',t('Enter league','Inscribir club')+' · '+format(size),'primary35'):
    text(!club?t('Join a club to compete.','Únete a un club para competir.'):owner?t('Recruit more players or choose a smaller format.','Ficha jugadores o elige otro formato.'):t('Your captain can enter the club.','Tu capitán puede inscribir al club.'));
   panel(t('Club league','Liga de clubes'),hero+switcher+enter+tabs+
    (tab==='games'?agendaView():standings(tab==='players'))+

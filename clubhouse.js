@@ -31,7 +31,7 @@ window.Clubhouse=({S,p,tr,esc,button,online,go})=>{
  const privacy=()=>hint(ct('Use a nickname. Your profile, results, training totals and gear sync. Photos, audio and video stay on this device.','Usa un apodo. Se guardan perfil, resultados, entrenos y equipo. Fotos, audio y vídeo quedan en este dispositivo.'));
  const login=()=>input('access',ct('Private player key','Clave privada'),40,'',true)+act('login',ct('Sign in','Entrar'));
  function guest(){
-  if(store.staticSite)return page(ct('Online court','Cancha online'),hint(ct('Accounts are available on the game server. Your solo progress stays on this site.','Las cuentas están en el servidor del juego. Tu progreso local se queda aquí.'))+'<a href="https://ghost-court.onrender.com/?v=36" rel="noreferrer">'+ct('Open online court','Abrir cancha online')+' ↗</a>');
+  if(store.staticSite)return page(ct('Online court','Cancha online'),hint(ct('Accounts are available on the game server. Your solo progress stays on this site.','Las cuentas están en el servidor del juego. Tu progreso local se queda aquí.'))+'<a href="https://ghost-court.onrender.com/?v=37" rel="noreferrer">'+ct('Open online court','Abrir cancha online')+' ↗</a>');
   page(ct('Player account','Cuenta de jugador'),
    card(S,p,ct('GUEST','INVITADO'),ct('On this device','En este dispositivo'))+
    (link?hint(ct('Sign in or create a player to accept the club invitation.','Entra o crea tu cuenta para aceptar la invitación.')):'')+

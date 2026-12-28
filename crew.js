@@ -11,16 +11,18 @@ window.CourtCrew=(()=>{
  }
  function create({$,S,tr,esc,p,T,button,go,lost,menu,now,start,stop}){
   let room=null,token='',epoch=0,loop,running=null,version=-1,connected=location.hostname.endsWith(".github.io")?false:null,checking=false,notice='',busy=false;
-  let friends=!!invite,capacity=1,team=null,code=invite||'',lastOK=0,drawn='',serial=-1,stamp=0,seq=0,accepted=0;
+  let friends=!!invite,capacity=1,team=null,code=invite||'',lastOK=0,drawn='',serial=-1,stamp=0,seq=0,accepted=0,retrying=false;
   const panel=()=>$('crew28'),levels=()=>T.drill.map((_,i)=>T.level(p,i));
   const names=()=>tr(['Handles','Passing','Shooting','Defense'],['Bote','Pase','Tiro','Defensa']);
   const best=a=>Math.max(...a)?names()[a.indexOf(Math.max(...a))]:tr('Rookie','Novato');
   const msg=key=>tr(...({
    invalid:['Check your nickname and code.','Revisa tu apodo y el código.'],
    missing:['Room closed or code not found.','Sala cerrada o código incorrecto.'],
+   place:['Your place was released. Join again from League → Games.','Se liberó tu plaza. Vuelve a entrar desde Liga → Partidos.'],
    started:['That match has started.','Ese partido ya empezó.'],
    full:['Side full. Pick another side.','Equipo completo. Elige otro.'],
    busy:['Too many requests. Try again shortly.','Demasiadas solicitudes. Inténtalo en un momento.'],
+   retry:['Lost connection. Trying again…','Sin conexión. Reintentando…'],
    connection:['Lost connection. Try again.','Sin conexión. Vuelve a intentarlo.']
   }[key]||['Could not join.','No se pudo entrar.']));
   const artEl=$('tourArt'),title=artEl.querySelector('strong');
@@ -114,7 +116,7 @@ window.CourtCrew=(()=>{
    const exiting=running;
    clearTimeout(loop);epoch++;busy=false;
    if(room&&token)request({code:room.code,op:'leave',token}).catch(()=>{});
-   room=null;token='';running=null;version=-1;notice='';code='';drawn='';serial=-1;
+   room=null;token='';running=null;retrying=false;version=-1;notice='';code='';drawn='';serial=-1;
    if(location.hash.startsWith('#crew-'))history.replaceState(null,'',location.pathname+location.search);
    if(exiting)stop();else render();
   }
@@ -140,6 +142,7 @@ window.CourtCrew=(()=>{
      return;
     }
     accepted=n;lastOK=performance.now();busy=false;
+    if(retrying){retrying=false;notice='';version=-1}
     if(joining)token=r.token;
     room=r;
     if(r.phase==='live'){
@@ -155,9 +158,14 @@ window.CourtCrew=(()=>{
    }catch(e){
     if(ticket!==epoch||n<accepted)return;
     if(joining){busy=false;notice=msg(e.message);render();return}
-    if(e.message==='missing'||performance.now()-lastOK>12000){
-     leave();notice=msg(e.message==='missing'?e.message:'connection');render();return;
+    // Leaving costs a league game, so the phone keeps trying, also from the lobby: the game can start meanwhile.
+    // The server decides after 20 to 45 seconds and keeps the result for two minutes.
+    const silence=performance.now()-lastOK;
+    if(e.message==='missing'||silence>(room.ranked?120000:12000)){
+     const place=room.ranked&&room.phase==='lobby';
+     leave();notice=msg(e.message!=='missing'?'connection':place?'place':'missing');render();return;
     }
+    if(silence>4000&&!running&&!retrying){retrying=true;notice=msg('retry');render()}
    }finally{if(ticket===epoch&&(op==='poll'||joining))schedule()}
   }
   function action(a){

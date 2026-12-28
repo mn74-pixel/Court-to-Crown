@@ -29,7 +29,7 @@ const normalize=d=>{
  try{return CareerData.pack(d.player,d.world,d.league,d.done)}catch{ensure(false)}
 };
 const eligible=p=>Leadership.progress(p.data.world).earned;
-function accounts({pool,origin,findGame,play}){
+function accounts({pool,origin,visitor,findGame,play}){
  const secure=origin?.startsWith('https://'), cookie=secure?'__Host-gc35':'gc35';
  const enabled=pool&&(secure||/^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(origin));
  const limits=new Map();
@@ -181,7 +181,7 @@ function accounts({pool,origin,findGame,play}){
    const now=Date.now();
    for(const [k,v] of limits)if(v.until<now)limits.delete(k);
    const auth=['signup','login'].includes(m.op);
-   const ip=secure?String(req.headers['x-forwarded-for']||'').split(',').pop().trim():req.socket.remoteAddress;
+   const ip=visitor(req,secure);
    const bucket=auth?'auth:'+ip:'user:'+session;
    const rate=limits.get(bucket)||{until:now+60000,n:0};
    limits.set(bucket,rate);ensure(++rate.n<=(auth?15:120),'rate',429);

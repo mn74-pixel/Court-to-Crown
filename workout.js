@@ -103,6 +103,11 @@ function open({tr,T,p,menu,day,earn,shop}){
   if(run)return;
   if(T.dateId()!==p.day||p.day!==p.repDay){setup('day');return}
   run=new AbortController();const {signal}=run;
+  // Nobody touches the phone during a set. Keep it awake until the sensors stop.
+  navigator.wakeLock?.request('screen').then(lock=>{
+   const free=()=>lock.release().catch(()=>{});
+   if(signal.aborted)free();else signal.addEventListener('abort',free,{once:true});
+  }).catch(()=>{});
   const [goal]=T.physical[k];
   let recent=false,value=p.reps[k],bonus=0,last=performance.now(),lastSignal=last,started=false;
   layout(tr('Stop','Parar'),'<div class="wkLive"><div class="wkMonitor">'+(k?'<video id="wkVideo" autoplay muted playsinline></video><canvas id="wkBones"></canvas>'+(k!==4?'<div id="wkDepth" aria-hidden="true"><i></i></div>':''):'<div class="wkBall">'+icon(0)+'</div><div id="wkLevel"></div>')+'</div><div class="wkScore"><small>'+names[k]+' · '+(k?cam:mic)+'</small><div><strong id="wkValue">'+value+'</strong> / '+goal+unit(k)+'</div><progress id="wkBar" value="'+value+'" max="'+goal+'"></progress><p id="wkCue" role="status"></p><button id="wkPause">'+tr('Pause & save','Pausa y guarda')+'</button></div></div>',true);

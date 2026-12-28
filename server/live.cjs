@@ -2,6 +2,7 @@
 require('../ball.js');
 require('../tour.js');
 const {randomBytes,randomInt}=require('node:crypto');
+const {judge,rules}=require('./absence.cjs');
 const T=globalThis.Tour, alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const code=()=>Array.from({length:8},()=>alphabet[randomInt(alphabet.length)]).join('');
 const check=(ok,message='invalid')=>{if(!ok)throw Error(message)};
@@ -103,19 +104,31 @@ class Room{
   const taken=n=>this.seats.some((p,i)=>p&&Math.floor(i/3)===team&&p.av[5]===n);
   av=av.slice();while(taken(av[5]))av[5]=(av[5]+1)%100;
   av[3]=team?0:1;
-  this.seats[id]={name,av,levels,...Leadership.read(lead),token:randomBytes(24).toString('hex'),last:now,...fresh()};
+  this.seats[id]={name,av,levels,...Leadership.read(lead),token:randomBytes(24).toString('hex'),last:now,breaks:[],...fresh()};
   this.reset();return id;
  }
  reset(){for(const p of this.seats)if(p)Object.assign(p,fresh());this.version++}
- leave(id){
-  this.seats[id]=null;
+ leave(id,now){
   if(this.phase==='live'){
-   this.phase='ended';this.reason='left';
-   if(this.fixture){
-    this.reason='forfeit';this.game.score=id<3?[0,7]:[7,0];
-   }
+   if(!this.fixture){this.phase='ended';this.reason='left'}
+   else if(!this.settle(now,true))this.forfeit(id<3?0:1);
   }
+  this.seats[id]=null;
   this.reset();
+ }
+ // In a league game the first broken rule decides. So every end of a game looks for an earlier one first.
+ settle(now,closing){
+  const end=this.fixture&&judge([0,3].map(i=>this.seats.slice(i,i+3).filter(Boolean)),now,this.started,closing);
+  if(!end)return false;
+  if(end.void){this.phase='ended';this.reason='timeout';this.version++}
+  else this.forfeit(end.loser);
+  return true;
+ }
+ finish(reason,now){
+  if(!this.settle(now,true)){this.phase='ended';this.reason=reason;this.version++}
+ }
+ forfeit(side){
+  this.phase='ended';this.reason='forfeit';this.game.score=side?[7,0]:[0,7];this.reset();
  }
  leaders(){
   return [0,3].map(offset=>{
@@ -130,9 +143,11 @@ class Room{
   });
  }
  command(id,{op,value,seq,shooter},now){
-  const p=this.seats[id];p.last=now;
+  const p=this.seats[id];
+  if(this.fixture&&this.phase==='live'&&now-p.last>rules.grace)p.breaks.push([p.last,now]);
+  p.last=now;
   if(op==='poll')return;
-  if(op==='leave'){this.leave(id);return}
+  if(op==='leave'){this.leave(id,now);return}
   if(op==='act'){
    if(this.phase==='live'&&!this.hold)this.game.input(id,value,seq,shooter);
    return;
@@ -153,20 +168,22 @@ class Room{
  }
  tick(now,dt){
   const age=Math.max(0,...this.seats.map(s=>s?now-s.last:0));
-  // A simultaneous connection loss is a void game, not a win for the last slot.
-  if(this.fixture&&this.phase==='live'&&[0,3].every(i=>this.seats.slice(i,i+3).some(s=>s&&now-s.last>20000))){
-   this.phase='ended';this.reason='timeout';this.version++;
+  if(this.fixture&&this.phase==='live')this.settle(now);
+  else{
+   // After a league game a player who dropped out has two minutes to come back and read the result.
+   if(this.phase==='ended')this.over??=now;
+   const open=this.fixture&&this.over&&now-this.over<=125000;
+   for(let i=0;i<6;i++)if(!open&&this.seats[i]&&now-this.seats[i].last>20000)this.leave(i,now);
   }
-  for(let i=0;i<6;i++)if(this.seats[i]&&now-this.seats[i].last>20000)this.leave(i);
   if(this.phase==='live'){
-   this.hold=age>4000;
-   if(now-this.started>600000){this.phase='ended';this.reason='timeout';this.version++}
+   this.hold=age>rules.grace;
+   if(now-this.started>600000)this.finish('timeout',now);
    else if(!this.hold){
     this.game.step(dt);this.game.events.length=0;
-    if(this.game.done){this.phase='ended';this.reason='score';this.version++}
+    if(this.game.done)this.finish('score',now);
    }
   }
-  return this.seats.some(Boolean)&&now-this.created<3600000;
+  return this.seats.some(Boolean)&&now-(this.started??this.created)<3600000;
  }
  state(id){
   const captains=this.captains||this.leaders();

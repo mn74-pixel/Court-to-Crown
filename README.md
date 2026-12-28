@@ -34,7 +34,7 @@ Create a private club after one win and ten points in each captain track. Anyone
 
 On the online server, sign in and open **Career → Account & club → League**. Each calendar month (UTC) has separate 1×1, 2×2 and 3×3 tables. Captains enter their clubs with at least the required number of players. In **Games**, challenge another enrolled club. Once the other captain accepts, each participant joins the same fixture from Games and confirms readiness. Use Refresh to check changes. Each pair can finish one match per format per season.
 
-The server assigns sides and equal skill levels. The first team to reach at least seven points or lead after two minutes wins. Ties go to overtime. Leaving after tip-off or losing a connection for over 20 seconds costs the team a 0–7 forfeit with zero individual scoring points. If both sides time out together the fixture can be replayed. Each win earns three league points. Ties are ranked by score difference then points scored. Individual standings use points scored, then wins, then fewer games. Signed-in players can view club names, results, nicknames, numbers and points for the current and previous seasons. Closing a club removes it from the table. Its opponents keep their results.
+The server assigns sides and equal skill levels. The first team to reach at least seven points or lead after two minutes wins. Ties go to overtime. Leaving after tip-off or losing a connection for over 20 seconds costs the team a 0–7 forfeit with zero individual scoring points. The 20 seconds also run when teammates drop out by turns. So do repeated breaks of one player that add up to more than 45 seconds. Breaks of up to four seconds are free, longer ones count from their first second. Time when the rival side is disconnected too does not count. An absence of over 20 seconds costs the game only if the rival side was there for more than four seconds of it. Otherwise the fixture can be replayed once both sides have been away for over 20 seconds, or one side for over 40. The first rule that is broken decides, also over a later final score or exit. A break that is still under four seconds when the game ends is free. `server/absence.cjs` holds these limits. The result stays available for two minutes after the game. Friendly games end only after one break of over 20 seconds. Each win earns three league points. Ties are ranked by score difference then points scored. Individual standings use points scored, then wins, then fewer games. Signed-in players can view club names, results, nicknames, numbers and points for the current and previous seasons. Closing a club removes it from the table. Its opponents keep their results.
 
 **Transfers** lets a free agent or non-captain opt in for seven days. Captains see the listed nickname, number, club and total league points. Each side can have up to eight pending offers. Offers close within 48 hours or when the listing ends. Only the player can approve a move. The server checks availability and roster capacity again when signing. A move closes remaining offers, keeps career and personal points, and leaves each club’s previous results intact. The player can see their last ten moves. Hand over captaincy before listing. No payments or direct messages.
 
@@ -43,6 +43,8 @@ The account service adds entries, fixtures, individual scores, listings, offers 
 ### Service setup
 
 Use Node 22 or 24, one service instance and a dedicated persistent PostgreSQL database. Run `npm ci --omit=dev` then `npm start`. Set `GC_ORIGIN` to the exact HTTPS site origin without a trailing slash and `GC_DATABASE_URL` to the database connection string in the hosting secret store. Use a provider connection with verified TLS for remote traffic. For local checks use a loopback origin with port. The account endpoint fails closed without configuration. For production configure proxy request limits, database backups and retention and review the privacy notice before inviting young players. Never put database credentials in static files or Git. Use separate test data.
+
+A Free Render service stops after 15 minutes without visits. There `server/awake.cjs` visits the public address every 10 minutes, so players do not wait for a restart. This uses up to 744 of the 750 free hours per month, so run no other free web service in the same workspace, or set `GC_AWAKE=0` to switch it off. It does nothing on other hosts.
 
 The first account request creates missing gc_ tables and indexes in the current schema. A runtime role needs access to those tables and schema creation permissions for initialization. The database holds digests for random player keys, invitations and sessions. The client sends its current save revision. Writes run under a player row lock. Club membership changes also serialize across the database. Test with `GC_TEST_DB` pointing to an isolated test database and run `node tests/accounts.js`. This creates and drops a temporary schema. Run `node tests/vault.js` for offline and conflict tests. A plain static copy supports guest play and links to the online service.
 
@@ -54,9 +56,9 @@ Run the static game and the live endpoint together in one Node.js process (teste
 
 Open http://127.0.0.1:8828/ and select **Career → Online · Crew**. Quick match pairs two players automatically for 1×1 using fixed avatars and equal levels. A player can cancel the search. No nickname, club or chat goes to the rival. For team play choose **Play with friends**. Create a private 1×1, 2×2 or 3×3 room and share the invitation with friends who can reach the same host. Players choose sides and confirm they are ready. Reed holds the armband virtually if nobody qualifies. One eligible player leads automatically. With several, teammates can vote and the lower seat number breaks ties. The elected captain’s club name appears in the private room. Each roster change clears votes and readiness. The captain starts the first attack. The ball handler rotates on later possessions. Games last two minutes or until one side reaches seven points, with overtime for a tie. A lost connection pauses play after four seconds and ends the match after twenty. Leaving ends the game immediately. No bots fill seats. Friendly matches do not award career credits.
 
-The default address is local to the host computer. For testing on a private host, set HOST and PORT and use a single server behind HTTPS preserving the original Host. Serve the app at the root and route GET and POST /court28 to the same process. Room codes grant access, so share them privately. The server holds rooms in memory only. Nicknames, avatar parameters and the four local skill levels are visible to other players. Private skill levels and captain eligibility come from local saves and are self-reported. Regular friendlies do not affect league standings. Optional accounts are separate from regular friendly rooms. Review rate limits for the actual proxy and test real network latency before wider release.
+The default address is local to the host computer. For testing on a private host, set HOST and PORT and use a single server behind HTTPS preserving the original Host. Serve the app at the root and route GET and POST /court28 to the same process. Room codes grant access, so share them privately. The server holds rooms in memory only. Nicknames, avatar parameters and the four local skill levels are visible to other players. Private skill levels and captain eligibility come from local saves and are self-reported. Regular friendlies do not affect league standings. Optional accounts are separate from regular friendly rooms. Request limits use the forwarded visitor address only when the connection comes from a proxy on a private network. Any other connection is limited by its own address. Review rate limits for the actual proxy and test real network latency before wider release.
 
-Static hosting including GitHub Pages supports CPU matches and ten-shot replay challenges. Live play requires the Node service. On HTTPS or localhost the browser can save a standalone copy of the solo game after the first successful load. This depends on browser storage and does not include camera models or live rooms. New offline bundles need a new cache suffix in offline.js.
+Static hosting including GitHub Pages supports CPU matches and ten-shot replay challenges. Live play requires the Node service. On HTTPS or localhost the browser can save a standalone copy of the solo game after the first successful load. This depends on browser storage and does not include camera models or live rooms. New offline bundles need a new cache suffix in offline.js. The Node service lets browsers keep versioned scripts and styles for a week, so every changed file needs a new `?v=` in index.html.
 
 Run the room and six-client regression tests with Node.js.
 
@@ -216,17 +218,12 @@ Use **Sound** in the menu to mute everything. Music starts off across practice, 
 
 ## Checks
 
-From this directory with Node.js installed, run the five independent checks.
+From this directory with Node.js 22 or 24, run every suite in parallel. A single suite still runs on its own, for example `node tests/ball.js`.
 
-    node tests/challenges.js
-    node tests/league.js
-    node tests/ball.js
-    node tests/tour.js
-    node tests/journey.js
-    node tests/audio.js
-    node tests/driveway.js
+    npm ci --omit=dev
+    npm test
 
-They cover legacy scoring, ten-player round trips, 1,000 seeded lineup pairs and 2,160 legacy flights, 108 half-court trajectories, the 30-game career, drills, daily rewards, missed days, overtime, audio timing, muting, sample integrity and contact deduplication.
+Without `GC_TEST_DB` the two database suites report SKIP. Point it at an isolated test database to include them. GitHub Pages deploys only after the suites pass. They cover legacy scoring, ten-player round trips, 1,000 seeded lineup pairs and 2,160 legacy flights, 108 half-court trajectories, the 30-game career, drills, daily rewards, missed days, overtime, audio timing, muting, sample integrity and contact deduplication.
 
 ## Mobile
 

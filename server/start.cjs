@@ -1,16 +1,17 @@
 'use strict';
 // Single origin and process. Live rooms stay in memory. Optional accounts use a dedicated PostgreSQL database.
 const http=require('node:http'),path=require('node:path'),fs=require('node:fs');
-const {Room}=require('./live.cjs');
+const {Room}=require('./live.cjs'),visitor=require('./visitor.cjs');
 const root=path.resolve(__dirname,'..');
 const mime={html:'text/html; charset=utf-8',js:'text/javascript',css:'text/css',woff2:'font/woff2',jpg:'image/jpeg',png:'image/png',wasm:'application/wasm',mjs:'text/javascript'};
 function service(options={}){
  const rooms=new Map(),limits=new Map();
+ const origin=options.origin||process.env.GC_ORIGIN,proxied=!!origin?.startsWith('https://');
  const pool=options.pool||(process.env.GC_DATABASE_URL?new (require('pg').Pool)({
   connectionString:process.env.GC_DATABASE_URL,max:5,connectionTimeoutMillis:5000,statement_timeout:8000
  }):null);
  if(pool&&!options.pool)pool.on('error',()=>console.error('Database connection lost'));
- const accounts=require('./accounts.cjs')({pool,origin:options.origin||process.env.GC_ORIGIN,
+ const accounts=require('./accounts.cjs')({pool,origin,visitor,
   findGame:id=>Array.from(rooms.values()).find(r=>(r.clubId===id||r.fixture?.away===id)&&(r.saving||r.phase!=='ended'&&r.seats.some(Boolean))),
   play(p,c,existing,size,fixture){
    const {world,player}=p.data,now=Date.now();
@@ -34,7 +35,7 @@ function service(options={}){
  function rpc(req,m){
   const now=Date.now(),{op,code,token}=m;
   if(op==='create'||op==='join'||op==='quick'){
-   const ip=req.socket.remoteAddress,rate=limits.get(ip)||{time:now,count:0};
+   const ip=visitor(req,proxied),rate=limits.get(ip)||{time:now,count:0};
    if(++rate.count>45)throw Error('busy');
    limits.set(ip,rate);
    if(op==='quick'){
@@ -106,6 +107,13 @@ function service(options={}){
   const full=path.join(root,key);
   fs.stat(full,(e,s)=>{
    if(e||!s.isFile())return fail();
+   // A new ?v= is a new address. Pages and the offline worker are always checked, so an update shows at once.
+   const versioned=/^[\w-]+(?:\.min)?\.(?:js|css)$/.test(key)&&key!=='offline.js'&&/[?&]v=\d/.test(req.url);
+   const heavy=/^(?:fonts|face|models)\//.test(key);
+   const tag='W/"'+s.size.toString(36)+'-'+Math.floor(s.mtimeMs).toString(36)+'"';
+   res.setHeader('Cache-Control',versioned?'public, max-age=604800':heavy?'public, max-age=86400':'no-cache');
+   res.setHeader('ETag',tag);
+   if(req.headers['if-none-match']?.split(/,\s*/).includes(tag)){res.writeHead(304);return res.end()}
    res.setHeader('Content-Type',mime[key.split('.').pop()]||'application/octet-stream');res.setHeader('Content-Length',s.size);
    if(req.method==='HEAD')return res.end();
    fs.createReadStream(full).on('error',()=>res.destroy()).pipe(res);
@@ -115,6 +123,7 @@ function service(options={}){
 }
 if(require.main===module){
  const port=Number(process.env.PORT||8828);
+ require('./awake.cjs')();
  service().listen(port,process.env.HOST||'127.0.0.1',()=>console.log(process.pid,port));
 }
 module.exports=service;
