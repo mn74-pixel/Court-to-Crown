@@ -71,7 +71,7 @@
 #keys3 button:active{transform:scale(.97)}
 #keys3.locked{opacity:.52}
 #pause3{position:fixed;inset:0;z-index:6;background:#020918cc;display:grid;place-items:center}
-#pause3>div{display:grid;gap:14px;width:min(90%,400px);background:#101f36;border:1px solid #3d5272;border-radius:12px;padding:24px}
+#pause3>div{max-height:92dvh;overflow:auto;display:grid;gap:14px;width:min(90%,400px);background:#101f36;border:1px solid #3d5272;border-radius:12px;padding:24px}
 @media(min-aspect-ratio:6/5) and (min-width:540px){
  .live3{flex-direction:row}
  .live3 #stage{margin-top:0}
@@ -164,3 +164,7 @@
 .skills3 #keys3 button b{pointer-events:none}
 .skills3 #bar3>div{min-width:0}
 .skills3 #bar3>div b{font-variant-numeric:tabular-nums}
+
+#pause3 #music3{min-height:44px;background:#1f334e;color:var(--mint);border:1px solid #47726f}
+#pause3 #music3[aria-pressed=false]{color:#ccdaef;border-color:#485b78}
+@media(max-height:400px){#pause3>div{padding:12px;gap:7px}#pause3 button{min-height:44px;padding:7px}}

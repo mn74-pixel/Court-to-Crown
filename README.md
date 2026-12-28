@@ -81,16 +81,21 @@ Choose Add your face (or Change photo), then choose a front-facing photo. Photo 
 - The tenth ball is gold: its basket counts double (3 becomes 6). The best possible score is 44.
 - Links v1 to v3 are played without the gold ball, so the score their sender saw stays true. New links are v4.
 
+## Court sound
+
+Use **Sound** in the menu to mute everything. During a 3×3 game or practice, pause and tap **Music on** to keep only the court sounds. This choice is saved on the device. Shooting duels and their videos keep their own musical backing. See [audio credits and playback details](AUDIO.md).
+
 ## Checks
 
-From this directory with Node.js installed, run the four independent checks.
+From this directory with Node.js installed, run the five independent checks.
 
     node tests/challenges.js
     node tests/league.js
     node tests/ball.js
     node tests/tour.js
+    node tests/audio.js
 
-They cover legacy scoring, ten-player round trips, 1,000 seeded lineup pairs and 2,160 legacy flights, 108 half-court trajectories, the 15-game career, drills, daily rewards, missed days and overtime.
+They cover legacy scoring, ten-player round trips, 1,000 seeded lineup pairs and 2,160 legacy flights, 108 half-court trajectories, the 15-game career, drills, daily rewards, missed days, overtime, audio timing, muting, sample integrity and contact deduplication.
 
 ## Mobile
 
@@ -110,7 +115,8 @@ An iOS release still needs a native project, device testing, privacy review, acc
 - `index.html`: rules, screens, texts, video recording
 - `world.js`: 3D court, players, cameras
 - `ball.js`: ball physics: rim, board, net and floor. The tap decides the score; this file finds a real flight that ends the same way
-- `beat.js`: the music engine (all sounds are synthesised, no samples)
+- `beat.js` controls the synthesised score and the court mix.
+- `court-audio.js` contains the local sound bank.
 - `three.min.js`: three.js r149, MIT (`three-LICENSE.txt`)
 - `face/draw-face.js`: finds every face in a photo, fits the oval to one of them, levels and crops the head
 - `face/portrait.js`, `face/mimic.js`: head boundaries and expressions, from FaceKit in SlingToon

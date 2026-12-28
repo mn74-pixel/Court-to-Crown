@@ -191,7 +191,7 @@ window.WorldRun=({$,S,show,now,fill,esc,lost})=>{
   $('pause3').hidden=true;$('pauseGame').textContent='Ⅱ';$('resume3').textContent=tr('Resume','Continuar');
   $('leave3').textContent=train?tr('Finish practice','Terminar entreno'):tr('Leave game','Salir del partido');
   $('restTitle').textContent=tr('Time out','Pausa');$('restHint').textContent=train?tr('Your practice time is saved.','Se guarda tu tiempo de entrenamiento.'):tr('Leaving ends this game. Your career stays at this round.','Salir termina este partido. Mantienes la ronda.');
-  Beat.wake();show('run');court(i,train);World.lineup(S.av,i);drawUI();
+  Beat.wake();courtMix();show('run');court(i,train);World.lineup(S.av,i);drawUI();
  }
  function end(){
   if(!current())return;day();T.settle(p,game);if(!save())return;World.bench();show('recap');
@@ -270,8 +270,23 @@ window.WorldRun=({$,S,show,now,fill,esc,lost})=>{
   $('resume3').disabled=!ready;
   $('restHint').textContent=ready?tr('Graphics restored. Resume when ready.','Gráficos recuperados. Puedes continuar.'):tr('Graphics interrupted. Game paused until the picture returns.','Se interrumpieron los gráficos. Juego en pausa hasta que vuelva la imagen.');
  }
+ const musicKey='ghostcourt.music3';
+ let withMusic=true;
+ try{withMusic=localStorage.getItem(musicKey)!=='off'}catch{}
+ function courtMix(){
+  Beat.scene(venue(game.round),game.training,false,withMusic);
+  const el=$('music3');
+  el.hidden=!S.snd;
+  el.setAttribute('aria-pressed',String(withMusic));
+  el.textContent=withMusic?tr('Music on','Música sí'):tr('Music off','Música no');
+ }
+ $('music3').onclick=()=>{
+  withMusic=!withMusic;courtMix();
+  try{localStorage.setItem(musicKey,withMusic?'on':'off')}catch{}
+ };
  function pause(b){
   if(!b&&(lost()||!current()))return;
+  if(!b)Beat.wake();
   swipe=null;paused=b;activeUntil=0;last=now();music=last;$('pause3').hidden=!b;save()
  }
  $('pauseGame').onclick=()=>pause(true);$('resume3').onclick=()=>pause(false);
@@ -325,12 +340,12 @@ window.WorldRun=({$,S,show,now,fill,esc,lost})=>{
   if(T.advance(circuit,game,active)){
    if(circuit.done){end();return}
    const previous=game;game=new T.Game(p,T.drill[circuit.block],previous.round);
-   lensUI(true);game.before=previous.before;game.used=previous.used;selected=-1;activeUntil=0;Beat.hit('swish',1);save();
+   lensUI(true);game.before=previous.before;game.used=previous.used;selected=-1;activeUntil=0;save();
   }
   const g=game;
   for(const a of g.events.splice(0)){
-   if(a==='net'){Beat.hit('swish',1);Beat.crowd(g.training?0:venue(g.round),g.range===2)}
-   else Beat.hit(({iron:'rim',miss:'miss',good:'swish',release:'go',bounce:'floor',pass:'go',jump:'go'})[a],0,.55)
+   if(a==='net'){Beat.hit('swish',g.flight?.clean);Beat.crowd(g.training?0:venue(g.round),g.range===2)}
+   else if(a==='catch')Beat.hit('catch')
   }
   if(g.done){end();return}
   if(n>music+500)music=n;

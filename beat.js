@@ -1,11 +1,35 @@
 /* Ghost Court: the track. Five layers, each opened by the two shots from one spot.
    level 0 = silent, 1-2 = basic part, 3-4 = full part. 100 BPM, 16 steps a bar. */
 window.Beat = (() => {
-let ac, out, rec, nz, echo, on = true;
+let ac, out, rec, nz, echo, backing, duck, on = true;
+let floor='street', mix=.72, bank, lastCrowd=-Infinity;
+const last={},takes={};
+// Unpack once on the first gesture. The browser resamples at playback and
+// every voice reads from an immutable, mono AudioBuffer.
+function loadBank(){
+  if(bank||!window.CourtAudio)return;
+  const {rate,groups,pcm}=window.CourtAudio,bytes=atob(pcm);
+  let i=0;
+  bank={};
+  for(const [name,[count,length]] of Object.entries(groups)){
+    bank[name]=Array.from({length:count},()=>{
+      const b=ac.createBuffer(1,length,rate),x=b.getChannelData(0);
+      for(let j=0;j<length;j++,i+=2){
+        const word=bytes.charCodeAt(i)+256*bytes.charCodeAt(i+1);
+        x[j]=(word>=32768?word-65536:word)/32768;
+      }
+      return b;
+    });
+  }
+}
+function musicLevel(v){
+  mix=v;
+  if(ac)backing.gain.setTargetAtTime(v,ac.currentTime,.025);
+}
 const STEP = 150, f = m => 440 * Math.pow(2, (m - 69) / 12);
-const wake = () => { try { if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); const c = ac.createDynamicsCompressor(); c.threshold.value = -14; c.ratio.value = 5; out = ac.createGain(); out.gain.value = on ? .55 : 0; out.connect(c); c.connect(ac.destination); rec = c; const n = ac.sampleRate, b = nz = ac.createBuffer(1, n, n), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; echo = ac.createDelay(1); echo.delayTime.value = .45; const g = ac.createGain(), w = ac.createGain(); g.gain.value = .32; w.gain.value = .4; echo.connect(g).connect(echo); echo.connect(w).connect(out); } ac.resume(); } catch (e) {} };
-const osc = (at, type, a, b, slide, dur, vol, cut, send, det = 0) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.detune.value = det; o.frequency.setValueAtTime(a, at); if (b !== a) o.frequency.exponentialRampToValueAtTime(b, at + slide); g.gain.setValueAtTime(.0001, at); g.gain.linearRampToValueAtTime(vol, at + .006); g.gain.exponentialRampToValueAtTime(.001, at + dur); let n = o; if (cut) { const l = ac.createBiquadFilter(); l.type = 'lowpass'; l.frequency.setValueAtTime(cut, at); l.frequency.exponentialRampToValueAtTime(Math.max(120, cut * .3), at + dur); l.Q.value = 3; o.connect(l); n = l; } n.connect(g); g.connect(out); if (send) g.connect(echo); o.start(at); o.stop(at + dur + .02); };
-const hiss = (at, dur, vol, type, hz, q = 1) => { const s = ac.createBufferSource(), l = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = nz; l.type = type; l.frequency.value = hz; l.Q.value = q; g.gain.setValueAtTime(vol, at); g.gain.exponentialRampToValueAtTime(.001, at + dur); s.connect(l).connect(g).connect(out); s.start(at, Math.random() * .5); s.stop(at + dur + .02); };
+const wake = () => { try { if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); const c = ac.createDynamicsCompressor(); c.threshold.value = -10; c.knee.value = 9; c.attack.value = .002; c.release.value = .14; c.ratio.value = 5; out = ac.createGain(); out.gain.value = on ? .55 : 0; out.connect(c); backing=ac.createGain(); backing.gain.value=mix; duck=ac.createGain(); backing.connect(duck).connect(out); c.connect(ac.destination); rec = c; const n = ac.sampleRate, b = nz = ac.createBuffer(1, n, n), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; echo = ac.createDelay(1); echo.delayTime.value = .45; const g = ac.createGain(), w = ac.createGain(); g.gain.value = .32; w.gain.value = .4; echo.connect(g).connect(echo); echo.connect(w).connect(backing); } ac.resume(); loadBank(); } catch (e) {} };
+const osc = (at, type, a, b, slide, dur, vol, cut, send, det = 0) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.detune.value = det; o.frequency.setValueAtTime(a, at); if (b !== a) o.frequency.exponentialRampToValueAtTime(b, at + slide); g.gain.setValueAtTime(.0001, at); g.gain.linearRampToValueAtTime(vol, at + .006); g.gain.exponentialRampToValueAtTime(.001, at + dur); let n = o; if (cut) { const l = ac.createBiquadFilter(); l.type = 'lowpass'; l.frequency.setValueAtTime(cut, at); l.frequency.exponentialRampToValueAtTime(Math.max(120, cut * .3), at + dur); l.Q.value = 3; o.connect(l); n = l; } n.connect(g); g.connect(backing); if (send) g.connect(echo); o.start(at); o.stop(at + dur + .02); };
+const hiss = (at, dur, vol, type, hz, q = 1, bus = backing) => { const s = ac.createBufferSource(), l = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = nz; l.type = type; l.frequency.value = hz; l.Q.value = q; g.gain.setValueAtTime(vol, at); g.gain.exponentialRampToValueAtTime(.001, at + dur); s.connect(l).connect(g).connect(bus); s.start(at, Math.random() * .5); s.stop(at + dur + .02); };
 const kick = (t, v = .9) => { osc(t, 'sine', 160, 44, .09, .32, v); hiss(t, .012, v * .3, 'highpass', 3000); }, snare = (t, v = .5) => { hiss(t, .17, v, 'bandpass', 1900, .7); osc(t, 'triangle', 210, 160, .05, .1, v * .5); }, clap = (t, v = .45) => { for (const d of [0, .012, .026]) hiss(t + d, d > .02 ? .16 : .02, v, 'bandpass', 1300, 1.2); }, hat = (t, v = .16, d = .035) => hiss(t, d, v, 'highpass', 8500), rim = (t, v = .25) => { osc(t, 'square', 1700, 1100, .02, .035, v * .4); hiss(t, .03, v, 'bandpass', 2600, 3); }, cow = (t, v = .1) => { osc(t, 'square', 560, 560, 0, .12, v, 2400); osc(t, 'square', 845, 845, 0, .12, v, 2400); };
 const chord = (t, notes, dur, vol, type, cut, send) => notes.forEach((n, i) => { osc(t, type, f(n), f(n), 0, dur, vol, cut, send, -7); osc(t, type, f(n), f(n), 0, dur, vol, cut, false, 7); });
 const has = (s, i) => s[i] === 'x', CH = [[57, 60, 64, 67], [53, 57, 60, 64], [48, 55, 60, 64], [55, 59, 62, 65]], ROOT = [33, 29, 36, 31];
@@ -33,15 +57,52 @@ return {
   STEP, wake, get ctx() { return ac; }, get ready() { return !!ac && ac.state === 'running'; },
   mute(m) { on = !m; if (ac) out.gain.setTargetAtTime(on ? .55 : 0, ac.currentTime, .02); },
   /** step n of the track, dt seconds from now */
-  step(n, dt, vibe, L, guide) { if (!this.ready || dt < -.06) return; const t = ac.currentTime + Math.max(0, dt - (guide ? ac.outputLatency || 0 : 0)) + .003, bar = (n >> 4) & 3, i = n & 15; if (guide) { if (i % 8 === 0) { L[0] || kick(t, .6); rim(t, .12); } else if (i % 4 === 0) hat(t, .1); } KIT[vibe](n, t, L, CH[bar], ROOT[bar], i, LEAD[bar][i]); },
-  /** kind of touch; lvl 1 adds the chord, vol 0..1 is how hard the ball hit */
-  hit(kind, lvl, vol = 1) { if (!this.ready) return; const t = ac.currentTime + .003; if (kind === 'swish') { hiss(t, .3, .5, 'bandpass', 3400, .8); osc(t, 'sine', 90, 45, .12, .3, .6); if (lvl) chord(t, [69, 72, 76, 81], .5, .035, 'sawtooth', 5000, true); } if (kind === 'rim') { osc(t, 'square', 410, 380, .05, .12, .12 * vol, 1800); osc(t, 'triangle', 233, 215, .1, .28, .25 * vol); } if (kind === 'board') { osc(t, 'sine', 150, 95, .06, .16, .5 * vol); hiss(t, .05, .25 * vol, 'bandpass', 700, 1.5); } if (kind === 'floor') { osc(t, 'sine', 118, 62, .05, .13, .55 * vol); hiss(t, .025, .16 * vol, 'bandpass', 420, 1); } if (kind === 'wall') hiss(t, .06, .2 * vol, 'highpass', 2600); if (kind === 'miss') hiss(t, .22, .12, 'bandpass', 600, .7); if (kind === 'go') hiss(t, .16, .22, 'bandpass', 900, .6); },
+  step(n, dt, vibe, L, guide) { if (!this.ready || !on || !mix || dt < -.06) return; const t = ac.currentTime + Math.max(0, dt - (guide ? ac.outputLatency || 0 : 0)) + .003, bar = (n >> 4) & 3, i = n & 15; if (guide) { if (i % 8 === 0) { L[0] || kick(t, .6); rim(t, .12); } else if (i % 4 === 0) hat(t, .1); } KIT[vibe](n, t, L, CH[bar], ROOT[bar], i, LEAD[bar][i]); },
+  scene(stage,training=false,classic=false,music=true){
+    floor=stage>0&&!training?'wood':'street';
+    musicLevel(!music?0:classic?.72:training?.14:.24);
+  },
+  // Cursor belongs to a single shot, never to a cached/replayed trajectory.
+  contacts(shot,path,u){
+    while(shot.ev<path.ev.length&&path.ev[shot.ev].u<=u){
+      const e=path.ev[shot.ev++];
+      if(u-e.u>.13||e.speed<.8)continue;
+      const level=e.kind==='floor' ? (path.through!==null ? .64 : .79) : 1;
+      this.hit(e.kind,false,level*Math.min(1,.17+e.speed/8));
+    }
+  },
+  hit(kind,clean=false,vol=1){
+    if(!this.ready||!on)return;
+    const t=ac.currentTime+.002;
+    const name=kind==='floor'?floor:kind==='wall'?'board':kind;
+    const clips=bank?.[name];
+    if(!clips)return;
+    // Merge rapid contacts of the same kind. A rim touch can still be
+    // followed immediately by the net. No score stingers or menu dribbles.
+    const gap=kind==='floor'?.145:kind==='swish'?.32:.095;
+    if(t-last[kind]<gap||(kind==='floor'&&t-last.catch<.16))return;
+    last[kind]=t;
+    const count=clips.length,previous=takes[name]??-1;
+    const index=count===1?0:(previous+1+Math.floor(Math.random()*(count-1)))%count;
+    takes[name]=index;
+    const s=ac.createBufferSource(),gain=ac.createGain();
+    s.buffer=clips[index];
+    const force=Math.min(1,Math.max(0,vol));
+    s.playbackRate.value=.984+Math.random()*.032+(kind==='floor'?(force-.6)*.07:0);
+    const level=kind==='swish'?(clean?1.04:.87):kind==='wall'?.24:kind==='catch'?.54:kind==='rim'?.83:.92;
+    gain.gain.value=level*force;
+    s.connect(gain).connect(out);s.start(t);
+    if(kind==='swish'||kind==='rim'||kind==='board'){
+      const d=duck.gain;
+      d.cancelScheduledValues(t);d.setTargetAtTime(kind==='swish'?.43:.69,t,.012);
+      d.setTargetAtTime(1,t+(kind==='swish'?.17:.09),.126);
+    }
+  },
   crowd(stage,hot) {
-   if(!this.ready||stage<2||!on)return;
-   const at=ac.currentTime+.04,g=(stage-1)*(hot?1.45:1);
-   for(let j=0;j<4;j++)hiss(at+j*.055,.65+.12*stage,.021*g,'bandpass',540+j*240,2.4);
-   for(let j=0;j<stage*3;j++)clap(at+.08+(j*73%23)*.024,.016*g);
-   if(hot&&stage===4)chord(at,[57,64,69,72,76],1,.019,'triangle',1600,true);
+    if(!this.ready||!on||stage<2||(!hot&&stage<4)||ac.currentTime-lastCrowd<4)return;
+    lastCrowd=ac.currentTime;
+    const at=lastCrowd+.19;
+    for(let j=0;j<3;j++)hiss(at+j*.055,.47+.09*stage,.008*(stage-1),'bandpass',540+j*240,2.4,out);
   },
   tap() { const d = ac.createMediaStreamDestination(); rec.connect(d); return { stream: d.stream, end() { try { rec.disconnect(d); } catch (e) {} } }; }
 };

@@ -141,7 +141,6 @@ class Game{
    h.action=key==='shoot'?'L':dest===this.hand?'I':'C';
    h.startHeight=this.dribbleHeight;
    this.oldHand=this.hand;this.hand=dest;this.handAt=this.elapsed;this.cool=.40;
-   this.event('bounce');
   }else if(++h.idle>=2)h.waiting=true;
   const label=!key?'timing':!correct?'wrongMove':!ok?this.needle<.5?'early':'late':perfect?'perfect':'goodMove';
   this.train(0,ok);this.say(label,.44);
@@ -155,6 +154,24 @@ class Game{
    this.phaseTo('break');this.posTime=0;
   }else this.cue();
  }
+ // Both the animation and the audio use the same clock. A hand change
+ // hits bottom 200 ms into the move, independently of the input frame.
+ get dribbleClock(){
+  const moving=this.handles||this.drive&&!this.attack&&this.how!=='board';
+  return this.elapsed-(moving&&this.handAt!=null?this.handAt+.4:0);
+ }
+ get dribbleCycle(){
+  return this.dribbleClock/(this.handles?.58:1/1.65)+.5;
+ }
+ floorImpact(dt){
+  if(dt<=0||dt>.15)return 0;
+  const t=this.dribbleClock;
+  if(t<0)return t>=-.2&&t-dt<-.2?.79:0;
+  const period=this.handles?.58:1/1.65;
+  if(this.dribbleCycle%1>=dt/period)return 0;
+  if(this.handles)return this.handles.waiting&&this.elapsed>4?.27:.57;
+  return this.attack?.44:.56;
+ }
  get dribbleHeight(){
   const t=this.elapsed-(this.handAt??0);
   // One full downstroke and rebound with each move, then a steady pound dribble.
@@ -162,7 +179,7 @@ class Game{
    const q=t/.2;
    return q<1?this.handles.startHeight*(1-q*q):1-(2-q)**2;
   }
-  const f=((t-(this.handAt==null?0:.4))/.58+.5)%1;
+  const f=this.dribbleCycle%1;
   return 4*f*(1-f);
  }
  get period(){return this.mode==='handle'?this.handles.duration:1.55-this.diff*.29}
@@ -174,7 +191,6 @@ class Game{
  train(i,yes){
   this.reps++;this.combo=yes?this.combo+1:0;this.best=Math.max(this.combo,this.best);
   if(yes){this.good++;this.p.skills[i]++;this.p.practice[i]++;if(this.p.practice[i]%rewards[i]===0)this.p.coins++}
-  this.event(yes?'good':'miss');
  }
  act(key){
   if(this.done||this.phase!=='live'||this.cool>0)return false;
@@ -184,13 +200,13 @@ class Game{
   }
   const dir=key.endsWith('L')?-1:1,correct=dir===this.side;
   if(this.attack){
-   if(key==='shoot'&&this.jump<0){this.jump=this.posTime;this.event('jump');return true}
+   if(key==='shoot'&&this.jump<0){this.jump=this.posTime;return true}
    if(key.startsWith('cross')&&this.jump<0&&!this.read){this.read=dir;this.cool=.18;this.say(correct?'cutoff':'beaten',.5);return true}
    return false;
   }
   if(key.startsWith('cross')&&this.mode==='match'&&!this.drive){
    const ok=correct&&this.dist<=Math.max(this.width,(.205+level(this.p,0)*.004-.038*this.diff)*form(this.p));
-   this.event('bounce');this.oldHand=-this.side;this.hand=dir;this.handAt=this.elapsed;
+   this.oldHand=-this.side;this.hand=dir;this.handAt=this.elapsed;
    if(!ok){this.turnover(correct?'steal':'trap');return true}
    this.throughLegs=this.dist<=.065;
    this.p.skills[0]++;this.assist=false;this.drive=dir;this.open=1;this.say('lane');
@@ -201,7 +217,7 @@ class Game{
    const target=this.recipients[dir<0?0:1];
    const ok=correct||(!this.training&&this.rng()<(.24+level(this.p,1)*.025)*form(this.p));
    this.lastPass={from:this.shooter,to:target,ok,correct};
-   this.event('pass');this.phaseTo('pass');return true;
+   this.phaseTo('pass');return true;
   }
   if(key==='shoot'&&['shoot','match'].includes(this.mode)){
    const ok=this.dist<=this.width;
@@ -209,18 +225,18 @@ class Game{
   }
   return false;
  }
- turnover(msg){this.stolen=msg!=='clock';this.stats[this.attack].to++;this.say(msg);this.event('miss');this.phaseTo('lost')}
+ turnover(msg){this.stolen=msg!=='clock';this.stats[this.attack].to++;this.say(msg);this.phaseTo('lost')}
  release(ok,clean,dir){
   const z=this.stats[this.attack],points=this.range;
   z.fg++;if(points===2)z.long++;
-  this.flight={ok,points,clean:ok&&clean,dir,scored:false};
-  this.event('release');this.phaseTo('air');
+  this.flight={ok,points,clean:ok&&clean,dir,scored:false,ev:0};
+  this.phaseTo('air');
  }
  scoreBall(){
   const f=this.flight,z=this.stats[this.attack];if(f.scored)return;f.scored=true;
   if(f.ok){this.score[this.attack]+=f.points;z.made++;if(f.points===2)z.two++;if(this.assist)z.ast++;
    this.say(f.points===2?'two':'one');this.event('net');
-  }else{this.say(this.attack?'stop':f.dir===-1?'early':'late');this.event('iron')}
+  }else{this.say(this.attack?'stop':f.dir===-1?'early':'late')}
   if(!this.attack){
    if(this.training)this.train(2,f.ok);else if(f.ok)this.p.skills[2]++;
   }
@@ -262,6 +278,7 @@ class Game{
   if(this.phase==='pass'){
    if(this.time>=.42){
     const a=this.lastPass;
+    if(a.ok)this.event('catch');
     if(this.training){this.train(1,a.ok);this.say(a.ok?'pass':'steal',.6);this.shooter=a.to;this.phaseTo('catch');return}
     if(!a.ok){this.turnover('steal');return}
     if(a.correct)this.p.skills[1]++;
@@ -278,9 +295,9 @@ class Game{
    if(!this.aiMoved&&this.posTime>=this.delay*.44){
     this.aiMoved=true;
     if(this.plan==='cut'){this.pos[0]=[1.65*this.side,3.5];this.drive=this.side}
-    if(this.plan==='kick'){this.lastPass={from:0,to:this.side<0?1:2,ok:true,correct:true};this.assist=true;this.event('pass')}
+    if(this.plan==='kick'){this.lastPass={from:0,to:this.side<0?1:2,ok:true,correct:true};this.assist=true}
    }
-   if(this.plan==='kick'&&this.posTime>=this.delay*.44+.38)this.shooter=this.lastPass.to;
+   if(this.plan==='kick'&&this.shooter===0&&this.posTime>=this.delay*.44+.38){this.shooter=this.lastPass.to;this.event('catch')}
    if(this.posTime>=this.delay){
     const jump=this.jump>=0&&this.delay-this.jump<=this.defenseWindow;
     const read=this.read===this.side,stop=jump&&read;

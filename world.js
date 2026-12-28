@@ -338,7 +338,7 @@ const fx = (u, res, list = []) => { knots(u, list); shake(u, list); const on = r
 const vibeLights = (s) => { const L = s.levels || [0, 0, 0, 0, 0], b = Math.pow(1 - s.beat, 2), sum = L.reduce((a, v) => a + v, 0) / 20; tubes.forEach(o => { const l = L[o.userData.i], h = .25 + l * .62 + (l ? b * .5 : 0); o.scale.y = h; o.position.y = h / 2; o.material.opacity = 1; }); woof.forEach(o => o.scale.setScalar(1 + b * .12 * (L[0] ? 1 : .35))); cones.forEach(o => o.material.opacity = .02 + sum * .06 + b * .05 * (L[1] ? 1 : 0)); city.color.setScalar(.93 + sum * .07 + (L[2] && !s.calm ? b * .035 : 0)); crowd.forEach(o => o.position.y = 1 + (s.calm ? 0 : Math.abs(Math.sin((s.t * 1.6667 + (o.userData.k > 3 ? .5 : 0)) * Math.PI)) * (.02 + sum * .22))); ghostMat.uniforms.t.value = s.t; };
 /* The half court uses the same skeletons, net, collision physics and player face as the studio. */
 const squad=[],markers=[];
-let lastShot=null,previousBounce=0,trophy;
+let lastShot=null,trophy;
 function cup(){
  const g=new T.Group();
  const gold=new T.MeshPhongMaterial({color:'#ffbe28',specular:'#ffefbc',shininess:30});
@@ -363,7 +363,7 @@ function bench(){
   trail.forEach((o,i)=>{o.visible=false;o.material.opacity=.5*(1-i/16)});
 }
 function lineup(av,round){
-  bench();if(trophy)trophy.visible=false;previousBounce=0;me.mood('focus');
+  bench();if(trophy)trophy.visible=false;me.mood('focus');
   const alt=[1,0,1,1,2,3][av[3]],numbers=[4,8,11].filter(n=>n!==+av[5]);
   for(let i=1;i<=5;i++){
     const seed=i+(i<3?1:round);
@@ -460,9 +460,6 @@ function handlePose(g,calm){
   me.pose(pose);
   ball.position.set(x,y,z).applyMatrix4(me.g.matrixWorld);
   ball.rotation.set(t*4,shift*.7,-x*2.7);
-  const impact=height<.18;
-  if(impact&&!h.impact)Beat.hit('floor',0,.42);
-  h.impact=impact;
   if(!calm&&dip>.05)for(let i=0;i<5;i++){
     const q=u-.045*(i+1);if(q<0)break;
     const wave=Math.sin(q*Math.PI),a=lerp(prev,dir,ease(q));
@@ -478,13 +475,14 @@ function halfCourt(g,dt,close,map){
   const t=g.elapsed,ui={t,beat:t*1.6667%1,levels:[2,2,1,0,0],calm:matchMedia('(prefers-reduced-motion: reduce)').matches};
   const solo=g.mode==='handle',range=g.mode==='shoot',pass=g.mode==='pass',air=g.phase==='air',u=g.time/BallSim.SEC;
   const driving=g.phase==='drive',driveTime=g.time;
-  const cycle=(driving||(!g.attack&&g.drive&&g.how!=='board'))?(t-(g.handAt??0)-.4)*1.65:t*1.65;
-  const ph=(cycle+.5)%1,bounce=4*ph*(1-ph);
+  const ph=Math.max(0,g.dribbleCycle%1),bounce=4*ph*(1-ph);
   const target=g.recipients[g.side<0?0:1],aiPass=g.attack&&g.lastPass&&g.plan==='kick'&&g.shooter===0;
   const passer=g.phase==='pass'||aiPass,clear=g.phase==='clear';
   const dot=(id,k)=>{const a=ps[k].g;const m=markers[id];m.visible=a.visible;m.position.copy(a.position);m.position.y=.028;m.scale.setScalar(1+.05*Math.sin(t*7))};
   markers.forEach(o=>o.visible=false);vibeLights(ui);
-  if(!solo&&!air&&!passer&&(!driving||driveTime>=.4)&&ph<previousBounce)Beat.hit('floor',0,.32);previousBounce=ph;
+  const dribbling=solo||(!passer&&!clear&&['live','drive','board','catch'].includes(g.phase));
+  const impact=dribbling&&g.floorImpact(dt);
+  if(impact)Beat.hit('floor',false,impact);
   const switchTime=ease(clamp((t-(g.handAt??-1))/.4,0,1));
   const across=lerp(g.oldHand||-g.side,g.hand||-g.side,switchTime);
   const ballSide=g.drive&&!g.attack&&g.how!=='board'?across:-g.side;
@@ -564,6 +562,7 @@ function halfCourt(g,dt,close,map){
       lastShot.at=at;
       lastShot.path=BallSim.fly({s:handOff(at).toArray(),f:[f.x,f.z],h:1.05+p.length()*.16,v:lastShot.ok?0:10*lastShot.dir,win:7,ok:lastShot.ok,pf:lastShot.clean});
     }
+    Beat.contacts(lastShot,lastShot.path,u);
     if(!ui.calm&&u>.15&&u<1)for(let i=0;i<7;i++){
       const q=u-.013*(i+1);
       if(q>BallSim.LIFT){
