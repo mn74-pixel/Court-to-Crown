@@ -127,3 +127,40 @@
  #keys3 button{padding-inline:1px}
  #guide3{font-size:15px}
 }
+
+/* Ball handling */
+#handles3{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,#091326e8,transparent 23%,transparent 86%,#060f2180);container-type:size}
+#set3{margin:0 auto;width:min(100%,520px);padding:12px 16px;display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:center;color:#fff;text-shadow:0 2px 3px #090f20}
+#series3{color:#ffda65;letter-spacing:.085em;text-transform:uppercase;font-size:15px}
+#next3{text-align:right;font-size:16px;font-weight:700}
+#marks3{display:flex;gap:4px;grid-column:1/-1;transform:skewX(-19deg)}
+#marks3 i{flex:1;height:7px;background:#aabed060;box-shadow:0 0 0 1px #0e17304d}
+#marks3 .now{background:white}
+#marks3 .hit{background:#5ff2c5}
+#marks3 .star{background:#ffcf55;box-shadow:0 0 8px #f79b28aa}
+#marks3 .fail{background:#ff7859}
+#badge3{position:absolute;left:50%;bottom:11%;transform:translateX(-50%) skewX(-7deg);color:#fff;background:#081527f2;box-shadow:5px 5px #ff692e;padding:8px 18px;font:400 clamp(18px,5vw,25px) Anton;text-transform:uppercase;white-space:nowrap}
+#badge3 strong{color:#ffd05c;font-weight:400;padding-left:14px}
+.skills3 #dock3{padding-top:7px;gap:11px;background:linear-gradient(155deg,#172e49 0%,#0a1426 60%);border-top:1px solid #446082}
+.skills3 #guide3{font:400 clamp(21px,5vw,26px)/1.2 Anton;text-transform:uppercase;letter-spacing:.02em;transform:skew(-6deg)}
+.skills3 #keys3{min-height:0}
+.skills3 #keys3 button{font-size:clamp(15px,4.2vw,18px);line-height:1.1;min-height:74px;background:linear-gradient(160deg,#2c4766,#192a41);border:1px solid #486180;color:#dfeafa;box-shadow:inset 0 -4px #0a1626;flex:1}
+.skills3 #keys3 button b{display:block;font:800 30px/1 system-ui;margin-bottom:4px}
+.skills3 #keys3 button.lit3{background:linear-gradient(165deg,#88ffdc,#38d3b5);color:#031e27;border-color:#bbfff0;box-shadow:inset 0 -4px #157966}
+.skills3 .inZone3 #keys3 button.lit3{background:linear-gradient(165deg,#ffdf81,#ffba37);border-color:#ffe8a6;box-shadow:inset 0 -4px #bd6416,0 0 16px #f8b73850}
+.skills3 .inZone3 #guide3{color:#ffd165}
+.skills3 .between3 #track3{visibility:hidden}
+.drillStats{display:flex;gap:6px}
+.drillStats span{flex:1;text-align:center;padding:10px 0;background:#1a2c46;border-radius:8px}
+.drillStats b{display:block;font:400 24px Anton;color:#6af3ce}
+@container (height < 400px){#set3{padding:5px 11px;gap:4px}#next3,#series3{font-size:13px}#marks3 i{height:5px}}
+@media(max-height:700px){.skills3 #dock3{gap:7px}.skills3 #keys3 button{min-height:61px;font-size:14px}.skills3 #keys3 button b{font-size:24px}.skills3 #guide3{font-size:19px}}
+#stage.gesture3{touch-action:none;user-select:none;-webkit-touch-callout:none}
+#swipe3{position:absolute;bottom:2.4%;left:0;right:0;color:#ffe29e;text-shadow:0 2px 4px #000;text-align:center;font-size:15px;font-weight:700}
+#handles3:has(#badge3:not([hidden])) #swipe3{visibility:hidden}
+@container (height < 400px){#swipe3{bottom:1%;font-size:13px}}
+
+.skills3 #zone3{background:linear-gradient(90deg,#ffbf40 var(--from3),#fff19e var(--from3) var(--to3),#ffbf40 var(--to3))}
+.skills3 #keys3 button b{pointer-events:none}
+.skills3 #bar3>div{min-width:0}
+.skills3 #bar3>div b{font-variant-numeric:tabular-nums}

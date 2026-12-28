@@ -72,7 +72,7 @@ function circuit(){return {seconds:0,block:0,results:[],done:false}}
 function advance(c,g,seconds){
  if(!c||c.done)return false;
  c.seconds=Math.min(goal,c.seconds+seconds);
- if(c.seconds<(c.block+1)*150||g.phase!=='live'||g.jump>=0||g.read)return false;
+ if(c.seconds<(c.block+1)*150||g.phase!=='live'||g.jump>=0||g.read||(g.mode==='handle'&&g.cool>0))return false;
  c.results.push([g.good,g.reps]);c.block++;c.done=c.block===4;return true;
 }
 const drill=['handle','pass','shoot','guard'];
@@ -84,6 +84,11 @@ class Game{
   this.attack=0;this.shooter=0;this.done=false;this.cool=0;this.feedback='';this.flash=0;
   this.side=1;this.pos=base.map(a=>[...a]);this.diff=this.training?0:this.round/(total-1);
   this.newPoss(mode==='guard'?1:0,'check');
+  if(mode==='handle'){
+   this.hand=-this.side;
+   this.handles={set:0,level:0,best:0,perfect:0,finished:0};
+   this.startSet();
+  }
  }
  event(key){this.events.push(key)}
  say(msg,time=.9){this.feedback=msg;this.flash=time}
@@ -105,7 +110,60 @@ class Game{
   return (s+space+bonus-this.diff*(this.range===1?.022:.067))*form(p);
  }
  get range(){return range(...this.pos[this.shooter])}
- get period(){return this.mode==='handle'?Math.max(.82,1.42-this.combo*.035):1.55-this.diff*.29}
+ // Each set specifies dribbles rather than absolute directions. Keep possession
+ // in the actual hand after a mistake so the next cue is still possible.
+ startSet(){
+  const h=this.handles;
+  h.set++;h.marks=[];h.index=0;h.waiting=h.set===1||h.idle>=2;h.idle=0;
+  const patterns=['CCICICCI','CLCLICCL','IICLCLIC','LCLICLII'];
+  h.pattern=h.set<=4?patterns[h.set-1]:patterns[1+Math.floor(this.rng()*3)].split('').map((m,i)=>i%3===0?'CIL'[Math.floor(this.rng()*3)]:m).join('');
+  h.tempo=h.set===1?[1,1,1.15,1,1.15,1,1,1]:[1.2,1,.91,1.15,1,.92,.92,1.12];
+  this.cue();
+ }
+ cue(){
+  const h=this.handles;
+  h.move=h.pattern[h.index];
+  this.side=h.move==='I'?this.hand:-this.hand;
+  h.key=h.move==='L'?'shoot':this.side<0?'crossL':'crossR';
+  h.next=h.pattern[h.index+1];
+  h.nextSide=h.next==='I'?this.side:-this.side;
+  h.duration=Math.max(1.02,(1.64-.095*h.level)*h.tempo[h.index]);
+  this.posTime=0;
+ }
+ rep(key){
+  const h=this.handles,correct=key===h.key,ok=correct&&this.dist<=this.window;
+  const perfect=ok&&this.dist<=.065;
+  if(key){
+   h.waiting=false;h.idle=0;
+   const dest=key==='shoot'?-this.hand:key==='crossL'?-1:1;
+   h.action=key==='shoot'?'L':dest===this.hand?'I':'C';
+   h.startHeight=this.dribbleHeight;
+   this.oldHand=this.hand;this.hand=dest;this.handAt=this.elapsed;this.cool=.40;
+   this.event('bounce');
+  }else if(++h.idle>=2)h.waiting=true;
+  const label=!key?'timing':!correct?'wrongMove':!ok?this.needle<.5?'early':'late':perfect?'perfect':'goodMove';
+  this.train(0,ok);this.say(label,.44);
+  if(perfect)h.perfect++;
+  h.marks.push(perfect?2:ok?1:0);
+  h.index++;
+  if(h.index===8){
+   const made=h.marks.filter(Boolean).length;
+   h.score=made;h.best=Math.max(h.best,made);h.finished++;
+   h.level=clamp(h.level+(made>=6?1:made<4?-1:0),0,6);
+   this.phaseTo('break');this.posTime=0;
+  }else this.cue();
+ }
+ get dribbleHeight(){
+  const t=this.elapsed-(this.handAt??0);
+  // One full downstroke and rebound with each move, then a steady pound dribble.
+  if(this.handAt!=null&&t<.4){
+   const q=t/.2;
+   return q<1?this.handles.startHeight*(1-q*q):1-(2-q)**2;
+  }
+  const f=((t-(this.handAt==null?0:.4))/.58+.5)%1;
+  return 4*f*(1-f);
+ }
+ get period(){return this.mode==='handle'?this.handles.duration:1.55-this.diff*.29}
  get needle(){return (this.posTime/this.period)%1}
  get window(){return this.mode==='handle'?(.22+level(this.p,0)*.004)*form(this.p):this.width}
  get defenseWindow(){return (.44+level(this.p,3)*.008+((this.used||this.p.boosts)[2]?.09:0)-.12*this.diff)*form(this.p)}
@@ -118,20 +176,21 @@ class Game{
  }
  act(key){
   if(this.done||this.phase!=='live'||this.cool>0)return false;
+  if(this.handles){
+   if(!['crossL','crossR','shoot'].includes(key))return false;
+   this.rep(key);return true;
+  }
   const dir=key.endsWith('L')?-1:1,correct=dir===this.side;
   if(this.attack){
    if(key==='shoot'&&this.jump<0){this.jump=this.posTime;this.event('jump');return true}
    if(key.startsWith('cross')&&this.jump<0&&!this.read){this.read=dir;this.cool=.18;this.say(correct?'cutoff':'beaten',.5);return true}
    return false;
   }
-  if(key.startsWith('cross')&&['handle','match'].includes(this.mode)&&!this.drive){
-   const ok=correct&&this.dist<=(this.training?this.window:Math.max(this.width,(.205+level(this.p,0)*.004-.038*this.diff)*form(this.p)));
-   this.event('bounce');this.oldHand=this.hand||-this.side;this.hand=dir;this.handAt=this.elapsed;
-   if(this.training){
-    this.train(0,ok);this.say(ok?'cross':correct?'timing':'wrong',.55);this.side=-dir;
-    this.posTime=0;this.cool=.34;return true;
-   }
+  if(key.startsWith('cross')&&this.mode==='match'&&!this.drive){
+   const ok=correct&&this.dist<=Math.max(this.width,(.205+level(this.p,0)*.004-.038*this.diff)*form(this.p));
+   this.event('bounce');this.oldHand=-this.side;this.hand=dir;this.handAt=this.elapsed;
    if(!ok){this.turnover(correct?'steal':'trap');return true}
+   this.throughLegs=this.dist<=.065;
    this.p.skills[0]++;this.assist=false;this.drive=dir;this.open=1;this.say('lane');
    this.pos[this.shooter]=[clamp(this.pos[this.shooter][0]*.45+dir*1.15,-2.7,2.7),3.25];
    this.phaseTo('drive');return true;
@@ -180,6 +239,10 @@ class Game{
  step(dt){
   if(this.done)return;
   this.elapsed+=dt;this.time+=dt;this.flash-=dt;this.cool-=dt;
+  if(this.phase==='break'){
+   if(this.time>=1.65){this.startSet();this.phaseTo('live')}
+   return;
+  }
   if(this.phase==='check'||this.phase==='lost'){
    if(this.time>=.85){if(this.phase==='lost')this.newPoss(1-this.attack,this.stolen?'clear':'check');else this.phaseTo('live')}return;
   }
@@ -206,6 +269,8 @@ class Game{
   }
   if(this.phase==='catch'){if(this.time>.54)this.newPoss(0,'rep');return}
   if(this.phase==='drive'){if(this.time>.96){this.phaseTo('live');this.posTime=0}return}
+  // Reserve enough time for the previous bounce, even at the fastest pace.
+  if(this.handles&&this.cool>this.period*.23)return;
   this.posTime+=dt;
   if(this.attack){
    if(!this.aiMoved&&this.posTime>=this.delay*.44){
@@ -225,7 +290,7 @@ class Game{
     this.release(ok,ok&&this.rng()<.55,this.side);
    }
   }else if(this.mode==='handle'&&this.posTime>=this.period){
-   this.train(0,false);this.posTime=0;this.say('timing',.4)
+   if(this.handles.waiting)this.posTime=0;else this.rep(null)
   }
  }
 }

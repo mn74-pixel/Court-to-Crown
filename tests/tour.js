@@ -50,7 +50,7 @@ const live=(p,rand=seed())=>{const g=new T.Game(p,'match',p.round,rand);tick(g,.
    const k=g.side===-1?'L':'R';
    if(mode==='pass')g.act('pass'+k);
    if(mode==='guard'){if(!g.read)g.act('cross'+k);else if(g.delay-g.posTime<.2)g.act('shoot')}
-   if(mode!=='guard'&&g.dist<.025)g.act(mode==='handle'?'cross'+k:'shoot');
+   if(mode!=='guard'&&g.dist<.025)g.act(mode==='handle'?g.handles.key:'shoot');
    g.step(.01);
   }
   assert(g.reps>75);assert.equal(g.reps,g.good);assert(!g.done);
@@ -121,3 +121,44 @@ const live=(p,rand=seed())=>{const g=new T.Game(p,'match',p.round,rand);tick(g,.
  }
 }
 console.log('Clock correction, end-of-circuit defense, crossover window and practice credits OK.');
+{
+ // Check both starting hands, next-move previews and the fastest legal input.
+ for(const side of [.1,.9]){
+  const p=T.load({skills:[400,0,0,0]});
+  const g=new T.Game(p,'handle',0,()=>side),h=g.handles;
+  tick(g,9);assert.equal(g.reps,0);
+  assert(!g.act('passL'));
+  const seen=new Set();
+  for(let i=0;i<80;i++){
+   if(g.phase==='break'){assert(!g.act(h.key));tick(g,1.7)}
+   const {move,key,next,nextSide}=h,hand=g.hand;
+   seen.add(move);
+   while(g.needle<.5-g.window)g.step(.005);
+   assert(g.act(key));assert.equal(g.good,i+1);assert(!g.act(key));
+   assert.equal(g.hand,move==='I'?hand:-hand);
+   if(next){assert.equal(h.move,next);assert.equal(g.side,nextSide)}
+   tick(g,.2);assert(Math.abs(g.dribbleHeight)<.001);
+  }
+  assert.equal(h.level,6);assert.equal(h.finished,10);assert.equal(h.best,8);
+  assert.equal(seen.size,3);assert.equal(p.coins,2);
+  tick(g,1.8);
+  for(let i=0;i<8;i++){
+   g.posTime=g.period/2;
+   assert(g.act(h.key==='shoot'?'crossL':'shoot'));tick(g,.45);
+  }
+  assert.equal(h.score,0);assert.equal(h.level,5);assert.equal(g.combo,0);
+  assert.equal(p.coins,2);assert.equal(g.good,80);
+ }
+ const g=new T.Game(T.load(),'handle',0,seed()),h=g.handles;
+ g.posTime=g.period/2;assert(g.act(h.key));assert.equal(h.perfect,1);
+ tick(g,20);assert.equal(g.reps,3);assert(h.waiting);
+ const c=T.circuit();c.seconds=150;
+ g.posTime=g.period/2;assert(g.act(h.key));assert(!T.advance(c,g,0));
+ tick(g,.41);assert(T.advance(c,g,0));assert.equal(c.block,1);
+ for(const offset of [0,.11]){
+  const m=live(T.load());m.posTime=m.period*(.5+offset);
+  assert(m.act(m.side<0?'crossL':'crossR'));assert.equal(m.throughLegs,offset===0);
+  assert.equal(m.phase,'drive');assert.equal(m.range,1);
+ }
+ console.log('Handles: both hands, adaptive pace, gesture timing, idle, rewards, circuit and match variants OK.');
+}
