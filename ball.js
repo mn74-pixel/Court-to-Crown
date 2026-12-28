@@ -86,5 +86,22 @@ const fly = o => {
     /** writes the ball's centre into pos and, when given, its turn into quat */
     at(u, pos, quat) { const a = place(u), k = a | 0, r = a - k, m = (A, w, j) => A[k * w + j] + (A[(k + 1) * w + j] - A[k * w + j]) * r; pos.set(m(P, 3, 0), m(P, 3, 1), m(P, 3, 2)); if (quat) quat.set(m(Q, 4, 0), m(Q, 4, 1), m(Q, 4, 2), m(Q, 4, 3)).normalize(); return pos; } };
 };
-root.BallSim = { fly, BALL, RIM_Y, RING, NET, LIFT, SEC, END };
+// A two-handed pass between moving targets. The launch speed is implied by
+// the distance and duration. Time is in seconds, positions in court metres.
+function passAt(out,from,to,seconds,duration){
+ const t=clamp(seconds,0,duration),q=t/duration;
+ out.set(from.x+(to.x-from.x)*q,from.y+(to.y-from.y)*q+4.905*t*(duration-t),from.z+(to.z-from.z)*q);
+ return out;
+}
+// Use the same release, spin and contact path for the renderer and rebound logic.
+function courtShot(x,z,f){
+ const d=Math.hypot(x,z)||1,fx=-x/d,fz=-z/d;
+ const path=fly({s:[x+.33*fx-.1*fz,2.18,z+.33*fz+.1*fx],f:[fx,fz],h:1.05+d*.16,
+  v:f.ok?0:(f.error||10)*f.dir,win:7,ok:f.ok,pf:f.clean});
+ const end={set(x,y,z){this.x=x;this.y=y;this.z=z}};
+ path.at(1.76/SEC,end);
+ path.drop={x:end.x,y:end.y,z:end.z};
+ return path;
+}
+root.BallSim = { passAt,courtShot,fly, BALL, RIM_Y, RING, NET, LIFT, SEC, END };
 })(typeof window === 'undefined' ? globalThis : window);

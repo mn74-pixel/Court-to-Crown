@@ -44,6 +44,93 @@ window.WorldRun=({$,S,show,now,fill,esc,lost})=>{
  const dailyBlock=()=>'<div class="routine"><div><b>'+tr('Daily practice','Entreno diario')+'</b><span>'+daily()+'</span></div><i><em style="width:'+Math.min(100,p.active/6)+'%"></em></i><small>'+tr('Streak · ','Racha · ')+p.streak+(p.streak===1?tr(' day',' día'):tr(' days',' días'))+' &nbsp; / &nbsp; '+tr('Form ','Forma ')+(T.form(p)*100).toFixed(2)+'%</small></div>';
  const champ=()=>tr('World champions','Campeones del mundo');
  const rules=()=>'<details><summary>'+tr('Rules & daily form','Reglas y forma diaria')+'</summary><p>'+tr('One hoop, two teams of three. Score 1 inside the arc or 2 outside. First to 21 or the leader at 10:00 wins. Tied? First to add two wins overtime. Shoot within 12 seconds. After a basket or defensive rebound the ball clears the arc automatically. Rebounds are simulated. No contact fouls or free throws.','Una canasta, dos tríos. 1 punto dentro del arco y 2 fuera. Gana quien llegue a 21 o lidere tras 10 minutos. En la prórroga gana quien sume 2 primero. Lanza en 12 segundos. Tras canasta o rebote defensivo el balón sale del arco automáticamente. Rebotes simulados. Sin faltas de contacto ni tiros libres.')+'</p><p>'+tr('Attack · tap Shoot on gold, or cross toward the arrow on gold to get closer. Pass to the marked side for a wider shooting window. Defense · match the arrow first, then contest once on gold. Keyboard · A/D move, Q/E pass, Space shoots or contests.','Ataque · tira en dorado o cambia de mano hacia la flecha en dorado para acercarte. Pasa al lado marcado para tirar con más margen. Defensa · sigue la flecha y salta una vez en dorado. Teclado · A/D mover, Q/E pasar, espacio tirar o saltar.')+'</p><p>'+tr('Starting the day after your first win, play 10 active minutes daily. Each missed day permanently reduces form by 0.25 percentage points. At 97% form, timing windows are 3% narrower.','Desde el día siguiente a tu primera victoria, juega 10 minutos activos al día. Cada día perdido resta 0,25 puntos porcentuales de forma permanentemente. Al 97 % de forma, el margen de tiempo se reduce un 3 %.')+'</p></details>';
+ const teams=['Comets','Waves'];
+ const bench=$('bench21');
+ const roles=()=>tr(['Playmaker','Shooter','Rebounder','Stopper'],['Base','Tirador','Pívot','Defensor']);
+ const captainName=()=>tr('Captain mode','Modo capitán');
+ const matchLabel=()=>tr('Exhibition','Exhibición');
+ const courtIcon='<svg viewBox="0 0 58 44" width="52" height="40" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="1" y="1" width="56" height="42" rx="4"/><path d="M7 1v6a22 22 0 0 0 44 0V1M20 1v15h18V1M23 16a6 6 0 1 0 12 0"/><circle cx="29" cy="7" r="3"/><g fill="#ffd065" stroke="#101c2f"><circle cx="14" cy="21" r="4"/><circle cx="41" cy="14" r="4"/><circle cx="27" cy="33" r="4"/></g></svg>';
+ const captainCTA=()=>button('captain',courtIcon+'<span>'+captainName()+'<small>'+tr('Watch 3×3 · Tactics & subs','Ver 3×3 · Táctica y cambios')+'</small></span><b>▶</b>','captainCTA',lost());
+ function showBench(){
+  const g=game;
+  if(!g?.exhibition||paused||stale||g.done)return;
+  paused=true;
+  const row=k=>{
+   const a=g.at(0,k),energy=Math.round(a.energy);
+   return '<b>'+num(a.no)+'</b><span>'+esc(a.name)+'<small>'+roles()[a.role]+'</small></span><span>'+a.pts+' PTS<small>'+a.ast+' AST · '+a.reb+' REB</small></span><span>'+energy+'%<i><em style="width:'+energy+'%;background:'+(energy<40?'#ff8b60':'#62e3be')+'"></em></i></span>';
+  };
+  bench.innerHTML='<header><h2 id="benchTitle">Comets</h2><button autofocus data-dismiss aria-label="'+tr('Close','Cerrar')+'">×</button></header>'+
+   '<h3>'+tr('Coming in','Entra')+'</h3><div class="line21">'+row(3)+'</div>'+
+   '<h3>'+tr('Choose who sits out','Elige quién sale')+'<span>'+tr('Energy','Energía')+'</span></h3>'+
+   [0,1,2].map(k=>'<button class="line21" data-sub="'+k+'" aria-pressed="'+(k===g.next)+'">'+row(k)+'</button>').join('')+
+   '<p>'+tr('Changes take effect at the next dead ball. Resting on the bench restores energy.','El cambio se hará con el próximo balón muerto. En el banquillo se recupera energía.')+'</p>'+
+   (g.next!==null?'<button data-sub="'+g.next+'">'+tr('Cancel change','Cancelar cambio')+'</button>':'');
+  bench.showModal();
+ }
+ function closeBench(){
+  bench.close();
+  if(!current()||lost()||document.hidden||$('run').hidden)return;
+  paused=false;last=music=now();drawUI();
+ }
+ bench.oncancel=e=>{e.preventDefault();closeBench()};
+ bench.onclick=e=>{
+  const b=e.target.closest('button');
+  if(!b)return;
+  if(b.hasAttribute('data-sub'))game.request(+b.dataset.sub);
+  closeBench();
+ };
+ $('captain21').onclick=e=>{
+  const b=e.target.closest('button');
+  if(!b||paused||!game?.exhibition||game.done)return;
+  if(b.id==='swap21'){showBench();return}
+  if(b.id==='pace21')game.speed=game.speed===1?2:game.speed===2?3:1;
+  else if(b.hasAttribute('data-plan'))game.call(+b.dataset.plan);
+  drawUI();
+ };
+ function captainUI(g,set){
+  const n=g.notice,active=n&&g.noticeUntil>g.elapsed;
+  const plan=tr(['Balanced','Drive','Two-point'],['Equilibrio','Penetrar','De dos']);
+  const handler=g.phase==='clear'&&g.time<.69?g.at(g.attack,1):g.owner;
+  const phase={tip:tr('Loose ball','Balón suelto'),check:tr('Check ball','Saque'),air:g.range===2?tr('Two-point shot','Tiro de dos'):tr('Inside shot','Tiro de uno'),drive:tr('Drive','Penetración'),pass:tr('Pass','Pase'),clear:tr('Clear the arc','Salir del arco'),board:tr('Putback','Palmeo'),live:tr('On the ball','Con balón')};
+  let copy='#'+handler.no+' '+handler.name+' · '+(phase[g.phase]||tr('Turnover','Pérdida'));
+  if(g.phase==='tip')copy=phase.tip;
+  if(active){
+   const d=n.data;
+   if(n.kind==='made'||n.kind==='miss')copy=d.player.name+' · '+(n.kind==='made'?'+'+d.pts+'  /  '+d.player.pts+' PTS':tr('Missed shot','Tiro fallado'));
+   else if(n.kind==='change')copy=teams[d.side]+' · '+g.people[d.out].name+' → '+g.people[d.into].name;
+   else if(n.kind==='out')copy=tr('Out of bounds','Fuera de banda');
+   else if(n.kind==='steal')copy=d.name+' · '+tr('Lost ball','Pérdida');
+   else if(feedback[n.kind])copy=(d?d.name+' · ':'')+tr(...feedback[n.kind]);
+  }
+  set('us3',teams[0]);set('them3',teams[1]);set('home3',g.score[0]);set('away3',g.score[1]);
+  set('time3',g.ot?'OT':time(Math.ceil(g.clock)));set('count3',Math.ceil(g.sc));
+  set('play3',teams[g.attack]);set('feed3',copy);set('daily3','3×3');
+  $('hud3').classList.toggle('def',!!g.attack);
+  lens.classList.toggle('flight',g.phase==='air');
+  const id=[g.tactic,g.speed,g.next,...g.order[0],g.action?.style,g.attack].join();
+  if(selected===id)return;
+  selected=id;
+  for(let i=0;i<3;i++){
+   const el=$('plan'+i);
+   el.lastElementChild.textContent=plan[i];el.setAttribute('aria-pressed',String(i===g.tactic));
+  }
+  set('plan21',g.attack||g.action&&g.action.style!==g.tactic?tr('Next attack','Próximo ataque'):tr('Attack','Ataque'));
+  set('pace21',g.speed+'×');
+  $('pace21').setAttribute('aria-label',tr('Speed ','Velocidad ')+g.speed+'×');
+  set('swap21',g.next===null?tr('⇄  Substitutions','⇄  Cambios'):'#'+g.at(0,g.next).no+' → #'+g.at(0,3).no+' · '+tr('Next stop','Al parar'));
+  $('swap21').classList.toggle('queued',g.next!==null);
+ }
+ function captainRecap(g){
+  const stats=(team,i)=>{
+   const r=g.stats[i];
+   return '<div class="box21"><header><b>'+team+' · '+g.score[i]+'</b><span>2PT '+r.two+'/'+r.long+' &nbsp; '+tr('Best run','Mejor racha')+' '+g.bestRun[i]+'–0</span></header>'+
+    '<table><tr><th>'+tr('Player','Jugador')+'</th><th>PTS</th><th>FG</th><th>AST</th><th>REB</th><th>TO</th></tr>'+
+    g.people.slice(i*4,i*4+4).map(a=>'<tr><td>'+esc(a.name)+'</td>'+(a.seconds?'<td>'+a.pts+'</td><td>'+a.made+'/'+a.fg+'</td><td>'+a.ast+'</td><td>'+a.reb+'</td><td>'+a.to+'</td>':'<td colspan="5">'+tr('Did not play','Sin jugar')+'</td>')+'</tr>').join('')+'</table></div>';
+  };
+  $('artLabel').textContent=matchLabel().toUpperCase()+'  /  3×3';
+  $('recap').innerHTML='<div class="seasonHead"><h2>'+teams[+(g.score[1]>g.score[0])]+tr(' win',' ganan')+'</h2><h2>'+g.score.join(' : ')+(g.ot?' OT':'')+'</h2></div>'+
+   teams.map(stats).join('')+'<p class="sub">'+tr('Exhibition only. No career rewards or daily minutes.','Exhibición sin premios ni minutos de entrenamiento.')+'</p><div class="pair">'+button('captain',tr('Rematch','Revancha'),'go')+button('tour',tr('Career','Carrera'))+'</div>';
+ }
  function menu(){
   day();const i=stage(),v=venue(i),win=p.round===15;
   let html='<div class="nav3">'+nav()+'</div>';
@@ -52,7 +139,7 @@ window.WorldRun=({$,S,show,now,fill,esc,lost})=>{
    if(!win){
     html+='<p class="sub">'+story(v)+'</p>'+button('match','<span>'+tr('Play','Jugar')+' &nbsp; / &nbsp; '+T.clubs[i]+'</span><small>'+title(i)+' ↗</small>','go seasonCTA',lost());
    }else html+='<p>'+tr('From the block to the world podium. Your trophies and skills stay with you.','Del barrio al podio mundial. Conservas tus trofeos y habilidades.')+'</p>'+button('again',tr('New season','Nueva temporada'),'go');
-   html+=button('gym',dailyBlock(),'training3')+'<div class="pair">'+button('player',esc(S.name)+' · #'+S.av[5]+' ↗')+button('old',tr('Shooting duels','Duelos de tiro'))+'</div>'+rules();
+   html+=captainCTA()+button('gym',dailyBlock(),'training3')+'<div class="pair">'+button('player',esc(S.name)+' · #'+S.av[5]+' ↗')+button('old',tr('Shooting duels','Duelos de tiro'))+'</div>'+rules();
   }else if(tab==='gym'){
    html+=dailyBlock()+'<p class="sub">'+tr('Practice without limits. Active play adds up across sessions. Menus, pauses and idle time do not count.','Entrena sin límite. El tiempo activo se acumula entre sesiones. Menús, pausas e inactividad no cuentan.')+'</p>';
    html+=button('circuit','<span>'+tr('10-minute circuit','Circuito de 10 min')+'</span><small>4 × 2:30</small>','go seasonCTA',lost());
@@ -147,7 +234,7 @@ window.WorldRun=({$,S,show,now,fill,esc,lost})=>{
   };
   const paint=i=>{
    const pos=players[i].g.position,x=pos.x*8.6,y=pos.z*6.15;
-   if(!game.attack&&i===target&&game.phase==='live')dot(x,y,6,null,'#7effd3',1.8);
+   if(!game.exhibition&&!game.attack&&i===target&&game.phase==='live')dot(x,y,6,null,'#7effd3',1.8);
    dot(x,y,i===owner?4.6:3.6,i<3?'#7effd3':'#ff7848','#081427',1.3);
    if(i===owner)dot(x,y,5.6,null,'#ffcc39',1.4);
   };
@@ -157,9 +244,12 @@ window.WorldRun=({$,S,show,now,fill,esc,lost})=>{
  }
  function screen(m){
   lensUI(m==='run');
+  const watching=!!(m==='run'&&game.exhibition);
+  $('captain21').hidden=!watching;$('dock3').hidden=watching;
+  $('run').classList.toggle('watch21',watching);
   $('tourArt').hidden=m!=='tour'&&m!=='recap';
   $('artLabel').textContent=(p.round===15?'★  ': '3×3  /  ')+tr('CHAPTER ','CAPÍTULO ')+num(venue(stage())+1);
-  if(m==='tour')menu();
+  if(m==='tour'){if(game?.exhibition)game=null;menu()}
   $('run').hidden=m!=='run';$('returnTour').textContent=tr('← 3×3 career','← Carrera 3×3');
   if(m==='recap')recap();
  }
@@ -174,6 +264,7 @@ window.WorldRun=({$,S,show,now,fill,esc,lost})=>{
    if(!current())return;p.round=0;p.bracket=[];save();go('tour')
   });
   else if(a.startsWith('buy')){if(T.buy(p,Number(a.slice(3)))){save();notice=tr('Upgrade applied.','Mejora aplicada.');menu()}}
+  else if(a==='captain')begin(a,7);
   else if(a==='retry')begin(circuit?'circuit':game.mode,game.round);
   else if(a==='match'||a==='circuit'||T.drill.includes(a))begin(a,stage());
   else if(a.startsWith('replay'))begin('match',Number(a.slice(6)));
@@ -181,22 +272,28 @@ window.WorldRun=({$,S,show,now,fill,esc,lost})=>{
  }
  $('tour').onclick=$('recap').onclick=actions;
  function begin(mode,i){
-  if(lost()||i>p.round||!current())return;
-  day();const train=mode!=='match';
+  const watch=mode==='captain';
+  if(lost()||(!watch&&i>p.round)||!current())return;
+  day();const train=mode!=='match'&&!watch;
   circuit=mode==='circuit'?T.circuit():null;
-  game=new T.Game(p,circuit?T.drill[0]:mode,i);game.used=train?[0,p.boosts[1],0]:p.boosts.slice();
-  if(!train){for(const k of [0,2])if(p.boosts[k])p.boosts[k]--;save()}
+  game=watch?new Courtside.Exhibition(S.name,S.av[5]):new T.Game(p,circuit?T.drill[0]:mode,i);game.used=watch?[0,0,0]:train?[0,p.boosts[1],0]:p.boosts.slice();
+  if(!train&&!watch){for(const k of [0,2])if(p.boosts[k])p.boosts[k]--;save()}
   game.before=p.coins;game.unlock=p.round===i;
   paused=false;activeUntil=0;last=now();music=last;step=0;selected=-1;
   $('pause3').hidden=true;$('pauseGame').textContent='Ⅱ';$('resume3').textContent=tr('Resume','Continuar');
   $('leave3').textContent=train?tr('Finish practice','Terminar entreno'):tr('Leave game','Salir del partido');
   $('restTitle').textContent=tr('Time out','Pausa');$('restHint').textContent=train?tr('Your practice time is saved.','Se guarda tu tiempo de entrenamiento.'):tr('Leaving ends this game. Your career stays at this round.','Salir termina este partido. Mantienes la ronda.');
-  Beat.wake();courtMix();show('run');court(i,train);World.lineup(S.av,i);drawUI();
+  if(watch)$('restHint').textContent=tr('Exhibition only. Choose the next attack or rest a player. No rewards or training minutes.','Exhibición. Elige el ataque o da descanso a un jugador. Sin premios ni minutos de entrenamiento.');
+  Beat.wake();courtMix();show('run');
+  if(watch)World.venue(2,S.lang,'COMETS   /   WAVES');else court(i,train);
+  World.lineup(S.av,i,game);drawUI();
  }
  function end(){
+  if(game.exhibition){World.bench();show('recap');return}
   if(!current())return;day();T.settle(p,game);if(!save())return;World.bench();show('recap');
  }
  function recap(){
+  if(game.exhibition)return captainRecap(game);
   const g=game,win=g.score[0]>g.score[1],final=win&&g.round===14;
   let s='<div class="seasonHead"><h2>'+(g.training?drills()[T.drill.indexOf(g.mode)]:final?'★ '+champ():win?tr('Victory','Victoria'):tr('Defeat','Derrota'))+'</h2>'+coin()+'</div>';
   if(circuit){
@@ -221,6 +318,7 @@ window.WorldRun=({$,S,show,now,fill,esc,lost})=>{
   const g=game,def=g.attack===1,shoot=g.mode==='shoot',pass=g.mode==='pass',handle=g.mode==='handle';
   const id=[g.sequence,g.attack,g.shooter,g.drive,g.side,g.read,g.jump>=0,g.phase,g.handles?.set,g.handles?.index].join();
   const set=(el,v)=>{if($(el).textContent!==String(v))$(el).textContent=v};
+  if(g.exhibition)return captainUI(g,set);
   if(id!==selected){
    selected=id;
    const move=def?tr('Slide','Cerrar'):tr('Cross','Cambio'),feed=tr('Pass','Pase');
@@ -282,6 +380,7 @@ window.WorldRun=({$,S,show,now,fill,esc,lost})=>{
   Beat.music=!Beat.music;courtMix();
  };
  function pause(b){
+  if(b&&bench.open)bench.close();
   if(!b&&(lost()||!current()))return;
   if(!b)Beat.wake();
   swipe=null;paused=b;activeUntil=0;last=now();music=last;$('pause3').hidden=!b;save()
@@ -289,7 +388,7 @@ window.WorldRun=({$,S,show,now,fill,esc,lost})=>{
  $('pauseGame').onclick=()=>pause(true);$('resume3').onclick=()=>pause(false);
  $('leave3').onclick=()=>{if(game.training)end();else{World.bench();go('tour')}};
  function act(k){
-  if(!game||paused||document.hidden||lost()||$('run').hidden)return;
+  if(!game||game.exhibition||paused||document.hidden||lost()||$('run').hidden)return;
   if(game.act(k)){activeUntil=now()+6500;drawUI()}
  }
  // Resolve a swipe once, as the finger crosses the threshold, not on release.
@@ -316,7 +415,7 @@ window.WorldRun=({$,S,show,now,fill,esc,lost})=>{
  });
  $('keys3').addEventListener('pointerdown',e=>{const b=e.target.closest('[data-key]');if(b){e.preventDefault();act(b.dataset.key)}});
  $('keys3').onclick=e=>{const k=e.target.closest('[data-key]')?.dataset.key;if(!e.detail&&k)act(k)};
- window.addEventListener('keydown',e=>{if($('run').hidden||e.repeat||e.metaKey||e.ctrlKey||e.altKey||stale)return;if(e.target===switcher&&e.code==='Space')return;if(e.code==='Escape'){pause(!paused);return}const k={KeyA:'crossL',KeyD:'crossR',KeyQ:'passL',KeyE:'passR',Space:'shoot',ArrowLeft:'crossL',ArrowRight:'crossR'}[e.code];if(k&&!paused){e.preventDefault();act(k)}});
+ window.addEventListener('keydown',e=>{if($('run').hidden||e.repeat||e.metaKey||e.ctrlKey||e.altKey||stale)return;if(bench.open||game.exhibition&&e.code!=='Escape'||e.target===switcher&&e.code==='Space')return;if(e.code==='Escape'){pause(!paused);return}const k={KeyA:'crossL',KeyD:'crossR',KeyQ:'passL',KeyE:'passR',Space:'shoot',ArrowLeft:'crossL',ArrowRight:'crossR'}[e.code];if(k&&!paused){e.preventDefault();act(k)}});
  document.addEventListener('visibilitychange',()=>{
   if(document.hidden){activeUntil=0;if(!$('run').hidden)pause(true);save()}
   else if(current()){day();if(!$('tour').hidden)menu()}
@@ -332,8 +431,8 @@ window.WorldRun=({$,S,show,now,fill,esc,lost})=>{
   const dt=(n-last)/1000;last=n;
   if(paused)return;
   if(dt>1){pause(true);return}
-  const active=count(n,dt);
-  for(let t=dt;t>0;t-=.025)game.step(Math.min(t,.025));
+  const active=game.exhibition?0:count(n,dt),sim=dt*(game.exhibition?game.speed:1);
+  for(let t=sim;t>0;t-=.025)game.step(Math.min(t,.025));
   if(T.advance(circuit,game,active)){
    if(circuit.done){end();return}
    const previous=game;game=new T.Game(p,T.drill[circuit.block],previous.round);
@@ -347,9 +446,9 @@ window.WorldRun=({$,S,show,now,fill,esc,lost})=>{
   if(g.done){end();return}
   if(n>music+500)music=n;
   while(music<n+90){Beat.step(step++,(music-n)/1000,S.vibe,[1,1,+!!g.combo,+(g.score[0]>=5),+(g.score[0]>=15)],false);music+=150}
-  World.halfCourt(g,dt,close,map.hidden?null:overhead);drawUI();
+  World.halfCourt(g,sim,close,map.hidden?null:overhead);drawUI();
  }
  return {screen,frame,graphics,back:()=>{const was=fromTour;fromTour=false;return was?'tour':'home'},
   classicTap(){oldTime=now();activeUntil=oldTime+6500},classic(n){count(n,(n-oldTime)/1000);oldTime=n},
-  hero:()=>({round:stage(),tab,champ:p.round===15})};
+  hero:()=>({round:stage(),tab,champ:p.round===15&&!game?.exhibition})};
 };

@@ -2,7 +2,7 @@
 window.CourtArena=({scene,floor,sun,tex,street,extras})=>{
  const T=THREE,root=new T.Group(),yard=floor.material.map;
  scene.add(root);
- let last='',seed,stream,lights=[],ticker,confetti;
+ let clockPanel,digits, last='',seed,stream,lights=[],ticker,confetti;
  const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
  const pick=a=>a[Math.floor(rnd()*a.length)];
  const put=(geo,props,y=0,z=5.5,x=0)=>{
@@ -28,6 +28,25 @@ window.CourtArena=({scene,floor,sun,tex,street,extras})=>{
     }
    }
    c.fillStyle=base;c.fillRect(-2.45,-1.6,4.9,5.8);
+   // Paint inlaid under the clear coat. Keep court markings on top.
+   c.save();c.beginPath();c.rect(-2.45,-1.6,4.9,5.8);c.clip();
+   const paint=c.createLinearGradient(0,-1.6,0,4.2);
+   paint.addColorStop(0,'#00052081');paint.addColorStop(1,a+'4d');
+   c.fillStyle=paint;c.fillRect(-2.45,-1.6,4.9,5.8);
+   c.fillStyle=a+'1f';
+   for(let j=0;j<7;j++){
+    const z=4.8-j*.9;
+    c.beginPath();c.moveTo(-2.5,z);c.lineTo(0,z-1.6);c.lineTo(2.5,z);c.lineTo(2.5,z+.16);
+    c.lineTo(0,z-1.44);c.lineTo(-2.5,z+.16);c.fill();
+   }
+   c.restore();
+   for(const side of [-1,1]){
+    c.save();c.scale(side,1);c.fillStyle=base+'56';
+    for(let i=0;i<5;i++){
+      const x=5.1+i*.36;c.beginPath();c.moveTo(x,12.8);c.lineTo(x+.68,11.86);c.lineTo(x+.88,11.86);c.lineTo(x+.2,12.8);c.fill();
+    }
+    c.restore();
+   }
    c.strokeStyle=a;c.lineWidth=.14;c.strokeRect(-7.65,-1.75,15.3,14.7);
    c.strokeStyle='#fff9ed';c.lineWidth=.063;c.strokeRect(-7.5,-1.6,15,14.4);c.strokeRect(-2.45,-1.6,4.9,5.8);
    c.beginPath();c.arc(0,4.2,1.8,0,Math.PI);c.stroke();
@@ -42,6 +61,20 @@ window.CourtArena=({scene,floor,sun,tex,street,extras})=>{
    c.resetTransform();const gr=c.createLinearGradient(0,0,w,0);
    for(let j=0;j<=10;j++)gr.addColorStop(j/10,j%2?'#ffffdd21':'#ffffff00');
    c.fillStyle=gr;c.fillRect(0,0,w,w);
+   // Broken reflections across the grain avoid a second scene render on phones.
+   c.save();c.globalCompositeOperation='screen';
+   for(const sign of [-1,1])for(const offset of [2.4,5.45]){
+    const x=768+sign*64*offset,y=552;
+    const glow=c.createRadialGradient(x,0,0,x,0,106);
+    glow.addColorStop(0,'#fffada39');glow.addColorStop(.42,'#e1faff21');glow.addColorStop(1,'#daefff00');
+    c.save();c.translate(0,y);c.scale(1,5.2);c.fillStyle=glow;c.fillRect(x-106,-100,212,200);c.restore();
+    for(let j=-38;j<=38;j++){
+     c.globalAlpha=.32*(1-Math.abs(j)/38)*(.3+.7*rnd());c.fillStyle='#fffbec';
+     c.fillRect(x-26+10*rnd(),y+10.24*j,17+rnd()*24,1+3*rnd());
+    }
+    c.globalAlpha=1;
+   }
+   c.restore();
   })
  }
  function audience(n,a,b){
@@ -125,7 +158,7 @@ window.CourtArena=({scene,floor,sun,tex,street,extras})=>{
  }
  function select(n,l,caption="",practice=false){
   const key=n+l+caption+(practice?'/practice':'');
-  if(last===key)return;last=key;seed=76+n;stream=null;lights=[];ticker=confetti=null;
+  if(last===key)return;last=key;seed=76+n;stream=null;lights=[];ticker=confetti=clockPanel=null;digits=-1;
   root.traverse(o=>{if(o.material){o.material.map?.dispose();o.material.dispose();o.geometry.dispose()}});root.clear();
   if(floor.material.map!==yard)floor.material.map.dispose();
   for(const o of street)o.visible=n===0&&!(practice&&o.userData.boundary);
@@ -146,6 +179,21 @@ window.CourtArena=({scene,floor,sun,tex,street,extras})=>{
   const a=['','#ff754b','#42dbe2','#c092ff','#ffd368'][n],b=['','#154369','#103555','#281459','#111d3b'][n];
   const title=caption||(l==='es'?['','CLUB','CUARTOS','SEMIFINAL','LA FINAL']:['','CLUB','QUARTERFINALS','SEMIFINALS','THE FINAL'])[n];
   floor.material.map=hardwood(n,a,b,title);
+  // Fill the apron up to the stands beyond the textured 24 m floor.
+  const apron=put(new T.PlaneGeometry(54,54),{color:b},-.025);
+  apron.rotation.x=-Math.PI/2;
+  const led=tex(128,80,()=>{});
+  led.generateMipmaps=false;led.minFilter=T.LinearFilter;
+  clockPanel=put(new T.PlaneGeometry(.76,.475),{map:led},4.25,-.34);
+  clockPanel.visible=false;
+  for(const side of [-1,1]){
+    const pad=tex(256,64,(ctx,w,h)=>{
+      ctx.fillStyle=b;ctx.fillRect(0,0,w,h);ctx.fillStyle=a;
+      ctx.fillRect(0,0,w,5);ctx.fillRect(0,59,w,5);
+      ctx.font='italic 900 39px Helvetica,Arial';ctx.textAlign='center';ctx.fillText('GC  /  3×3',128,46);
+    });
+    put(new T.BoxGeometry(3,.72,.18),{map:pad},.36,-1.99,side*4.85);
+  }
   const sign=(text,invert)=>tex(1024,128,(c,w,h)=>{
    c.fillStyle=invert?a:b;c.fillRect(0,0,w,h);c.fillStyle=invert?b:a;
    for(let j=-1;j<3;j++){c.beginPath();c.moveTo(20+j*44,h);c.lineTo(80+j*44,0);c.lineTo(106+j*44,0);c.lineTo(46+j*44,h);c.fill()}
@@ -206,7 +254,19 @@ window.CourtArena=({scene,floor,sun,tex,street,extras})=>{
    confetti=new T.Points(geo,new T.PointsMaterial({color:a,size:.065}));root.add(confetti);
   }
  }
- function update(s){
+ function update(s,g){
+  if(clockPanel){
+   clockPanel.visible=!!(g&&!g.training);
+   if(clockPanel.visible&&digits!==Math.ceil(g.sc)){
+    digits=Math.ceil(g.sc);
+    const m=clockPanel.material.map,c=m.image.getContext('2d');
+    c.fillStyle='#070d1d';c.fillRect(0,0,128,80);c.strokeStyle='#65728a';c.lineWidth=4;c.strokeRect(2,2,124,76);
+    c.textAlign='center';c.font='400 60px Anton,Impact,sans-serif';
+    c.fillStyle=digits<=4?'#ff4a26':'#ffc14a';c.fillText(String(digits),64,65);
+    c.fillStyle='#00133838';for(let j=0;j<80;j+=4)c.fillRect(0,j,128,1);
+    m.needsUpdate=true;
+   }
+  }
   if(s.calm)return;
   if(ticker)ticker.rotation.y=s.t*.019;
   for(const p of lights)p.material.opacity=.83+.17*(1-s.beat);

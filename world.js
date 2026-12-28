@@ -305,8 +305,27 @@ const build = () => {
   const street=scene.children.slice(first);
   /* hoop */
   const steel = toon('#2a2729'), red = toon('#ff4a1c'), pole = mesh(new T.CylinderGeometry(.09, .11, 3.5, 14), steel, scene); pole.position.set(0, 1.75, -1.75); const armB = mesh(limbGeo(.06, .06), steel, scene); span(armB, V(0, 3.4, -1.75), V(0, 3.3, -.45));
-  const bb = new T.Mesh(new T.BoxGeometry(1.83, 1.07, .05), new T.MeshLambertMaterial({ map: tex(512, 300, (c, w, h) => { c.fillStyle = '#efeae2'; c.fillRect(0, 0, w, h); c.strokeStyle = '#ff4a1c'; c.lineWidth = 14; c.strokeRect(176, 128, 160, 122); c.strokeStyle = '#17324a'; c.lineWidth = 16; c.strokeRect(8, 8, w - 16, h - 16); c.fillStyle = '#17324a'; c.font = '400 40px Anton,Impact,sans-serif'; c.fillText('GC', 34, 72); c.globalAlpha = .12; for (let i = 0; i < 60; i++) c.fillRect(rnd() * w, rnd() * h, 30 * rnd(), 3); }) })); bb.position.set(0, 3.43, -.4); bb.castShadow = true; bb.add(new T.Mesh(bb.geometry, inkMat)); scene.add(bb);
-  const ring = mesh(new T.TorusGeometry(.235, .018, 10, 36), red, scene); ring.rotation.x = Math.PI / 2; ring.position.copy(RIM); hoop = ring; const br = mesh(new T.BoxGeometry(.14, .06, .16), red, scene); br.position.set(0, 3.04, -.31);
+  // Laminated glass, enamel target and padded lower frame.
+  const glass=tex(512,300,(c,w,h)=>{
+    const pane=c.createLinearGradient(0,0,180,h);
+    pane.addColorStop(0,'#b3d6e28f');pane.addColorStop(.55,'#8ab2cf55');pane.addColorStop(1,'#53759b99');
+    c.fillStyle=pane;c.fillRect(0,0,w,h);
+    for(const x of [104,144,412]){
+      c.fillStyle='#f0fcff22';c.beginPath();c.moveTo(x,0);c.lineTo(x+26,0);c.lineTo(x-102,h);c.lineTo(x-128,h);c.fill();
+    }
+    for(const [color,width] of [['#172842',24],['#fffdf5',14]]){
+      c.strokeStyle=color;c.lineWidth=width;c.strokeRect(176,128,160,122);c.strokeRect(12,12,w-24,h-24);
+    }
+    c.fillStyle='#ffffff';c.font='italic 900 34px Helvetica';c.fillText('GC',34,68);
+    c.fillStyle='#152a42';c.fillRect(0,h-19,w,19);
+    for(const x of [189,323])for(const y of [145,232]){
+      c.beginPath();c.arc(x,y,5,0,Math.PI*2);c.fill();
+    }
+  });
+  const bb=new T.Mesh(new T.PlaneGeometry(1.83,1.07),new T.MeshBasicMaterial({map:glass,side:T.DoubleSide,transparent:true,depthWrite:false}));
+  bb.position.set(0,3.43,-.375);scene.add(bb);
+  const bumper=mesh(new T.BoxGeometry(1.855,.086,.084),toon('#203750'),scene);bumper.position.set(0,2.93,-.4);
+  const ring = mesh(new T.TorusGeometry(.235,.018,12,56),new T.MeshPhongMaterial({color:'#ff4813',specular:'#ffb074',shininess:24,emissive:0x681501}),scene); ring.rotation.x = Math.PI / 2; ring.position.copy(RIM); hoop = ring; const br = mesh(new T.BoxGeometry(.14, .06, .16), red, scene); br.position.set(0, 3.04, -.31);
   const pts = []; const np = (a, k) => { const r = .23 - .085 * Math.sin(k * 1.5); return [Math.cos(a) * r, -k * .42, Math.sin(a) * r]; }; for (let i = 0; i < 12; i++) for (let k = 0; k < 5; k++) for (const s of [-1, 1]) pts.push(...np((i + (k % 2) / 2) / 12 * 6.283, k / 5), ...np((i + (k % 2) / 2 + s / 2) / 12 * 6.283, (k + 1) / 5)); const ng = new T.BufferGeometry(); ng.setAttribute('position', new T.Float32BufferAttribute(pts, 3)); net = new T.LineSegments(ng, new T.LineBasicMaterial({ color: '#f6f2ea' })); net.position.copy(RIM); net.frustumCulled = false; net.userData.rest = Float32Array.from(pts); scene.add(net);
   const sound=scene.children.length;
   /* speakers and the five light tubes: one per layer of the track */
@@ -359,13 +378,19 @@ function cup(){
 function bench(){
   squad.splice(0).forEach(o=>o.free());
   markers.splice(0).forEach(o=>{scene.remove(o);o.material.dispose();o.geometry.dispose()});
-  me.g.visible=true;lastShot=null;ball.material.emissive.setHex(0);
+  me.g.visible=true;me.onCourt=false;lastShot=null;ball.material.emissive.setHex(0);
   trail.forEach((o,i)=>{o.visible=false;o.material.opacity=.5*(1-i/16)});
 }
-function lineup(av,round){
+function lineup(av,round,g){
   bench();if(trophy)trophy.visible=false;me.mood('focus');
   const alt=[1,0,1,1,2,3][av[3]],numbers=[4,8,11].filter(n=>n!==+av[5]);
-  for(let i=1;i<=5;i++){
+  if(g?.exhibition){
+    for(const a of g.people.slice(1)){
+      const i=a.id,seed=i+round;
+      const p=new Player([(seed*5+1)%6,(seed*3+i)%6,seed%5,i<4?av[3]:alt,i%2,a.no],[i%4,0,0],null);
+      scene.add(p.g);squad.push(p);p.g.visible=false;
+    }
+  }else for(let i=1;i<=5;i++){
     const seed=i+(i<3?1:round);
     const p=new Player([(seed*5+1)%6,(seed*3+i)%6,seed%5,i<3?av[3]:alt,i%2,i<3?numbers[i-1]:i*3],[i%4,0,0],null);
     scene.add(p.g);squad.push(p)
@@ -471,23 +496,32 @@ function handlePose(g,calm){
 }
 
 function halfCourt(g,dt,close,map){
-  const ps=[me,...squad],off=3*g.attack,def=3-off,owner=off+g.shooter,prev=g.phase==='clear'&&g.time<.9;
+  const pool=[me,...squad],ps=g.exhibition?g.active.map(i=>pool[i]):pool;
+  if(g.exhibition)for(const row of g.order){const sub=pool[row[3]];sub.g.visible=false;sub.onCourt=false}
+  const off=3*g.attack,def=3-off,owner=off+g.shooter;
   const t=g.elapsed,ui={t,beat:t*1.6667%1,levels:[2,2,1,0,0],calm:matchMedia('(prefers-reduced-motion: reduce)').matches};
   const solo=g.mode==='handle',range=g.mode==='shoot',pass=g.mode==='pass',air=g.phase==='air',u=g.time/BallSim.SEC;
   const driving=g.phase==='drive',driveTime=g.time;
   const ph=Math.max(0,g.dribbleCycle%1),bounce=4*ph*(1-ph);
-  const target=g.recipients[g.side<0?0:1],aiPass=g.attack&&g.lastPass&&g.plan==='kick'&&g.shooter===0;
+  const target=g.recipients[g.side<0?0:1],aiPass=!g.exhibition&&g.attack&&g.lastPass&&g.plan==='kick'&&g.shooter===0;
   const passer=g.phase==='pass'||aiPass,clear=g.phase==='clear';
   const dot=(id,k)=>{const a=ps[k].g;const m=markers[id];m.visible=a.visible;m.position.copy(a.position);m.position.y=.028;m.scale.setScalar(1+.05*Math.sin(t*7))};
   markers.forEach(o=>o.visible=false);vibeLights(ui);
-  const dribbling=solo||(!passer&&!clear&&['live','drive','board','catch'].includes(g.phase));
-  const impact=dribbling&&g.floorImpact(dt);
+  const gather=g.loose&&(g.phase==='board'||clear);
+  const inbound=gather&&g.time<.36;
+  const catcher=clear?off+1:off;
+  const dribbling=solo||(!passer&&!clear&&!gather&&['live','drive','board','catch'].includes(g.phase));
+  const catching=g.phase==='live'&&g.time<.14&&!g.drive&&(g.lastPass||g.how==='clear'||g.how==='check');
+  const impact=dribbling&&!catching&&g.floorImpact(dt);
   if(impact)Beat.hit('floor',false,impact);
   const switchTime=ease(clamp((t-(g.handAt??-1))/.4,0,1));
   const across=lerp(g.oldHand||-g.side,g.hand||-g.side,switchTime);
-  const ballSide=g.drive&&!g.attack&&g.how!=='board'?across:-g.side;
+  const ballSide=g.drive&&(!g.attack||g.exhibition)&&g.how!=='board'?across:-g.side;
   const plant=driving?Math.sin(switchTime*Math.PI):0;
   const split=g.throughLegs?plant:0;
+  const from=passer?off+g.lastPass.from:off+1,to=passer?off+g.lastPass.to:off;
+  const passTime=clear?g.time-.69:aiPass?g.posTime-g.delay*.44:g.time;
+  const passSpan=clear?.73:aiPass?.38:.42;
   for(let i=0;i<6;i++){
     const p=ps[i],a=p.g,j=i%3,guard=i>=def&&i<def+3;
     a.visible=(solo||range)?i===0:!pass||i!==def;
@@ -495,7 +529,7 @@ function halfCourt(g,dt,close,map){
     let [x,z]=g.pos[j];
     const has=i===owner,mark=guard&&j===g.shooter;
     if(guard){
-      const offset=j===target&&!g.attack?2.45:1.04;
+      const offset=j===target&&!g.attack&&!g.exhibition?2.45:1.04;
       z-=offset;x*=.84;
       if(mark){
         if(!close){
@@ -515,19 +549,45 @@ function halfCourt(g,dt,close,map){
     if(clear&&i===off+1){
       const k=ease(clamp((g.time-.73)/1.62,0,1));x=lerp(-.65,x,k);z=lerp(1.05,z,k)
     }
+    // Wings cut to the glass while the shot is in the air. Let the
+    // rebounder move toward the actual carom instead of a fixed spot.
+    if((air||g.phase==='tip')&&!g.training&&!has&&!mark){
+      const k=air?ease(clamp((g.time-.4)/1.26,0,1)):1;
+      const spot=g.flight.path?.drop;
+      x=lerp(x,clamp((spot?.x||0)*.62,-2,2)+(j===1?-1:1)*(guard?.77:1.65),k);
+      z=lerp(z,clamp(spot?.z||0,.25,3)+(guard?.52:1.44),k);
+    }
+    if(gather&&i===catcher){
+      const spot=g.loose.path.drop;
+      const k=ease(clamp((g.time-.22)/(clear?.51:.33),0,1));
+      x=lerp(clamp(spot.x,-5.7,5.7),x,k);
+      z=lerp(clamp(spot.z+.4,.48,6),z,k);
+    }
     const distance=Math.hypot(x-a.position.x,z-a.position.z);
-    const travel=has&&air||solo||range||t<=dt+.0001?1:Math.min(1,dt*6.7/(distance||1));
+    const speed=Math.min(7.5,Math.sqrt(40*distance));
+    const travel=has&&air||solo||range||t<=dt+.0001||!p.onCourt?1:Math.min(1,dt*speed/(distance||1));
+    p.onCourt=true;
+    p.stride=(p.stride||0)+Math.min(.85,distance*travel)*2.65;
     a.position.lerp(V(x,0,z),travel);
     a.rotation.y=guard?Math.atan2(g.pos[j][0]-x,g.pos[j][1]-z):Math.atan2(-x,-z);
+    if((passer||clear&&passTime>-.22)&&(i===from||i===to)){
+      const target=ps[i===from?to:from].g.position;
+      const direction=Math.atan2(target.x-a.position.x,target.z-a.position.z)-a.rotation.y;
+      const k=ease(clamp((passTime+(clear?.22:0))/.14,0,1));
+      a.rotation.y+=Math.atan2(Math.sin(direction),Math.cos(direction))*k*.73;
+    }
     if(solo)continue;
     if(has&&air){act(p,u,g.flight,0);continue}
-    const run=distance>.2&&!range?1:0,walk=run*Math.sin(t*16+i),sway=.024*Math.sin(t*5+i);
+    const run=range?0:clamp((speed-1)/3.8,0,1),walk=run*Math.sin(p.stride),sway=.024*Math.sin(t*5+i);
+    const heading=Math.atan2(x-a.position.x,z-a.position.z)-a.rotation.y;
+    const dx=.22*walk*Math.sin(heading),dz=.32*walk*Math.cos(heading);
     let leap=0;
     if(mark&&g.attack&&g.jump>=0)leap=clamp((g.posTime-g.jump+(air?g.time:0))/.68,0,1);
     else if(mark&&!g.attack&&air&&!g.open)leap=clamp((g.time-.03)/.73,0,1);
-    const jump=Math.sin(leap*Math.PI);
-    const pose={...P.idle,c:(guard?.19:.105)+sway-run*.035-jump*.1,l:guard?.12:.16,y:.39*jump,
-      fL:[.24,.15*Math.max(0,walk),.1+.36*walk],fR:[-.24,.15*Math.max(0,-walk),-.1-.36*walk],
+    const jump=4*leap*(1-leap);
+    const pose={...P.idle,c:(guard?.19:.105)+sway+run*.036*Math.cos(2*p.stride)-jump*.1,l:(guard?.12:.16)+run*.08,y:.39*jump,
+      tw:.13*walk,roll:-.08*run*Math.sin(heading),
+      fL:[.24+dx,.145*run*Math.max(0,Math.cos(p.stride)),.1+dz],fR:[-.24-dx,.145*run*Math.max(0,-Math.cos(p.stride)),-.1-dz],
       hR:[-.4,1.1-.14*walk,.25],hL:[.4,1.1+.14*walk,.25]};
     if(guard){pose.hR=[-.59,1.27+.64*jump,.14];pose.hL=[.59,1.26+.64*jump,.14]}
     if(has&&!passer&&!clear){
@@ -544,13 +604,19 @@ function halfCourt(g,dt,close,map){
         }
       }
     }
-    if(has&&passer||prev&&i===off+1){pose.hL=[.17,1.24,.49];pose.hR=[-.17,1.24,.49]}
+    if(passer&&(i===from||i===to)||clear&&i===from||has&&(clear||g.phase==='board'||g.phase==='check')){
+      const lay=gather&&i===catcher?Math.sin(Math.PI*clamp(g.time/.47,0,1)):0;
+      const reach=lay*clamp((g.loose?.path?.drop.y||0)-1.12,-.38,.67);
+      pose.y=.32*Math.max(0,reach);pose.hL=[.15,1.32+reach,.47];pose.hR=[-.15,1.32+reach,.47];
+    }
     p.pose(pose);
   }
   if(!solo&&!range){
-    dot(0,owner);
-    if(!g.attack&&!air)dot(1,target);
-    if(g.attack)dot(2,def+g.shooter)
+    Tour.spacePlayers(ps.map(p=>p.g.visible?p.g.position:null),owner);
+    for(const p of ps)if(p.g.visible)p.g.updateMatrixWorld();
+    if(g.phase!=='tip')dot(0,clear&&g.time<.69?off+1:owner);
+    if(!g.exhibition&&!g.attack&&!air)dot(1,target);
+    if(!g.exhibition&&g.attack)dot(2,def+g.shooter)
   }
   const who=ps[owner].g;
   trail.forEach(o=>o.visible=false);
@@ -560,7 +626,7 @@ function halfCourt(g,dt,close,map){
       const p=who.position.clone(),f=p.clone().negate().normalize(),r=V(-f.z,0,f.x);
       const at={p,f,r,hold:HELD.clone().applyMatrix4(who.matrixWorld)};
       lastShot.at=at;
-      lastShot.path=BallSim.fly({s:handOff(at).toArray(),f:[f.x,f.z],h:1.05+p.length()*.16,v:lastShot.ok?0:10*lastShot.dir,win:7,ok:lastShot.ok,pf:lastShot.clean});
+      lastShot.path??=BallSim.courtShot(p.x,p.z,lastShot);
     }
     Beat.contacts(lastShot,lastShot.path,u);
     if(!ui.calm&&u>.15&&u<1)for(let i=0;i<7;i++){
@@ -574,26 +640,37 @@ function halfCourt(g,dt,close,map){
     arc(ball,lastShot.at,u,lastShot.path);fx(u,{ok:lastShot.ok,pf:lastShot.clean},[lastShot.path]);
   }else{
     fx(0);ball.rotation.x=t*6;
-    if(passer||clear){
-      const a=clear?off+1:off+g.lastPass.from,b=clear?off:off+g.lastPass.to;
-      const pct=clear?(g.time-.69)/.73:aiPass?(g.posTime-g.delay*.44)/.38:g.time/.42;
-      const q=clamp(pct,0,1);
-      ball.position.lerpVectors(ps[a].g.position,ps[b].g.position,q);ball.position.y=1.21+Math.sin(q*Math.PI)*.82;
-      ball.position.z-=.36;
-    }else if(g.phase==='check'||g.phase==='lost'){ball.position.copy(HELD).applyMatrix4(who.matrixWorld)}
+    const palms=i=>ps[i].hand[0].getWorldPosition(V()).lerp(ps[i].hand[1].getWorldPosition(V()),.5);
+    if(g.phase==='tip'){
+      BallSim.passAt(ball.position,g.tip.from,g.tip.to,g.time,g.tip.duration);
+      ball.rotation.x=g.time*14;
+    }else if(inbound){
+      const k=ease(g.time/.36);
+      const path=g.loose.path,at=(1.76+g.time)/BallSim.SEC;
+      path.at(at,ball.position,ball.quaternion);
+      if(g.time<.2)Beat.contacts(g.loose,path,at);
+      ball.position.lerp(palms(catcher),k);
+    }else if(g.phase==='board'){
+      ball.position.copy(palms(owner));
+    }else if(passer||clear){
+      const q=clamp(passTime,0,passSpan);
+      BallSim.passAt(ball.position,palms(from),palms(to),q,passSpan);
+      ball.rotation.set(q*10,0,-q*3);
+    }else if(g.phase==='check'||g.phase==='lost'){ball.position.copy(g.phase==='check'?palms(owner):HELD.clone().applyMatrix4(who.matrixWorld))}
     else {
       const q=driveTime/.2;
       const start=((g.handAt??0)*1.65+.5)%1;
       const height=driving&&q<2?(q<1?4*start*(1-start)*(1-q*q):1-(2-q)**2):bounce;
       ball.position.set(-.47*ballSide,.122+.91*height,.39-.42*split).applyMatrix4(who.matrixWorld);
+      if(catching)ball.position.lerp(HELD.clone().applyMatrix4(who.matrixWorld),1-ease(g.time/.14));
     }
   }
   const focus=who.position.clone();
   // Keep the arc in view during the outlet instead of orbiting the inbound player.
-  if(clear)focus.set(g.pos[0][0],0,g.pos[0][1]);
+  if(g.phase==='tip')focus.set(0,0,4.2);
+  else if(clear)focus.set(g.pos[0][0],0,g.pos[0][1]);
   else if(passer){
-    const from=off+g.lastPass.from,to=off+g.lastPass.to;
-    const q=aiPass?(g.posTime-g.delay*.44)/.38:g.time/.42;
+    const q=passTime/passSpan;
     focus.lerpVectors(ps[from].g.position,ps[to].g.position,ease(clamp(q,0,1)));
   }
   courtCamera(g,W/H,focus,air,u,close,ui.calm);
@@ -606,7 +683,7 @@ function halfCourt(g,dt,close,map){
     }
   }
   if(map)map(ps,clear&&g.time<.69?off+1:owner,target,ball.position);
-  ground(ps);arena.update(ui);gl.render(scene,cam);
+  ground(ps);arena.update(ui,g);gl.render(scene,cam);
 }
 
 return {

@@ -54,7 +54,7 @@ function buy(p,i){
  p.boosts[i]++;p.coins-=prices[i];return true;
 }
 function settle(p,g){
- if(g.done!==true||g.claimed||g.mode!=='match')return;
+ if(g.exhibition||g.done!==true||g.claimed||g.mode!=='match')return;
  g.claimed=true;
  const win=g.score[0]>g.score[1],money=win?14:5;
  p.coins+=money;p.played++;
@@ -76,6 +76,27 @@ function advance(c,g,seconds){
  if(c.seconds<(c.block+1)*150||g.phase!=='live'||g.jump>=0||g.read||(g.mode==='handle'&&g.cool>0))return false;
  c.results.push([g.good,g.reps]);c.block++;c.done=c.block===4;return true;
 }
+// Resolve body overlap in the floor plane. The handler is anchored so a
+// closing defender cannot push an already released shot over the arc.
+function spacePlayers(points,owner){
+ const gap=.67;
+ for(let sweep=0;sweep<5;sweep++){
+  let moved=false;
+  for(let i=0;i<points.length;i++)for(let j=i+1;j<points.length;j++){
+   const a=points[i],b=points[j];
+   if(!a||!b)continue;
+   let dx=b.x-a.x,dz=b.z-a.z;
+   const d2=dx*dx+dz*dz;
+   if(d2>=gap*gap-1e-6)continue;
+   const d=Math.sqrt(d2);
+   if(d<1e-6){dx=1;dz=0}else{dx/=d;dz/=d}
+   const part=i===owner?0:j===owner?1:.5,shift=gap-d;
+   a.x-=dx*shift*part;a.z-=dz*shift*part;
+   b.x+=dx*shift*(1-part);b.z+=dz*shift*(1-part);moved=true;
+  }
+  if(!moved)break;
+ }
+}
 const drill=['handle','pass','shoot','guard'];
 class Game{
  constructor(profile,mode='match',round=profile.round,rng=Math.random){
@@ -95,6 +116,7 @@ class Game{
  say(msg,time=.9){this.feedback=msg;this.flash=time}
  phaseTo(name){this.phase=name;this.time=0}
  newPoss(side,how){
+  this.loose=(how==='clear'||how==='board')&&this.phase==='air'?this.flight:null;
   this.sequence++;this.aiMoved=false;this.attack=side;this.how=how;this.stolen=false;this.sc=12;this.shooter=0;this.open=0;this.drive=0;
   this.assist=false;this.jump=-1;this.read=0;this.side=this.rng()<.5?-1:1;
   this.pos=base.map(a=>[...a]);this.flight=null;this.posTime=0;this.lastPass=null;
@@ -157,7 +179,7 @@ class Game{
  // Both the animation and the audio use the same clock. A hand change
  // hits bottom 200 ms into the move, independently of the input frame.
  get dribbleClock(){
-  const moving=this.handles||this.drive&&!this.attack&&this.how!=='board';
+  const moving=this.handles||this.drive&&(!this.attack||this.exhibition)&&this.how!=='board';
   return this.elapsed-(moving&&this.handAt!=null?this.handAt+.4:0);
  }
  get dribbleCycle(){
@@ -230,6 +252,7 @@ class Game{
   const z=this.stats[this.attack],points=this.range;
   z.fg++;if(points===2)z.long++;
   this.flight={ok,points,clean:ok&&clean,dir,scored:false,ev:0};
+  if(host.BallSim&&this.mode==='match')this.flight.path=host.BallSim.courtShot(...this.pos[this.shooter],this.flight);
   this.phaseTo('air');
  }
  scoreBall(){
@@ -291,6 +314,7 @@ class Game{
   // Reserve enough time for the previous bounce, even at the fastest pace.
   if(this.handles&&this.cool>this.period*.23)return;
   this.posTime+=dt;
+  if(this.exhibition){this.autoPlay();return}
   if(this.attack){
    if(!this.aiMoved&&this.posTime>=this.delay*.44){
     this.aiMoved=true;
@@ -313,5 +337,5 @@ class Game{
   }
  }
 }
-host.Tour={Game,clubs,total,prices,rewards,dateId,calendar,roll,load,add,form,level,buy,settle,goal,drill,range,circuit,advance};
+host.Tour={spacePlayers,Game,clubs,total,prices,rewards,dateId,calendar,roll,load,add,form,level,buy,settle,goal,drill,range,circuit,advance};
 })(typeof window==='undefined'?globalThis:window);

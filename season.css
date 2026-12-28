@@ -168,3 +168,51 @@
 #pause3 #music3{min-height:44px;background:#1f334e;color:var(--mint);border:1px solid #47726f}
 #pause3 #music3[aria-pressed=false]{color:#ccdaef;border-color:#485b78}
 @media(max-height:400px){#pause3>div{padding:12px;gap:7px}#pause3 button{min-height:44px;padding:7px}}
+
+/* Courtside exhibition */
+#tour .captainCTA{display:flex;align-items:center;gap:12px;padding:8px 14px;text-align:left;background:linear-gradient(112deg,#123956,#112a40 74%,#0d4352);border:1px solid #337786;color:#f5fbff;font:400 20px/1.26 Anton}
+.captainCTA svg,.captainCTA b{color:#7ef0cd}
+.captainCTA b{margin-left:auto;font:700 17px Barlow}
+#tour .captainCTA small{color:#bdedeb;font-size:14px}
+.watch21 #feed3{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#captain21{display:grid;gap:7px;max-width:570px;margin:auto;padding:7px 12px max(10px,env(safe-area-inset-bottom))}
+#captain21 button,#bench21 button{background:#1b304d;color:#eef8ff;border-radius:10px;border:1px solid #425f81;font-weight:700}
+.row21,.box21 header,#bench21 header,#bench21 h3{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.row21 strong{color:#80efce;font-size:14px;letter-spacing:.1em}
+.row21 small{color:#bdcfe5;font-size:14px}
+#plans21{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#plans21 button{display:grid;justify-items:center;gap:2px;font-size:16px;min-height:59px;padding:6px 1px}
+#plans21 svg{width:34px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#plans21 button[aria-pressed=true]{color:#10213b;border-color:#ffe19b;background:#ffca58;box-shadow:inset 0 -3px #d8922f}
+#captain21 #swap21{flex:1;background:#133e47;border-color:#378882;color:#91ffe0}
+#captain21 #swap21.queued{color:#ffdc81;border-color:#f5be4e}
+#pace21{width:22%;font-size:18px}
+#bench21{width:min(94vw,420px);color:white;border-radius:18px;padding:14px;background:linear-gradient(160deg,#132c49,#0b1426 65%);border:1px solid #427794;box-shadow:0 10px 40px #0007;max-height:92dvh;overscroll-behavior:contain}
+#bench21::backdrop{background:#040919c9}
+#bench21 h2{color:#91ffdd;font:400 30px Anton}
+#bench21 h3{font-size:16px;margin:12px 0 5px}
+#bench21 header button{width:44px;font-size:21px;padding:0}
+#bench21 h3 span,#bench21 small{display:block;color:#a8bedb;font:600 13px/1.4 Barlow}
+#bench21 .line21{font-size:15px;display:grid;grid-template-columns:32px 1fr 30% 19%;align-items:center;gap:4px;text-align:left;padding:9px 6px;margin:6px 0;line-height:1.28;width:100%;border-radius:8px}
+#bench21 div.line21{background:#103b42;border:1px solid #459b8e}
+#bench21 .line21 b{font:400 23px Anton;text-align:center;color:#ffce61}
+#bench21 .line21 span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bench21 .line21 span:last-child{text-align:right}
+.line21 i,.line21 em{display:block;height:5px;border-radius:3px;background:#071528;margin-top:6px}
+#bench21 button[aria-pressed=true]{border-color:#ffce61}
+#bench21 p{color:#c6d9ec;font-size:15px;margin-top:12px}
+#bench21>button:last-child{margin-top:8px;width:100%}
+.box21{background:#101f36;border-radius:9px;overflow:hidden}
+.box21 header{background:#123d47;color:#8effdb;padding:6px 9px}
+.box21+.box21 header{background:#482b2c;color:#ffbc97}
+.box21 header span{font-size:13px}
+#recap .box21 table{width:100%;min-width:0;font:600 14px Barlow;font-variant-numeric:tabular-nums}
+#recap .box21 :is(th,td){padding:4px 2px;text-align:center}
+#recap .box21 :is(th,td):first-child{text-align:left;padding-left:7px;max-width:24vw;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+@media(min-aspect-ratio:6/5) and (min-width:540px){
+ #captain21{width:100%;margin:0;padding:8px}
+ #plans21 button{font-size:14px}
+}
+@media(max-width:350px){#bench21{padding:10px}#bench21 .line21{font-size:14px}#bench21 small{font-size:12px}}
+#bench21 header,.box21 header{position:static}
+#bench21 header{background:none;padding:0}
