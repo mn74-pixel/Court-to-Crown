@@ -1,4 +1,4 @@
-window.WorldRun=({$,S,show,now,fill,esc,lost})=>{
+window.WorldRun=({$,S,show,now,fill,esc,calm,lost})=>{
  const T=Tour,key='ghostcourt.world1',tr=(a,b)=>S.lang==='es'?b:a;
  let profile,snapshot=null;
  try{snapshot=localStorage.getItem(key);profile=T.load(JSON.parse(snapshot))}catch{profile=T.load()}
@@ -131,6 +131,25 @@ window.WorldRun=({$,S,show,now,fill,esc,lost})=>{
   $('recap').innerHTML='<div class="seasonHead"><h2>'+teams[+(g.score[1]>g.score[0])]+tr(' win',' ganan')+'</h2><h2>'+g.score.join(' : ')+(g.ot?' OT':'')+'</h2></div>'+
    teams.map(stats).join('')+'<p class="sub">'+tr('Exhibition only. No career rewards or daily minutes.','Exhibición sin premios ni minutos de entrenamiento.')+'</p><div class="pair">'+button('captain',tr('Rematch','Revancha'),'go')+button('tour',tr('Career','Carrera'))+'</div>';
  }
+ function drivewayCard(){
+  const level=T.homeLevel(p),session=Driveway.checkpoint(level);
+  const title=tr('Driveway','Entrada'),label=tr('Level ','Nivel ')+level+' / '+T.homeMax;
+  const subtitle=session?tr('Resume · Stage ','Continuar · Fase ')+(session.block+1)+' / 4':
+    tr('Dribble & shoot · ','Bote y tiro · ')+Driveway.targetFor(level)+tr(' baskets per set',' canastas por serie');
+  return button('driveway','<span class="homeCopy"><small>'+label+'</small>'+title+'<small>'+subtitle+'</small></span><b>↗</b>','homeCourt');
+ }
+ function driveway(manual){
+  if(!current())return;
+  day();
+  Driveway.start({$,S,p,now,calm,manual,level:T.homeLevel(p),
+   reward:level=>current()&&T.finishHome(p,level)&&save(),
+   credit:dt=>{
+    if(!current())return;
+    day();T.add(p,p.day,dt);save();
+   },
+   onExit:()=>{if(!$('tour').hidden&&current())menu()}
+  });
+ }
  function menu(){
   day();const i=stage(),v=venue(i),win=p.round===15;
   let html='<div class="nav3">'+nav()+'</div>';
@@ -141,7 +160,7 @@ window.WorldRun=({$,S,show,now,fill,esc,lost})=>{
    }else html+='<p>'+tr('From the block to the world podium. Your trophies and skills stay with you.','Del barrio al podio mundial. Conservas tus trofeos y habilidades.')+'</p>'+button('again',tr('New season','Nueva temporada'),'go');
    html+=captainCTA()+button('gym',dailyBlock(),'training3')+'<div class="pair">'+button('player',esc(S.name)+' · #'+S.av[5]+' ↗')+button('old',tr('Shooting duels','Duelos de tiro'))+'</div>'+rules();
   }else if(tab==='gym'){
-   html+=dailyBlock()+'<p class="sub">'+tr('Practice without limits. Active play adds up across sessions. Menus, pauses and idle time do not count.','Entrena sin límite. El tiempo activo se acumula entre sesiones. Menús, pausas e inactividad no cuentan.')+'</p>';
+   html+=drivewayCard()+dailyBlock()+'<p class="sub">'+tr('Practice without limits. Active play adds up across sessions. Menus, pauses and idle time do not count.','Entrena sin límite. El tiempo activo se acumula entre sesiones. Menús, pausas e inactividad no cuentan.')+'</p>';
    html+=button('circuit','<span>'+tr('10-minute circuit','Circuito de 10 min')+'</span><small>4 × 2:30</small>','go seasonCTA',lost());
    const effect=tr(['More time to cross','Better looks after a pass','More time to shoot','More time to contest'],['Más tiempo para cambiar','Mejores tiros tras pase','Más tiempo para tirar','Más tiempo para defender']);
    html+='<b>'+tr('Each good rep builds skill 3× faster than in a match.','Cada acierto suma el triple que en un partido.')+'</b>';
@@ -270,6 +289,7 @@ window.WorldRun=({$,S,show,now,fill,esc,lost})=>{
    if(!current())return;p.round=0;p.bracket=[];save();go('tour')
   });
   else if(a.startsWith('buy')){if(T.buy(p,Number(a.slice(3)))){save();notice=tr('Upgrade applied.','Mejora aplicada.');menu()}}
+  else if(a==='driveway')driveway(true);
   else if(a==='captain')begin(a,7);
   else if(a==='retry')begin(circuit?'circuit':game.mode,game.round);
   else if(a==='match'||a==='circuit'||T.drill.includes(a))begin(a,stage());
@@ -458,7 +478,7 @@ window.WorldRun=({$,S,show,now,fill,esc,lost})=>{
   while(music<n+90){Beat.step(step++,(music-n)/1000,S.vibe,[1,1,+!!g.combo,+(g.score[0]>=5),+(g.score[0]>=15)],false);music+=150}
   World.halfCourt(g,sim,close,map.hidden?null:overhead);drawUI();
  }
- return {screen,frame,graphics,intro:calm=>Driveway.start({$,S,p,now,calm,reward:()=>current()&&T.warmUp(p)&&save()}),back:()=>{const was=fromTour;fromTour=false;return was?'tour':'home'},
+ return {screen,frame,graphics,intro:()=>driveway(false),back:()=>{const was=fromTour;fromTour=false;return was?'tour':'home'},
   classicTap(){oldTime=now();activeUntil=oldTime+6500},classic(n){count(n,(n-oldTime)/1000);oldTime=n},
   hero:()=>({round:stage(),tab,champ:p.round===15&&!game?.exhibition})};
 };

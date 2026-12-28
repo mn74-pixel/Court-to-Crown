@@ -17,7 +17,11 @@ The one-time prologue starts before World Tour on a fresh save. Tap the scene or
 3. Shoot from alternating positions. The target moves between attempts.
 4. Link two or three dribbles before each of six shots.
 
-Space shoots, A/S/D or the arrow keys control the dribble. Reloading resumes from the last completed action. Finishing adds 16 ball-handling points and 4 shooting points once. The warm-up gives no credits or daily practice minutes. Select **World Tour** to start your career. **Skip** dismisses this warm-up permanently for this browser without the bonus. Returning players can try the extended warm-up once with `?intro=1`. Starting a new season does not bring it back. Challenge links go straight to the duel.
+Space shoots, A/S/D or the arrow keys control the dribble. Reloading resumes from the last completed action. The automatic warm-up awards no daily minutes. Select **World Tour** to start your career or **Skip** to dismiss the introduction. Challenge links go straight to the duel.
+
+**Practice → Driveway** returns to the house. Completing the introduction counts as clearing level 1, including on an older save. Skipping it leaves level 1 available. **Back** saves your progress within the workout. Reopening the driveway resumes it. Only active practice on manual visits counts toward the daily goal.
+
+There are six levels. The target for each shooting set rises from three to six baskets. Dribbling increases from 27 to 69 moves per workout before extra attempts. The marker speeds up and the timing zone narrows. Clearing level 1 earns 16 handling and 4 shooting points. Each subsequent level awards 6 points in both skills once. Level 6 can be repeated. The occasional visitor in the right window appears only during manual workouts. With reduced motion enabled the visitor fades in and out in place.
 
 The background is an AI reconstruction based on a supplied driveway image. The ball uses the same flight, collision and sound routines as the main game.
 

@@ -2,6 +2,7 @@
 (function(host){
 'use strict';
 const clubs=['Brick Lane','West Park','Block Kings','Forge','City North','Academy','Harbor','Capital','Nationals','Lisbon','Riga','Belgrade','Canada','Spain','USA'];
+const homeMax=6;
 const total=clubs.length, goal=600, prices=[8,18,12];
 const trainingXP=3;
 const rewards=[40,16,6,4];
@@ -11,7 +12,7 @@ const num=(n,max=1e8)=>Number.isInteger(n)&&n>=0&&n<=max?n:0;
 function load(s={},day=dateId()){
  s=s||{};
  const arr=(x,l,m)=>Array.from({length:l},(_,i)=>num(x?.[i],m));
- const p={driveway:s.driveway===true,day:num(s.day)||day,active:Number.isFinite(s.active)?clamp(s.active,0,86400):0,
+ const p={driveway:s.driveway===true,homeCleared:s.driveway===true?Math.max(1,num(s.homeCleared,homeMax)):0,day:num(s.day)||day,active:Number.isFinite(s.active)?clamp(s.active,0,86400):0,
   practice:arr(s.practice,4,1e8),previous:null,round:num(s.round,total),start:num(s.start),missed:num(s.missed),streak:num(s.streak),days:num(s.days),
   coins:num(s.coins),wins:num(s.wins),played:num(s.played),skills:arr(s.skills,4,1e8),
   boosts:arr(s.boosts,3,5),cups:num(s.cups),records:[],bracket:[]};
@@ -52,7 +53,15 @@ const form=p=>1-Math.min(p.missed,12)*.0025;
 const level=(p,i)=>Math.min(10,Math.floor(Math.sqrt(p.skills[i]/4)));
 function warmUp(p){
  if(p.driveway)return false;
- p.driveway=true;p.skills[0]+=16;p.skills[2]+=4;
+ p.driveway=true;p.homeCleared=1;p.skills[0]+=16;p.skills[2]+=4;
+ return true;
+}
+function homeLevel(p){return Math.min(homeMax,p.homeCleared+1)}
+function finishHome(p,stage){
+ if(stage!==homeLevel(p)||stage<=p.homeCleared)return false;
+ if(stage===1)return warmUp(p);
+ p.homeCleared=stage;
+ p.skills[0]+=6;p.skills[2]+=6;
  return true;
 }
 function buy(p,i){
@@ -357,5 +366,5 @@ class Game{
   }
  }
 }
-host.Tour={warmUp,trainingXP,spacePlayers,Game,clubs,total,prices,rewards,dateId,calendar,roll,load,add,form,level,buy,settle,goal,drill,range,circuit,advance};
+host.Tour={homeLevel,homeMax,finishHome,warmUp,trainingXP,spacePlayers,Game,clubs,total,prices,rewards,dateId,calendar,roll,load,add,form,level,buy,settle,goal,drill,range,circuit,advance};
 })(typeof window==='undefined'?globalThis:window);

@@ -217,3 +217,9 @@
 #bench21 header,.box21 header{position:static}
 #bench21 header{background:none;padding:0}
 #tour small.gain23,#recap .gain23{color:var(--mint);margin-top:5px}
+#tour .homeCourt{display:flex;align-items:center;text-align:left;overflow:hidden;padding:0 12px 0 0;gap:12px;background:linear-gradient(112deg,#30253a,#182239);border:1px solid #725146}
+.homeCourt:before{content:'';align-self:stretch;width:clamp(66px,22%,115px);background:linear-gradient(90deg,transparent 82%,#2d2538),url('driveway.jpg?v=22') center 20% / cover}
+.homeCopy{flex:1;padding:9px 0;font:400 23px/1.2 Anton,Impact,sans-serif;text-transform:uppercase}
+#tour .homeCopy small:first-child{color:#ffcb6e;letter-spacing:.07em;margin-bottom:3px;text-transform:uppercase}
+#tour .homeCopy small:last-child{color:#dce7fa;margin-top:3px}
+.homeCourt b{color:#ffcc6d;font-size:21px}

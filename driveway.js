@@ -1,4 +1,4 @@
-/* The driveway is a one-off tutorial. Only completion earns a one-time skill bonus. */
+/* The first visit is automatic. Later workouts start only on request. */
 (function(host){
 'use strict';
 const key='ghostcourt.driveway',W=941,H=1672,rx=472,ry=464;
@@ -8,18 +8,26 @@ function eligible(p,done,invited){
 const sessionKey='ghostcourt.driveway.session23';
 // Down keeps the ball on this side. A cross always sends it to the other hand.
 const drills=['DDCDCDCCDDCC','DC','CD','CC','DCC','CDC','CCD'];
-function fresh(){
- return {block:0,rep:0,baskets:0,step:0,hand:1,shots:0,made:0,clean:0,dribbles:0,
+const goals=[3,4,4,5,5,6];
+const targetFor=level=>goals[level-1];
+function fresh(level=1){
+ return {level,block:0,rep:0,baskets:0,step:0,hand:1,shots:0,made:0,clean:0,dribbles:0,
   errors:0,perfect:0,streak:0,best:0,misses:0};
 }
 function sequence(s){
- return s.block===1?drills[0]:s.block===3?drills[1+Math.min(5,s.rep)]:'';
+ const difficulty=s.level-1;
+ if(s.block===1)return drills[0]+['','CD','CCDD','CDCCDC','CCDDCDCC','CDCCDDCCDCCD'][difficulty];
+ if(s.block!==3)return '';
+ const i=(s.rep+difficulty)%6;
+ return drills[i+1]+['',i%2?'D':'C',i%2?'CD':'DC','CCD','DCCD','CDCDC'][difficulty];
 }
 function restore(raw){
+ if(raw&&raw.level===undefined)raw={...raw,level:1}; // Old saved warm-up
+ if(!raw||!targetFor(raw.level))return null;
  if(!raw||!Object.keys(fresh()).every(k=>Number.isSafeInteger(raw[k])&&Math.abs(raw[k])<=100000&&(k==='hand'?Math.abs(raw[k])===1:raw[k]>=0)))return null;
  const s=Object.fromEntries(Object.keys(fresh()).map(k=>[k,raw[k]]));
  if(s.block>3||s.step>sequence(s).length||s.made>s.shots||s.baskets>s.rep||s.clean>s.made||s.perfect>s.dribbles)return null;
- if(s.block===1?s.step===12:s.rep>=6&&s.baskets>=3)return null;
+ if(s.block===1?s.step===sequence(s).length:s.rep>=6&&s.baskets>=targetFor(s.level))return null;
  return s;
 }
 function nextMove(s){
@@ -33,30 +41,31 @@ function countShot(s,made,clean){
  s.shots++;s.rep++;s.step=0;
  if(made){s.baskets++;s.made++;s.misses=0;if(clean)s.clean++}
  else s.misses++;
- if(s.rep>=6&&s.baskets>=3)nextBlock(s);
+ if(s.rep>=6&&s.baskets>=targetFor(s.level))nextBlock(s);
 }
 function countMove(s,direction,perfect){
  s.dribbles++;s.step++;s.streak++;s.best=Math.max(s.best,s.streak);
  if(direction)s.hand=direction;
  if(perfect)s.perfect++;
- if(s.block===1&&s.step===12)nextBlock(s);
+ if(s.block===1&&s.step===sequence(s).length)nextBlock(s);
 }
 function aim(s){
  const side=s.block===0?0:s.block===3?s.hand:[-1,1,1,-1,1,-1][s.rep%6];
- const center=s.block===0?.5:s.block===3?[.56,.42,.64,.48,.36,.59][s.rep%6]:[.4,.62,.48,.59,.37,.52][s.rep%6];
+ const rank=s.level-1;
+ const center=s.block===0?.5+rank*[0,.022,-.025,.018,-.015,.026][s.rep%6]:s.block===3?[.56,.42,.64,.48,.36,.59][s.rep%6]:[.4,.62,.48,.59,.37,.52][s.rep%6];
  const base=s.block===0?Math.max(.125,.185-s.rep*.012):s.block===2?.119:.102;
  const help=Math.max(0,Math.min(4,Math.max(s.misses-1,s.rep-5)));
- return {side,center,width:Math.min(.24,base+.033*help),
-  speed:(s.block===0?1340-Math.min(5,s.rep)*52:s.block===2?1040:925)+help*120};
+ return {side,center,width:Math.min(.24,base*(1-rank*.096)+.033*help),
+  speed:(s.block===0?1340-Math.min(5,s.rep)*52:s.block===2?1040:925)*(1-rank*.052)+help*120};
 }
 function marker(a,reverse){
  const pin=Math.abs(a-.35);
  return reverse?1-pin:pin;
 }
 function tempo(s,errors,calm){
- const advanced=s.block===3,slow=calm?1.18:1;
- return {period:((advanced?775:930-13*s.step)+Math.min(3,errors)*75)*slow,
-  width:Math.min(.149,(advanced?.108:.14)+.014*errors)};
+ const advanced=s.block===3,slow=calm?1.18:1,rank=s.level-1;
+ return {period:((advanced?775:930-13*Math.min(11,s.step))*(1-rank*.052)+Math.min(3,errors)*75)*slow,
+  width:Math.min(.149,(advanced?.108:.14)-rank*.008+.014*errors)};
 }
 // Each period goes from release, through one impact, to the next hand.
 // The ball drops under gravity and loses energy on the paving. After contact
@@ -147,19 +156,65 @@ function netMask(photo){
   c.putImageData(im,0,0);return cv;
  }catch{return null} // file: URLs may block pixel reads
 }
-function start({$,S,p,now,calm,reward}){
+function checkpoint(level){
+ try{
+  const data=restore(JSON.parse(localStorage.getItem(sessionKey)));
+  if(data?.level===level)return data;
+ }catch{}
+ return null;
+}
+// The lower pane is behind the foot of the backboard. Use the same image
+// coordinates as the ball so no part of the visitor can cover the frame.
+function visitAt(elapsed,duration,calm){
+ const edge=Math.min(elapsed,duration-elapsed);
+ if(edge<=0)return null;
+ const u=Math.min(1,edge/(calm?700:1050)),f=u*u*(3-2*u);
+ return {alpha:(calm?f:Math.min(1,2*f))*.89,
+  x:653+(calm?0:100*(1-f)),y:537+(calm?0:2*(1-f))};
+}
+function start({$,S,p,now,calm,reward,manual=false,level=1,credit,onExit}){
+ if($('driveway').open)return;
  const url=new URL(location.href),invited=url.searchParams.get('intro')==='1';
- let done='',saved=null;
+ let done='',saved=checkpoint(level);
  try{
   done=localStorage.getItem(key);
-  saved=restore(JSON.parse(localStorage.getItem(sessionKey)));
  }catch{}
  if(invited){url.searchParams.delete('intro');try{history.replaceState(history.state,'',url)}catch{}}
  // Version 22 used "1". Keep those players in their careers unless they
  // explicitly open the one-time link to the extended warm-up.
- if(done==='23'||(!saved&&!eligible(p,!!done&&!invited,invited)))return;
- const s=saved||fresh(),tr=(en,es)=>S.lang==='es'?es:en;
+ if(!manual&&(done==='23'||level>1||(!saved&&!eligible(p,!!done&&!invited,invited))))return;
+ if(manual&&done!=='23')try{localStorage.setItem(key,'23')}catch{}
+ const s=saved||fresh(level),goal=targetFor(level),tr=(en,es)=>S.lang==='es'?es:en;
  const dlg=$('driveway'),scene=$('yardScene'),photo=$('yardPhoto'),fx=$('yardFx');
+ const pristine=dlg.innerHTML;
+ const pane=$('yardPane'),glass=pane.getContext('2d'),guest=new Image();
+ let arrival=0,duration=0,lastPose=null,previous=0,activeUntil=0,creditDue=0;
+ function visit(t){
+  if(!manual||!guest.naturalWidth)return;
+  if(!arrival)arrival=t+3200+Math.random()*1800;
+  if(!duration)duration=5700+Math.random()*2000;
+  if(t<=arrival)return;
+  const pose=mode==='done'?null:visitAt(t-arrival,duration,calm);
+  if(!pose){
+   if(lastPose)glass.clearRect(0,0,pane.width,pane.height);
+   lastPose=null;arrival=t+13000+Math.random()*11000;duration=0;
+   return;
+  }
+  if(lastPose&&lastPose.x===pose.x&&lastPose.y===pose.y&&lastPose.alpha===pose.alpha)return;
+  glass.clearRect(0,0,pane.width,pane.height);
+  glass.save();
+  glass.scale(2,2);glass.translate(-644,-548);
+  glass.beginPath();glass.moveTo(645,549);glass.lineTo(750,548);glass.lineTo(750,618);glass.lineTo(645,620);glass.clip();
+  glass.globalAlpha=pose.alpha;glass.drawImage(guest,pose.x,pose.y,89,102);
+  // Retain shadows and reflections in the original window glass.
+  glass.globalCompositeOperation='source-atop';
+  const shade=glass.createLinearGradient(0,548,0,620);
+  shade.addColorStop(0,'#05122899');shade.addColorStop(.28,'#19284114');shade.addColorStop(1,'#0a14284d');
+  glass.globalAlpha=1;glass.fillStyle=shade;glass.fillRect(644,548,108,74);
+  glass.globalAlpha=.13;glass.drawImage(photo,0,0,W,H);
+  glass.restore();lastPose=pose;
+ }
+ if(manual)guest.src='visitor.png?v=24';
  const c=fx.getContext('2d'),action=$('yardAction'),hands=$('yardHands'),pin=$('yardPin');
  const feedback=$('yardFeedback'),hint=$('yardHint'),legend=$('yardLegend'),cue=$('yardCue');
  const buttons=[$('yardLeft'),$('yardDown'),$('yardRight')];
@@ -173,6 +228,7 @@ function start({$,S,p,now,calm,reward}){
    el.style.width=W*scale+'px';el.style.height=H*scale+'px';
    el.style.left=(w-W*scale)/2+'px';el.style.top=(h-H*scale)*.24+'px';
   }
+  pane.style.cssText='width:'+108*scale+'px;height:'+74*scale+'px;left:'+((w-W*scale)/2+644*scale)+'px;top:'+((h-H*scale)*.24+548*scale)+'px';
   const res=Math.min(1,scale*(devicePixelRatio||1));
   fx.width=Math.round(res*W);fx.height=Math.round(res*H);
   c.setTransform(fx.width/W,0,0,fx.height/H,0,0);
@@ -186,11 +242,14 @@ function start({$,S,p,now,calm,reward}){
  }
  function exit(mark=true){
   if(!dlg.open)return;
-  if(mark)save(true);
+  if(mark&&mode!=='done')save(!manual);
+  if(creditDue)credit(creditDue);
   cancelAnimationFrame(frameId);observer?.disconnect();
-  dlg.close();dlg.replaceChildren();dlg.remove();dlg.oncancel=dlg.onkeydown=null;
+  photo.onload=photo.onerror=null;
+  dlg.close();dlg.innerHTML=pristine;dlg.oncancel=dlg.onkeydown=null;
   Beat.scene(0,false,true);
   removeEventListener('storage',sync);removeEventListener('hashchange',leave);
+  onExit();
  }
  function leave(){exit(false)}
  function sync(e){if(e.key===key&&e.newValue||e.key===sessionKey&&e.newValue)leave()}
@@ -207,25 +266,25 @@ function start({$,S,p,now,calm,reward}){
   $('yardTop').classList.remove('inFlight');
   $('yardSummary').hidden=!finished;
   $('yardStages').hidden=finished;
-  const progress=s.block===1?s.step/12:Math.min(1,s.rep/6,s.baskets/3);
+  const progress=s.block===1?s.step/sequence(s).length:Math.min(1,s.rep/6,s.baskets/goal);
   Array.from($('yardStages').children).forEach((el,i)=>{
    el.style.setProperty('--fill',(i<s.block?100:i>s.block?0:100*progress)+'%');
    el.classList.toggle('active',i===s.block);
   });
   action.disabled=!!flight||!ready;
-  action.textContent=finished?tr('World Tour  →','Gira mundial  →'):tr('Shoot','Tirar');
+  action.textContent=finished?(manual?tr('Practice  →','Entreno  →'):tr('World Tour  →','Gira mundial  →')):tr('Shoot','Tirar');
   if(finished){
    $('yardLabel').textContent=tr('Driveway  /  Results','Entrada  /  Resultados');
-   legend.textContent=tr('Warm-up complete','Calentamiento listo');
+   legend.textContent=manual?(level===goals.length?tr('Top level complete','Nivel máximo superado'):tr('Unlocked level ','Nivel desbloqueado ')+(level+1)):tr('Warm-up complete','Calentamiento listo');
    hint.textContent=s.made+' / '+s.shots+tr(' baskets',' canastas');
    $('yardSummary').textContent=s.clean+tr(' swishes',' limpias')+'   ·   '+s.perfect+' / '+s.dribbles+tr(' perfect dribbles',' botes perfectos')+
-    (bonus?tr(' · +16 handles / +4 shooting',' · +16 bote / +4 tiro'):'');
+    (bonus?(level===1?tr(' · +16 handles / +4 shooting',' · +16 bote / +4 tiro'):tr(' · +6 handles / +6 shooting',' · +6 bote / +6 tiro')):'');
    return;
   }
   const extra=s.rep>=6;
-  const counter=s.block===1?(s.step+1)+' / 12':extra?tr('Overtime','Extra'):(s.rep+1)+' / 6';
+  const counter=s.block===1?(s.step+1)+' / '+sequence(s).length:extra?tr('Overtime','Extra'):(s.rep+1)+' / 6';
   legend.textContent=titles[s.block]+'  ·  '+counter;
-  $('yardLabel').textContent=tr('Driveway','Entrada')+'   /   0'+(s.block+1)+' / 04';
+  $('yardLabel').textContent=(manual?tr('Driveway · Lv ','Entrada · Nv ')+level:tr('Driveway','Entrada'))+'   /   0'+(s.block+1)+' / 04';
   if(dribble){
    const d=nextMove(s);
    buttons.forEach((b,i)=>b.classList.toggle('cue',i===d+1));
@@ -242,9 +301,9 @@ function start({$,S,p,now,calm,reward}){
    zone(.5,cycle.width);
   }else{
    zone(target.center,target.width);
-   hint.textContent=s.rep===0&&s.block===0?tr('Tap when white hits gold','Pulsa al llegar al dorado'):
-    s.baskets>=3?tr('Goal met  ·  ','Meta lograda  ·  ')+s.baskets+' / '+s.rep:
-     tr('Make ','Anota ')+(3-s.baskets)+tr(' more',' más');
+   hint.textContent=!manual&&s.rep===0&&s.block===0?tr('Tap when white hits gold','Pulsa al llegar al dorado'):
+    s.baskets>=targetFor(s.level)?tr('Goal met  ·  ','Meta lograda  ·  ')+s.baskets+' / '+s.rep:
+     tr('Make ','Anota ')+(goal-s.baskets)+tr(' more',' más');
    if(s.block!==0)action.textContent=tr('Shoot on gold','Tira en dorado');
   }
  }
@@ -252,7 +311,7 @@ function start({$,S,p,now,calm,reward}){
   dirty=true;gesture=null;origin=t;flight=null;
   if(!accepted||t>=feedbackUntil){feedback.textContent='';feedbackUntil=0}
   accepted=null;
-  if(s.block===4){mode='done';bonus=reward();save(true)}
+  if(s.block===4){mode='done';bonus=reward(level);save(true)}
   else if(nextMove(s)!==null){
    mode='bounce';cycle={from,to:s.hand,...tempo(s,errors,calm),hit:false};frac=reverse?.65:.35;
   }else{
@@ -265,6 +324,7 @@ function start({$,S,p,now,calm,reward}){
   const t=now();
   if(t<gate)return;
   Beat.wake();
+  if(manual&&mode!=='done')activeUntil=t+4500;
   if(mode==='done'){exit();return}
   if(mode==='shot'){
    if(direction!==null)return;
@@ -341,7 +401,14 @@ function start({$,S,p,now,calm,reward}){
  function tick(t){
   if(!dlg.open)return;
   frameId=requestAnimationFrame(()=>tick(now()));
-  if(document.hidden)return;
+  if(document.hidden){previous=activeUntil=0;return}
+  if(manual){
+   if(previous&&t<activeUntil&&mode!=='done'&&t-previous<500&&document.hasFocus()){
+    creditDue+=(t-previous)/1000;
+    if(creditDue>=1){credit(creditDue);creditDue=0}
+   }
+   previous=t;visit(t);
+  }
   if(feedbackUntil&&t>=feedbackUntil){feedback.textContent='';feedbackUntil=0}
   if(!flight&&mode==='shot'){
    const wave=((t-origin)/(target.speed*(calm?1.32:1)))%2;
@@ -381,7 +448,7 @@ function start({$,S,p,now,calm,reward}){
   }else if(mode==='bounce'||mode==='gather')dribble(t);
   else paint(rx+(mode==='done'?0:target.side*167),1020,139,null,1750,1);
  }
- $('yardSkip').textContent=tr('Skip','Omitir');
+ $('yardSkip').textContent=manual?tr('Back','Volver'):tr('Skip','Omitir');
  const names=tr(['Left','Down','Right'],['Izquierda','Abajo','Derecha']);
  buttons.forEach((b,i)=>{
   b.textContent=['← ','↓ ','→ '][i]+names[i];
@@ -429,5 +496,5 @@ function start({$,S,p,now,calm,reward}){
  };
  photo.src='driveway.jpg?v=22';dlg.style.setProperty('--yard','url("'+photo.src+'")');
 }
-host.Driveway={eligible,shot,project,start,fresh,restore,nextMove,countMove,countShot,aim,tempo,marker,bounceAt};
+host.Driveway={checkpoint,visitAt,targetFor,sequence,eligible,shot,project,start,fresh,restore,nextMove,countMove,countShot,aim,tempo,marker,bounceAt};
 })(typeof window==='undefined'?globalThis:window);

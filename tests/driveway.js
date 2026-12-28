@@ -82,3 +82,46 @@ console.log(shots,'driveway shots,',hits,'baskets. Entry, projection and collisi
  }
  console.log('Warm-up: 45 moves, missed targets, resumed progress, hand changes and pavement contact OK.');
 }
+{
+ const D=Driveway;
+ const legacy=Tour.load({driveway:true,skills:[16,0,4,0],round:8});
+ assert.equal(Tour.homeLevel(legacy),2);
+ assert.equal(Tour.homeLevel(Tour.load({driveway:false})),1);
+ const first=D.fresh();delete first.level;assert.deepEqual(D.restore(first),D.fresh());
+ assert.equal(D.restore({...first,level:7}),null);
+ let profile=Tour.load({round:4,coins:7,active:33}),lastMs=Infinity,lastBeat=Infinity,lastMoves=0;
+ for(let level=1;level<=Tour.homeMax;level++){
+  assert.equal(Tour.homeLevel(profile),level);
+  assert(!Tour.finishHome(profile,level+1));
+  const s=D.fresh(level),goal=D.targetFor(level),a=D.aim(s);
+  assert(a.width*a.speed<lastMs);lastMs=a.width*a.speed;
+  const beat=D.tempo({...s,block:3},0,false);
+  assert(beat.period*beat.width<lastBeat);lastBeat=beat.period*beat.width;
+  const extra=D.fresh(level);
+  for(let n=0;n<6;n++)D.countShot(extra,n<goal-1,false);
+  assert.equal(extra.block,0);assert(D.restore(extra));
+  D.countShot(extra,true,false);assert.equal(extra.block,1);
+  while(s.block<4){
+   assert.deepEqual(D.restore(s),s);
+   const move=D.nextMove(s);
+   if(move===null){
+    const t=D.aim(s);assert(t.center-t.width>0&&t.center+t.width<1);
+    D.countShot(s,true,true);
+   }else D.countMove(s,move,true);
+   assert(s.dribbles<100&&s.shots<=18);
+  }
+  assert(s.dribbles>lastMoves);lastMoves=s.dribbles;
+  assert(Tour.finishHome(profile,level));
+  profile=Tour.load(JSON.parse(JSON.stringify(profile)));
+  assert(!Tour.finishHome(profile,level));
+  console.log('Level',level,'goal',goal,'dribbles',s.dribbles,'opening window',Math.round(lastMs*2),'ms');
+ }
+ assert.deepEqual(profile.skills,[46,0,34,0]);assert.equal(profile.coins,7);
+ assert.equal(profile.round,4);assert.equal(profile.active,33);
+ assert.equal(Tour.homeLevel(profile),6);
+ for(const calm of [true,false]){
+  assert.equal(D.visitAt(-5,6200,calm),null);assert.equal(D.visitAt(6200,6200,calm),null);
+  assert.deepEqual(D.visitAt(1150,6200,calm),D.visitAt(5050,6200,calm));
+  assert.equal(D.visitAt(201,6200,calm).x===D.visitAt(3200,6200,calm).x,calm);
+ }
+}

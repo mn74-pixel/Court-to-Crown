@@ -4,7 +4,7 @@
 #driveway::backdrop{background:#09111e}
 #driveway:before{content:'';position:absolute;inset:-40px;background:var(--yard) center/cover;filter:blur(24px) brightness(.42)}
 #yardScene{position:relative;width:min(100%,65dvh);height:100%;overflow:hidden;isolation:isolate;cursor:pointer;outline:none}
-#yardPhoto,#yardFx{position:absolute;display:block;pointer-events:none}
+#yardPhoto,#yardPane,#yardFx{position:absolute;display:block;pointer-events:none}
 #yardScene:after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,#0e1327d9,transparent 17%,transparent 62%,#09101f26 73%,#080f20eb 92%,#070e1c)}
 #yardTop,#yardControls{position:absolute;z-index:1;left:50%;transform:translateX(-50%);width:min(100%,65dvh);padding-inline:clamp(14px,4.6vw,26px)}
 #yardTop{top:max(12px,env(safe-area-inset-top));display:flex;align-items:center;justify-content:space-between;pointer-events:none}
