@@ -42,6 +42,9 @@ class Tracker{
   this.candidate=null;return true;
  }
  step(t,m){
+  // Never infer a change of position from a stale or damaged video timestamp.
+  if(!Number.isFinite(t)){this.reset();return this.result('frame')}
+  if(t===this.last)return this.result('frame',this.filter?.depth||0);
   if(this.last!==null&&(t<this.last||t-this.last>650)||this.valid!==null&&t-this.valid>640)this.reset();
   this.last=t;
   if(!m){

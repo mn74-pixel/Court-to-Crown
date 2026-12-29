@@ -931,6 +931,19 @@ function halfCourt(g,dt,close,map){
     }
     p.pose(pose);
   }
+  if(g.rack){
+    const golden=g.reps-(air&&g.flight?.scored?1:0)>=6;
+    if(golden)ball.material.map=skins[1];
+    const ring=markers[golden?0:1];
+    ring.visible=true;
+    ring.position.copy(ps[0].g.position);ring.position.y=.024;
+    ring.scale.setScalar(ui.calm?1.12:1.13+.05*Math.sin(5*t));
+    if(air&&g.flight.scored&&g.flight.ok&&!ui.calm){
+      const halo=markers[2],q=clamp((g.time-(g.flight.path?.through??1)*g.flight.path.seconds)/.45,0,1);
+      halo.visible=q<1;halo.position.set(0,3.05-.35*q,0);
+      halo.scale.setScalar(.41+q*.86);halo.material.transparent=true;halo.material.opacity=1-q;
+    }
+  }
   if(!solo&&!range){
     Tour.spacePlayers(ps.map(p=>p.g.visible?p.g.position:null),owner);
     for(const p of ps)if(p.g.visible)p.g.updateMatrixWorld();

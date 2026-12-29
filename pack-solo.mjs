@@ -42,7 +42,7 @@ const archive=Object.fromEntries(assets.map(f=>[f,gzipSync(raw(f),{level:6}).toS
 const faces=['portrait','mimic','byhand','matte','brush','toon','draw-face'];
 const licenses=['three-LICENSE.txt','fonts/anton-OFL.txt','fonts/barlow-OFL.txt','face/LICENSE.txt'].map(read).join('\n');
 let page=read('index.html').replace(/<link rel="preload"[^>]+>/g,'');
-page=change(page,'<title>Ghost Court</title>','<title>Ghost Court · District</title>');
+page=change(page,'<title>Ghost Court</title>','<title>Ghost Court · Game Night</title>');
 page=change(page,'<script src="vault.js',script('window.CourtPocket=('+pocket.toString()+')('+JSON.stringify(archive)+');')+
  faces.map(k=>script(read('face/'+k+'.js'))).join('\n')+'<script src="vault.js');
 page=page.replace(/<script src="([\w.-]+\.js\?v=[\d.]+)"><\/script>|<link rel="stylesheet" href="([\w.-]+\.css\?v=[\d.]+)">/g,(_,js,css)=>{
@@ -63,10 +63,10 @@ for(const f of ['fonts/anton.woff2','fonts/500.woff2','fonts/600.woff2','fonts/7
  page=page.split(f).join('data:'+type+';base64,'+raw(f).toString('base64'));
 }
 page=page.replace(/ const welcome=!Playbook.decode[^\n]+/,' const welcome=false;');
-page=page.replace(/if\(!openPlay\(\)[^\n]+run3.intro\(\);/,'if(!openPlay()&&!lost&&mode==="tour")document.querySelector("#tour [data-do=market44]")?.click();');
+page=page.replace(/if\(!openPlay\(\)[^\n]+run3.intro\(\);/,'if(!openPlay()&&!lost&&mode==="tour")document.querySelector("#tour [data-do=night46]")?.click();');
 page=change(page,"if('serviceWorker' in navigator","if(false&&'serviceWorker' in navigator");
 page=page.replaceAll("hand=location.protocol==='file:'","hand=true").replaceAll("$('align').hidden=location.protocol==='file:'","$('align').hidden=true");
 page=change(page,'</head>','<script type="text/plain" id="licenses">'+licenses.replace(/<\/script/gi,'<\\/script')+'</script></head>');
-if(!page.includes('data-do=market44')||page.includes('<script src='))throw Error('Incomplete file');
+if(!page.includes('data-do=night46')||page.includes('<script src='))throw Error('Incomplete file');
 writeFileSync(output,page,{flag:'wx'});
 console.log(output,Buffer.byteLength(page),'bytes');
