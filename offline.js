@@ -1,6 +1,6 @@
 // One standalone copy for a cold solo start. Deliberately exclude live requests,
 // personal data and the optional computer vision models.
-const prefix='gc-solo:'+self.registration.scope+':',store=prefix+'46';
+const prefix='gc-solo:'+self.registration.scope+':',store=prefix+'47';
 const home=new URL('./',self.registration.scope).href;
 async function get(path){
  const r=await fetch(new URL(path,home),{cache:'reload'});
@@ -18,7 +18,7 @@ async function dataURL(file){
 async function install(){
  let page=await (await get(home)).text();
  const assets=[...page.matchAll(/<script src="([\w.-]+\.js\?v=[\d.]+)"><\/script>|<link rel="stylesheet" href="([\w.-]+\.css\?v=[\d.]+)">/g)];
- if(!assets.some(m=>m[1]==='night-ui.js?v=46'))throw Error('Missing career bundle');
+ if(!assets.some(m=>m[1]==='rimschool.js?v=47'))throw Error('Missing career bundle');
  const files=await Promise.all(assets.map(async m=>{
   const source=await (await get(m[1]||m[2])).text();
   return m[1]?'<script>'+source.replace(/<\/script/gi,'<\\/script')+'</script>':'<style>'+source+'</style>';

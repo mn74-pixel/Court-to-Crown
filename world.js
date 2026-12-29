@@ -3,7 +3,7 @@ window.World = (() => {
 const T = THREE, V = (x, y, z) => new T.Vector3(x, y, z), UP = V(0, 1, 0), lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = k => k * k * (3 - 2 * k);
 const SKIN = ['#f6cdb0', '#e2a67c', '#c4875a', '#9a5f38', '#6d4128', '#43281b'], HAIR = ['#17120f', '#43271a', '#8d5429', '#dcb25a', '#c9365c'], JERSEY = ['#ff3d14', '#2446e8', '#f2b417', '#f2efe9', '#1a1a1d', '#d42a78'];
 const RIM = V(0, 3.05, 0), DIST = [2.9, 3.8, 4.8, 7.1, 7.6], ANG = [0, .5, -.5, .32, -.2];
-let outfit=null;
+let outfit=null,boardLight;
 function gearGeometry(n){
  const [coords,index]=GearMesh[n],g=new T.BufferGeometry();
  g.setAttribute('position',new T.Float32BufferAttribute(coords.map(x=>x/10000),3));
@@ -468,6 +468,14 @@ const build = () => {
   });
   const bb=new T.Mesh(new T.PlaneGeometry(1.83,1.07),new T.MeshBasicMaterial({map:glass,side:T.DoubleSide,transparent:true,depthWrite:false}));
   bb.position.set(0,3.43,-.375);scene.add(bb);
+  // Edge-lit acrylic. Only visible for a made shot, behind the rim.
+  const led=tex(512,300,(c,w,h)=>{
+    c.strokeStyle=c.shadowColor='#fff';c.shadowBlur=14;c.lineWidth=7;
+    c.strokeRect(10,10,w-20,h-20);
+    c.lineWidth=2;c.strokeRect(18,18,w-36,h-36);
+  });
+  boardLight=new T.Mesh(bb.geometry,new T.MeshBasicMaterial({map:led,transparent:true,side:T.DoubleSide,depthWrite:false}));
+  boardLight.renderOrder=2;boardLight.visible=false;boardLight.position.copy(bb.position);boardLight.position.z+=.006;scene.add(boardLight);
   const bumper=mesh(new T.BoxGeometry(1.855,.086,.084),toon('#203750'),scene);bumper.position.set(0,2.93,-.4);
   const ring = mesh(new T.TorusGeometry(.235,.018,12,56),new T.MeshPhongMaterial({color:'#ff4813',specular:'#ffb074',shininess:24,emissive:0x681501}),scene); ring.rotation.x = Math.PI / 2; ring.position.copy(RIM); hoop = ring; const br = mesh(new T.BoxGeometry(.14, .06, .16), red, scene); br.position.set(0, 3.04, -.31);
   CourtCraft.fixture(scene,ring);
@@ -504,11 +512,20 @@ const knots = (u, list) => { const data=net.userData,{rest,live:a}=data;
   for(const f of list)data.deform(f,u,a);
   data.update(); };
 /* the steel rings after a hard touch */
-const shake = (u, list) => { let y = 0; for (const f of list) for (const e of f.ev) if ((e.kind === 'rim' || e.kind === 'board') && u >= e.u && u < e.u + .6) { const k = (u - e.u) * f.seconds; y -= Math.min(6, e.speed) * .006 * Math.sin(k * 52) * Math.exp(-k * 8); } hoop.position.y = RIM.y + y; hoop.rotation.x = Math.PI / 2 + y * 1.6; net.position.y = RIM.y + y; net.rotation.x=y*1.6; };
+const shake = (u,list)=>{
+ const a=Finish.hinge(u,list),arm=.235;
+ hoop.position.set(0,RIM.y-arm*Math.sin(a),arm*(Math.cos(a)-1));
+ hoop.rotation.x=Math.PI/2+a;net.position.copy(hoop.position);net.rotation.x=a;
+};
 const fx = (u,res,list=[])=>{
   knots(u,list);shake(u,list);
   const path=list[0],on=res?.ok&&(res.pf||res.gold)&&path?.through!=null&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
   const k=on?(u-path.through)*path.seconds:1;
+  boardLight.visible=on&&k>=0&&k<.63;
+  if(boardLight.visible){
+    boardLight.material.color.setHex(path.dunk?0x63ffe0:0xffc241);
+    boardLight.material.opacity=.95*Math.sin(Math.PI*Math.sqrt(k/.63))**2;
+  }
   sparks.visible=k>0&&k<.52;
   if(sparks.visible){
     const p=sparks.geometry.attributes.position;
@@ -813,7 +830,7 @@ function halfCourt(g,dt,close,map){
     }
     if(solo)continue;
     if(has&&air){
-      if(g.replay)lastShot=g.flight;
+      if(g.replay&&g.flight.at)lastShot=g.flight;
       if(lastShot!==g.flight){
         lastShot=g.flight;
         a.updateMatrixWorld();
@@ -840,15 +857,25 @@ function halfCourt(g,dt,close,map){
         }
         motion.leftWrist=!right;p.pose(motion);
       }else if(dunk){
-        const d=Math.hypot(x,z),pose=Finish.pose(g.time,d);
+        const d=Math.hypot(x,z),pose=Finish.pose(g.time,d,g.flight.path.handed);
         a.position.set(x*pose.r/d,0,z*pose.r/d);
+        // Keep the outside palm on the ball through the gather, even off a low dribble.
+        if(g.time<.82){
+          const center=V();
+          lastShot.path.at(u,center);
+          if(u<.19)center.lerp(lastShot.at.hold,1-ease(u/.19));
+          const local=a.worldToLocal(center),side=lastShot.path.handed;
+          const hand=pose[side<0?'hL':'hR'],weight=ease(clamp((.82-g.time)/.13,0,1));
+          const grip=[local.x-.05*side,local.y-pose.y+.8*pose.c-.054,local.z-.075];
+          for(let k=0;k<3;k++)hand[k]=lerp(hand[k],grip[k],weight);
+        }
         p.pose(pose);
       }else act(p,u,g.flight,0);
       if(g.studio&&reaction&&u>1.16){
         const k=ease(clamp((u-1.16)/.23,0,1)),v=g.dna[3];
         const high=[.48,1.98,.16],wide=[.83,1.51,.18],arm=v===2?wide:high;
         const sign={...P.win,tw:.17*Math.sin(k*3),hL:v?arm:P.win.hL,hR:[-arm[0],arm[1],arm[2]]};
-        p.pose(mix(dunk?Finish.pose(g.time,Math.hypot(x,z)):P.win,sign,k));
+        p.pose(mix(dunk?Finish.pose(g.time,Math.hypot(x,z),g.flight.path.handed):P.win,sign,k));
         a.rotation.y+=k*2.35;
       }
       continue;
@@ -931,6 +958,11 @@ function halfCourt(g,dt,close,map){
     }
     p.pose(pose);
   }
+  if(g.rimLab){
+    const ring=markers[0];
+    ring.visible=!air;ring.scale.setScalar(1.16);
+    ring.position.copy(ps[0].g.position);ring.position.y=.024;
+  }
   if(g.rack){
     const golden=g.reps-(air&&g.flight?.scored?1:0)>=6;
     if(golden)ball.material.map=skins[1];
@@ -966,7 +998,7 @@ function halfCourt(g,dt,close,map){
         trail[i].visible=true;
       }
     }
-    arc(ball,lastShot.at,u,lastShot.path);fx(u,{ok:lastShot.ok,pf:lastShot.clean},[lastShot.path]);
+    arc(ball,lastShot.at,u,lastShot.path);fx(u,{ok:lastShot.ok,pf:lastShot.clean||dunk},[lastShot.path]);
   }else{
     fx(0);ball.rotation.x=t*6;
     const palms=i=>ps[i].hand[0].getWorldPosition(V()).lerp(ps[i].hand[1].getWorldPosition(V()),.5);
@@ -1038,6 +1070,15 @@ function halfCourt(g,dt,close,map){
   if(g.intro!=null){
     const k=g.intro;
     shot(V(4.6-3.1*k,2.1+1.5*k,12.5+.7*k),V(0,1.58,5.6),Math.max(47,Math.atan(.46/(W/H))*360/Math.PI));
+  }else if(g.rimLab&&air&&g.rimLab.review){
+    // Fixed lenses let the player scrub in either direction without camera drift.
+    const side=Math.sign(g.pos[0][0])||1;
+    const q=clamp((g.time-.18)/.57,0,1),k=ui.calm?0:ease(q);
+    if(g.rimLab.angle){
+      shot(V(side*4.85,2.95,2.58),V(0,1.94,1.12-.73*k),Math.max(52,Math.atan(.352/(W/H))*360/Math.PI));
+    }else{
+      shot(V(-side*1.72,1.45,5.92),V(0,1.68+.54*k,1.16),Math.max(54,Math.atan(.315/(W/H))*360/Math.PI));
+    }
   }else if(layup&&close&&!ui.calm){
     const t=g.time,s=g.flight.path.side,k=ease(clamp(t/.7,0,1));
     const follow=ease(clamp((t-.55)/.52,0,1)),out=ease(clamp((t-1.25)/.56,0,1));

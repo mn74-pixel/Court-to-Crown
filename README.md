@@ -2,6 +2,8 @@
 
 An English and Spanish 3D basketball game. A four-stage driveway warm-up introduces World Tour, a solo 3×3 career. **Shooting duels** opens the original rhythm game. Time ten shots against a rival’s ghost and save or share a highlight video. Music is optional. Challenge links preserve the shot timings and style without overriding a friend’s audio settings.
 
+**Rim Lab** is available from Career and Practice. Alternate sides on six attempts. Tap Finish or swipe up as the marker crosses the green center for a dunk (2 points), or the gold edges for a layup (1 point). The target shrinks after each pair. The instant replay samples the same 3D flight, with a draggable timeline, two camera positions and 0.4× playback. The offset in milliseconds measures how far from center you tapped. Only completed sets can update the personal best. Reviewing a shot adds no practice time or rewards.
+
 **Game Night** lives in World Tour and the gym. Shot Race visits six spots twice. The second lap tightens the timing window and doubles the score. Only complete runs update your best out of 18. Game Film reconstructs the last completed solo career match from shot data, with team filters, scoring runs, a lead chart and a downloadable PNG. It does not record video. Older saves start with an empty shot history. Online matches and exhibitions are excluded.
 
 Plain HTML, CSS and JavaScript with no build step. To run it locally:

@@ -7,6 +7,7 @@ if(!host.Journey&&typeof require==='function')require('./journey.js');
 if(!host.Spotlight&&typeof require==='function')require('./spotlight.js');
 if(!host.District&&typeof require==='function')require('./district.js');
 if(!host.GameNight&&typeof require==='function')require('./gamenight.js');
+if(!host.RimSchool&&typeof require==='function')require('./rimschool.js');
 const N=host.GameNight;
 const D=host.District,L=host.Spotlight;
 const J=host.Journey,clubs=J.clubs;
@@ -180,6 +181,7 @@ class Game{
  }
  get width(){
   const p=this.p,close=this.range===1;
+  if(this.rimLab)return [.162,.14,.12][Math.floor(this.rimLab.rows.length/2)]??.12;
   if(this.training)return (close?.16:.108)*form(p)*(this.rack?(this.reps>=6?.51:.76):this.setGoal?.reed ? .52 : 1);
   const base=close?.075-.021*this.diff:.026-.004*this.diff;
   const space=this.open*(this.drive?.012+.002*level(p,0):.003+.00135*level(p,1));
@@ -191,7 +193,7 @@ class Game{
   const read=trap?(this.cover45===pattern?-.003:.003):0;
   return (base+space+skill+help+touch+read)*form(p);
  }
- get canDunk(){return this.mode==="match"&&!this.exhibition&&!this.network&&!this.attack&&!!this.drive&&!!this.open&&this.range===1&&this.how!=="board"}
+ get canDunk(){return !!this.rimLab||this.mode==="match"&&!this.exhibition&&!this.network&&!this.attack&&!!this.drive&&!!this.open&&this.range===1&&this.how!=="board"}
  get range(){return range(...this.pos[this.shooter])}
  // Each set specifies dribbles rather than absolute directions. Keep possession
  // in the actual hand after a mistake so the next cue is still possible.
@@ -263,7 +265,7 @@ class Game{
   const f=this.dribbleCycle%1;
   return 4*f*(1-f);
  }
- get period(){return this.mode==='handle'?this.handles.duration:1.55-this.diff*.29}
+ get period(){if(this.rimLab)return 1.65-.1*Math.floor(this.rimLab.rows.length/2);return this.mode==='handle'?this.handles.duration:1.55-this.diff*.29}
  get needle(){return (this.posTime/this.period)%1}
  get window(){return this.mode==='handle'?(.22+level(this.p,0)*.004)*form(this.p):this.width}
  get defenseWindow(){
@@ -276,6 +278,7 @@ class Game{
   return Math.max(this.width,(.113+level(this.p,0)*.009-.041*this.diff)*form(this.p))+extra+this.perks.cross;
  }
  get recipients(){return [1,0,2].filter(j=>j!==this.shooter)}
+ get dunkWindow(){return this.rimLab?this.width*.48:Math.min(.045+(this.canDunk?this.perks.rim:0),this.width*.55)}
  get dist(){return Math.abs(this.needle-this.center)}
  train(i,yes){
   this.reps++;this.combo=yes?this.combo+1:0;this.best=Math.max(this.combo,this.best);
@@ -319,7 +322,7 @@ class Game{
    const dir=this.needle<this.center?-1:1;
    Review.mark(this.book,2,ok?null:dir<0?'early':'late',this.pos[this.shooter]);
    const error=ok?Math.round(7*this.dist/this.width):Math.min(16,8+Math.round(28*(this.dist-this.width)));
-   this.release(ok,this.dist<Math.min(.045+(this.canDunk?this.perks.rim:0),this.width*.55),dir,error);return true;
+   this.release(ok,this.dist<this.dunkWindow,dir,error);return true;
   }
   return false;
  }
@@ -328,6 +331,7 @@ class Game{
   const z=this.stats[this.attack],points=this.range;
   z.fg++;if(points===2)z.long++;
   this.flight={ok,points,clean:ok&&clean,dir,error,scored:false,ev:0};
+  if(this.rimLab)this.flight.offset=Math.round(1000*(this.needle-this.center)*this.period);
   if(this.canDunk&&ok&&clean){
    this.flight.clean=false;
    this.flight.path=host.Finish.path(...this.pos[this.shooter]);
@@ -356,6 +360,7 @@ class Game{
  }
  endFlight(){
   const f=this.flight;
+  if(this.rimLab){host.RimSchool.review(this);return}
   if(this.training){this.newPoss(this.attack,'rep');return}
   if((this.ot?this.score[this.attack]-this.ot[this.attack]>=2:Math.max(...this.score)>=this.targetScore||this.clock<=0)){this.finishClock();return}
   if(f.ok){this.newPoss(1-this.attack,'clear');return}
@@ -367,7 +372,7 @@ class Game{
   this.stats[side].reb++;this.newPoss(side,keep?'board':'clear');this.say(keep?'oreb':'dreb',.75)
  }
  step(dt){
-  if(this.done)return;
+  if(this.done||this.phase==='film47')return;
   this.elapsed+=dt;this.time+=dt;this.flash-=dt;this.cool-=dt;
   if(this.phase==='break'){
    if(this.time>=1.65){this.startSet();this.phaseTo('live')}

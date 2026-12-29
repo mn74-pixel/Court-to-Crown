@@ -9,7 +9,7 @@ function angle(a,b,c){
  return Math.acos(Math.min(1,Math.max(-1,cos)))*180/Math.PI;
 }
 function posture(kind,points,w,h){
- if(!points||points.length<29||!(w>0&&h>0))return null;
+ if(!points||points.length<29||!Number.isFinite(w+h)||!(w>0&&h>0))return null;
  const p=Array.from({length:29},(_,i)=>{
   const a=points[i],v=a?.visibility??1;
   return a&&a.x>.005&&a.x<.995&&a.y>.005&&a.y<.995&&Number.isFinite(v)?
@@ -64,11 +64,15 @@ class Counter{
   if(t===this.last&&pose)return {cue:'frame',count:0};
   const dt=this.last===null?0:t-this.last;this.last=t;
   if(dt<0||dt>650||this.valid!==null&&t-this.valid>550)this.reset();
+  // Two isolated estimates cannot confirm the bottom of a rep.
+  if(this.valid!==null&&t-this.valid>270)this.candidate=null;
+  if(this.kind===2&&this.valid!==null&&t-this.valid>390)this.reset();
+  if(this.kind===2&&pose&&(!Number.isFinite(pose.arms+pose.base)||pose.arms<=0))pose=null;
   if(!pose){
    // Never pair arms and feet observed on opposite sides of a lost frame.
    this.openHands=this.openFeet=-Infinity;
    this.candidate=null;this.held=false;return {cue:'frame',count:0}}
-  this.valid=t;
+  if(this.kind!==2)this.valid=t;
   if(this.kind===4){
    if(pose.hold&&this.held&&dt<=300)this.fraction+=dt;
    this.held=pose.hold;
@@ -88,12 +92,15 @@ class Counter{
   if(pose.arms){
    pose={...pose};
    if(this.ref&&pose.view!==this.ref.view){
+    // Track the gap from the last usable view, not the last detected body.
+    // Once we switch cameras the user must establish a new top position.
     this.switchAt??=t;this.candidate=null;
     if(t-this.switchAt<270)return {cue:'frame',count:0};
     this.reset();
    }
    this.switchAt=null;
    if(this.ref&&Math.abs(pose.base-this.ref.base)>this.ref.arms*.22)this.reset();
+   this.valid=t;
    if(this.ref){
     depth=Math.min(1,Math.max(0,(1-pose.arms/this.ref.arms)/.32));
     pose.top=pose.top&&pose.arms>this.ref.arms*.84;

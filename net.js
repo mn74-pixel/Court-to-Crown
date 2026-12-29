@@ -25,7 +25,14 @@
     const t=++state.frame,start=t*size;
     const prev=start-size,old=Math.max(0,prev-size);
     const sec=t/rate-.06;
-    path.at(path.through+sec/path.seconds,ball);
+    const u=path.through+sec/path.seconds;
+    path.at(u,ball);
+    // Transform the centre into the moving hoop's frame before solving cord contact.
+    const a=root.Finish?.hinge(u,[path])||0;
+    if(a){
+     const c=Math.cos(a),s=Math.sin(a),z=ball.z+BallSim.RING;
+     ball.z=c*z-s*ball.y-BallSim.RING;ball.y=c*ball.y+s*z;
+    }
     for(let i=0;i<3*N;i++)data[start+i]=rest[i];
     for(let i=3*N;i<size;i++){
      const x=data[prev+i],v=x-data[old+i];

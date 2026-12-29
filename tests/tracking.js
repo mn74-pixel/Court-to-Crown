@@ -84,3 +84,9 @@ floating[15]={x:.3,y:.1,visibility:1};floating[16]={x:.7,y:.1,visibility:1};
 floating[28].y=.32;
 assert.equal(Movement.posture(3,floating,480,640),null);
 console.log('Torso continuity, interrupted squat and partial jack checks OK');
+// A camera blackout between a push-up and standing back up must not complete it.
+const dip={...bend,arms:65};
+assert.equal(set(2,[[extended,5],[dip,6],[null,5],[extended,5]]),0);
+assert.equal(set(2,[[extended,5],[dip,6],[null,1],[extended,5]]),1);
+assert.equal(set(2,[[extended,5],[{...dip,base:NaN},6],[extended,5]]),0);
+assert.equal(set(2,[[extended,5],[dip,6],[{...extended,view:2},6],[extended,5]]),0);

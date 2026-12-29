@@ -36,7 +36,7 @@ async function run(){
   data.world.practice=[10,10,0,10];data.world.wins=1;data.world.round=1;
   data.world.journey.choices[0]=1;data.world.reps[2]=6;
   data.world.coins=40;assert(District.buy(data.world,5));data.world.district.raw='PRIVATE';
-  data.world.night=GameNight.load({best:Array(12).fill(1),film:{round:0,rows:[[409,0,0,420,1,1,0]]}});
+  data.world.night=GameNight.load({rim:10,best:Array(12).fill(1),film:{round:0,rows:[[409,0,0,420,1,1,0]]}});
   data.world.video='PRIVATE';data.league.days=[{day:'2026-01-04',v:[1,1,0,0,0],extra:'PRIVATE'}];
   await a('signup',{data},403,'/account35','https://other.invalid');
   await a('me',{},401);

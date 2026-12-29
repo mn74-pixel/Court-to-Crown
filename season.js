@@ -1,5 +1,6 @@
 window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost,resize})=>{
  const T=Tour,key='ghostcourt.world1',tr=(a,b)=>S.lang==='es'?b:a;
+ const rimUI=RimUI($,tr,(...args)=>button(...args));
  const broadcast=CourtPresentation($,tr,calm);
  let profile,snapshot=null;
  try{snapshot=CourtStore.getItem(key);profile=T.load(JSON.parse(snapshot))}catch{profile=T.load()}
@@ -184,14 +185,24 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost,resize})=>{
  const studio=GhostStudio({$,S,tr,esc,p,go,resize,lost});
  const night=NightUI({p,S,tr,esc,button,current,lost,stage,begin,time});
  const rise=SpotlightUI({p,tr,esc,S,save,current,menu,go,begin,stage,lost});
+ const quickPlay=()=>'<div class="quick47">'+night.tiles()+rimUI.card(p.night)+'</div>';
+ function group47(label,summary,content){
+  return '<details class="section47"><summary>'+label+'<small>'+summary+'</small></summary><div>'+content+'</div></details>';
+ }
  function menu(){
   house.labels();
   day();World.setLeather(p.spotlight.ball);World.shoes(T.shoes[p.kicks].color);World.outfit(p.district);const i=stage(),v=Journey.chapter(i),win=p.round===T.total;
   const live=tab==='crew',incoming=tab==='tour'&&Journey.pending(p)>=0;
   online.art(live);
+  if(tab==='gym'){
+   $('tourArt').querySelector('strong').innerHTML=tr('OPEN<br><i>GYM</i>','ENTRENO<br><i>LIBRE</i>');
+   $('artLabel').textContent=tr('PRACTICE   /   SOLO','ENTRENO   /   SOLO');
+  }else if(tab==='tour'){
+   $('artLabel').textContent=(win?'★ ':num(i+1)+' / 30   ·   ')+Destinations.at(i,S.lang).label.split(' · ')[0].toUpperCase();
+  }
   if(tab==='skills32')$('tourArt').querySelector('strong').innerHTML=tr('PLAYER<br><i>CARD</i>','MI<br><i>FICHA</i>');
   let html='<div class="nav3">'+nav()+CourtCoach.button+'</div>'+(tab==='tour'||live?online.selector(live):'')+(tab==='gym'?studio.card():'')+CourtCoach.box;
-  if(tab==='gym')html+=night.tiles()+rise.card();
+  if(tab==='gym')html+=quickPlay()+rise.card();
   if(live){
    $('tour').innerHTML=html+'<div id="crew28" class="col"></div>';
    CourtCoach.mount($('tour'),tab,tr,false);World.venue(0,S.lang,'GHOST   /   CREW',false,2);
@@ -207,14 +218,15 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost,resize})=>{
    else if(!win){
     if(notice)html+='<b class="gain23" role="status">'+notice+'</b>';
     html+=night.ticket(i,p.journey.route?tr('Play-in','Repesca'):title(i),Destinations.at(i,S.lang).label,name(v));
-    html+=night.tiles();
+    html+=quickPlay();
     html+='<details class="nightStory" '+(p.journey.route?'open':'')+'><summary>'+tr('Team briefing','Charla de equipo')+' · '+name(v)+'</summary>';
     html+='<p class="sub">'+(p.journey.route?tr('Play-in · 3 minutes or 7 points. Win to advance.','Repesca · 3 minutos o 7 puntos. Gana para avanzar.'):i===0?tr('Reed: “They passed on you. I didn’t. Let’s give this block a team.”','Reed: «Ellos no te eligieron. Yo sí. Vamos a darle un equipo al barrio».'):story(v))+'</p>'+'</details>';
     html+=journal.route();
    }else html+=journal.ending()+'<p>'+tr('From the block to the world podium. Your trophies and skills stay with you.','Del barrio al podio mundial. Conservas tus trofeos y habilidades.')+'</p>'+button('again',tr('New season','Nueva temporada'),'go');
-   if(incoming||win)html+=night.tiles();
-   html+=rise.mission()+rise.card()+studio.card()+profileUI.card(position(),p.club)+house.tag();
-   html+=journal.badge()+journal.phone()+band.card()+online.duels()+captainCTA()+rules();
+   if(incoming||win)html+=quickPlay();
+   html+=rise.mission()+rise.card()+profileUI.card(position(),p.club)+house.tag();
+   html+=group47(tr('My career','Mi carrera'),tr('Player card · Reputation · Captain','Ficha · Reputación · Capitán'),journal.badge()+journal.phone()+band.card());
+   html+=group47(tr('Fan zone','Zona fan'),tr('After Hours · Duels · Coach exhibition','After Hours · Duelos · Exhibición'),studio.card()+online.duels()+captainCTA())+rules();
   }else if(tab==='gym'){
    if(Journey.perks(p).extra)html+=button('reed32',tr('Reed · 5 makes in 7 attempts','Reed · 5 canastas en 7 intentos')+'<small>'+tr('Tighter timing · +2 Finisher XP per make','Menos margen · +2 XP de Finisher por acierto')+'</small>','alt32');
    html+=reviewUI.plan(p.focus)+online.skillCard()+realCard()+drivewayCard()+dailyBlock();
@@ -289,6 +301,8 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost,resize})=>{
  const strip=document.createElement('div');strip.id='rack46';strip.hidden=true;strip.setAttribute('aria-hidden','true');
  $('run').append(strip);
  function lensUI(running){
+  $('run').classList.toggle('labRun47',!!(running&&game.rimLab));
+  $('track3').classList.remove('finish47');
   strip.hidden=!running||!game.rack;
   strip.dataset.n='';
   $('dock3').classList.remove('inZone3','hit31');
@@ -350,7 +364,13 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost,resize})=>{
   $('artLabel').textContent=(p.round===T.total?'★  ': '3×3  /  ')+tr('CHAPTER ','CAPÍTULO ')+num(Journey.chapter(stage())+1);
   if(m==='tour'){if(game?.exhibition)game=null;menu()}
   $('run').hidden=m!=='run';$('returnTour').textContent=tr('← 3×3 career','← Carrera 3×3');
-  if(m==='recap')recap();
+  if(m==='recap'){
+   if(game.rimLab||game.rack){
+    $('tourArt').querySelector('strong').innerHTML=game.rimLab?'RIM<br><i>LAB</i>':tr('SHOT<br><i>RACE</i>','RETO DE<br><i>TIRO</i>');
+    $('artLabel').textContent=tr('TRAINING   /   RESULTS','ENTRENO   /   RESULTADO');
+   }
+   recap();
+  }
  }
  function go(to){tab=to;notice='';show('tour')}
  $('returnTour').onclick=()=>go('tour');
@@ -358,6 +378,7 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost,resize})=>{
   const b=e.target.closest('[data-do]');if(!b||b.disabled)return;
   if(!current())return;const a=b.dataset.do;
   if(a==='film46'||a==='night46')return night.open(a==='film46'?'film':'race');
+  if(a==='rim47')return begin('shoot',stage(),{rim:true});
   if(a==='race46')return begin('shoot',stage(),{rack:true});
   if(a==='press45')return rise.open(2);
   if(a==='rise44'||a==='market44')return rise.open(a==='market44'?1:0);
@@ -423,9 +444,10 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost,resize})=>{
   circuit=mode==='circuit'?T.circuit():null;
   game=watch?new Courtside.Exhibition(S.name,S.av[5]):new T.Game(p,circuit?T.drill[0]:mode,i);game.used=watch?[0,0,0]:train?[0,p.boosts[1],0]:p.boosts.slice();
   beforeBand=Leadership.progress(p);
+  if(focus?.rim)RimSchool.start(game);
   if(focus?.rack)GameNight.start(game);
   $('hud3').classList.toggle('rack46',!!game.rack);
-  if(focus&&!focus.rack)game.setGoal=focus.band||focus.reed?focus:MatchReview.series(focus);
+  if(focus&&!focus.rack&&!focus.rim)game.setGoal=focus.band||focus.reed?focus:MatchReview.series(focus);
   if(!train&&!watch){notice='';for(const k of [0,2,3])if(p.boosts[k])p.boosts[k]--;save()}
   game.levels=T.drill.map((_,j)=>T.level(p,j));game.before=p.coins;game.unlock=p.round===i;
   paused=false;activeUntil=0;last=now();music=last;step=0;selected=-1;
@@ -433,7 +455,8 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost,resize})=>{
   $('leave3').textContent=train?tr('Finish practice','Terminar entreno'):tr('Leave game','Salir del partido');
   $('restTitle').textContent=tr('Time out','Pausa');$('restHint').textContent=train?tr('Your practice time is saved.','Se guarda tu tiempo de entrenamiento.'):tr('Leaving ends this game. Your career stays at this round.','Salir termina este partido. Mantienes la ronda.');
   if(mode==='match')$('restHint').textContent=tr('Swipe up to shoot or contest. Swipe sideways to cross or defend. Leaving ends the game.','Desliza hacia arriba para tirar o saltar. A los lados para cambiar o defender. Salir termina el partido.');
-  if(focus?.rack)$('restHint').textContent=tr('Finish all 12 shots for a record. Practice counts even if you leave.','Completa los 12 tiros para un récord. El entrenamiento se guarda aunque salgas.');
+  if(focus?.rim)$('restHint').textContent=tr('Six attempts. Tap gold for a layup or the green center for a dunk. Drag the replay to study your timing.','Seis intentos. Oro para bandeja, menta para mate. Arrastra para ver la repetición.');
+  else if(focus?.rack)$('restHint').textContent=tr('Finish all 12 shots for a record. Practice counts even if you leave.','Completa los 12 tiros para un récord. El entrenamiento se guarda aunque salgas.');
   else if(focus)$('restHint').textContent=focus.reed?tr('Reed · 5 of 7','Reed · 5 de 7'):focus.band?tr('Each success counts. Stop here or finish the set.','Cada acierto cuenta. Puedes parar o terminar la serie.'):reviewUI.goal(focus.i);
   if(watch)$('restHint').textContent=tr('Exhibition only. Choose the next attack or rest a player. No rewards or training minutes.','Exhibición. Elige el ataque o da descanso a un jugador. Sin premios ni minutos de entrenamiento.');
   Beat.wake();courtMix();show('run');
@@ -444,15 +467,16 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost,resize})=>{
  function end(){
   if(game.exhibition){World.bench();show('recap');return}
   if(game.setGoal&&game.good>=game.setGoal.target){game.setGoal.met=true;if(!game.setGoal.band&&!game.setGoal.reed&&p.focus?.i===game.setGoal.i)p.focus.trained=true}
-  if(!current())return;day();District.record(p,game);if(game.rack)GameNight.finish(p,game);T.settle(p,game);if(!save())return;studio.archive(game);World.bench();show('recap');
+  if(!current())return;day();District.record(p,game);if(game.rimLab)RimSchool.finish(game);if(game.rack)GameNight.finish(p,game);T.settle(p,game);if(!save())return;studio.archive(game);World.bench();show('recap');
  }
  function recap(){
   if(game.exhibition)return captainRecap(game);
   const g=game,win=g.score[0]>g.score[1],final=win&&g.unlock&&g.round===T.total-1;
-  let s='<div class="seasonHead"><h2>'+(g.training?drills()[T.drill.indexOf(g.mode)]:final?'★ '+champ():win?tr('Victory','Victoria'):tr('Defeat','Derrota'))+'</h2>'+coin()+'</div>';
+  let s='<div class="seasonHead"><h2>'+(g.rimLab?tr('Finishing','Finalización'):g.training?drills()[T.drill.indexOf(g.mode)]:final?'★ '+champ():win?tr('Victory','Victoria'):tr('Defeat','Derrota'))+'</h2>'+coin()+'</div>';
   const progress=Leadership.progress(p),earned=progress.earned&&!beforeBand.earned;
   const delta=progress.points-beforeBand.points;
   if(earned)s+='<p>'+tr('Reed: “You earned the armband. Name your club.”','Reed: «Te ganaste el brazalete. Ponle nombre al club».')+'</p>'+band.card(true);
+  if(g.rimLab)s+=rimUI.result(g);
   if(g.rack)s+=night.finish(g);
   if(g.setGoal?.reed)s+='<b class="gain23">Reed · '+(g.setGoal.met?'✓ ':'')+g.good+'/5 · +'+(2*g.good)+' Finisher XP</b>'+button('reed32',tr('New set','Otra serie'));
   else if(g.setGoal&&!g.setGoal.band)s+=reviewUI.finish(g);
@@ -485,7 +509,7 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost,resize})=>{
   }
   const gains=g.levels.map((lv,j)=>T.level(p,j)>lv?drills()[j]+' '+lv+' → '+T.level(p,j):'').filter(Boolean);
   if(gains.length)s+='<p class="gain23">'+tr('Level up! ','¡Subes de nivel! ')+gains.join(' · ')+'</p>';
-  s+='<b>+ '+(p.coins-g.before)+' ◈</b>'+dailyBlock()+'<div class="pair">'+(g.rack||g.setGoal||!g.training&&(!win||!g.unlock||final)?'':button('retry',tr('Again','Repetir')))+(final?button('retry',tr('Rematch','Revancha')):button('tour',tr('Career','Carrera')))+'</div>'+button('gym',tr('Practice','Entrenar'));
+  s+='<b>+ '+(p.coins-g.before)+' ◈</b>'+dailyBlock()+'<div class="pair">'+(g.rimLab||g.rack||g.setGoal||!g.training&&(!win||!g.unlock||final)?'':button('retry',tr('Again','Repetir')))+(final?button('retry',tr('Rematch','Revancha')):button('tour',tr('Career','Carrera')))+'</div>'+button('gym',tr('Practice','Entrenar'));
   $('recap').innerHTML=s+(!g.training?studio.card():'');
   ($('recap').querySelector('.close46,.tiles46')||$('recap').querySelector('.seasonHead'))?.insertAdjacentHTML('afterend',rise.cardResult(g));
   const tip=$('recap').querySelector('.coach26');
@@ -500,6 +524,15 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost,resize})=>{
   const id=[g.sequence,g.attack,g.showLane,g.shooter,g.drive,g.side,g.read,g.jump>=0,g.phase,g.handles?.set,g.handles?.index].join();
   const set=(el,v)=>{if($(el).textContent!==String(v))$(el).textContent=v};
   if(g.exhibition)return captainUI(g,set);
+  rimUI.timing(g);
+  if(g.rimLab?.review){
+   selected=-1;
+   return rimUI.hud(g,set,()=>{
+    if(paused||g!==game||!current())return;
+    if(!RimSchool.advance(g)){end();return}
+    lensUI(true);drawUI();
+   });
+  }
   if(id!==selected){
    selected=id;
    const move=def?tr('Slide','Cerrar'):tr('Cross','Cambio'),feed=tr('Pass','Pase');
@@ -515,7 +548,7 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost,resize})=>{
    $('hud3').classList.toggle('def',def);
    $('track3').hidden=pass;
   }
-  const pos=def?Math.min(1,g.posTime/g.delay):g.needle;
+  const pos=def?Math.min(1,g.posTime/g.delay):g.flight?.pin??g.needle;
   const width=def?g.defenseWindow/g.delay:g.window*2;
   $('zone3').style.width=100*width+'%';$('zone3').style.left=100*(def?1-width:g.center-width/2)+'%';
   $('pin3').style.left=100*pos+'%';
@@ -544,7 +577,7 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost,resize})=>{
   const dir=g.side<0?'←':'→';
   let instruction=def?g.read?tr('Contest on gold','Salta en dorado'):tr('Slide ','Cierra ')+dir+tr(' then contest on gold',' y salta en dorado'):pass?dir+tr(' Pass to the open player ',' Pase al libre ')+dir:tr('Shoot on gold','Tira en dorado')+(shoot||g.drive?'':tr(' or cross ',' o cambia ')+dir);
   if(def&&!g.showLane)instruction=tr('Read the attack…','Observa el ataque…');
-  if(g.canDunk&&g.phase==='live')instruction=tr('Gold · layup / Center · dunk','Dorado · bandeja / Centro · mate');
+  if(g.canDunk&&g.phase==='live')instruction=tr('Gold · layup / Center · dunk','Oro · bandeja / Centro · mate');
   if(g.phase==='drive')instruction=g.throughLegs?tr('Between the legs','Entre las piernas'):tr('Drive to the rim','Penetra hacia el aro');
   if(g.phase==='board')instruction=tr('Offensive rebound','Rebote ofensivo');
   if(g.phase==='lost')instruction=tr('Turnover','Pérdida');
@@ -556,6 +589,7 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost,resize})=>{
   if(!handle)set('guide3',instruction);
   lens.classList.toggle('flight',g.phase==='air');
   set('feed3',g.flash>0&&feedback[g.feedback]?tr(...feedback[g.feedback]):'');
+  if(g.rimLab)return rimUI.hud(g,set);
   if(g.rack){
    const lap=g.reps-(g.phase==='air'&&g.flight?.scored?1:0)>=6?2:1;
    set('play3',tr('Lap ','Vuelta ')+lap+'/2');
@@ -598,7 +632,10 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost,resize})=>{
   if(game.network){online.send(k);return}
   if(game.setGoal&&(game.good>=game.setGoal.target||game.reps>=game.setGoal.limit))return;
   const decision=studio.before(game,k);
-  if(game.act(k)){studio.after(game,decision);activeUntil=now()+6500;drawUI()}
+  const release=k==='shoot'&&!game.attack&&['match','shoot'].includes(game.mode)?game.needle:null;
+  if(game.act(k)){
+   if(release!=null&&game.phase==='air')game.flight.pin=release;
+   studio.after(game,decision);activeUntil=now()+6500;drawUI()}
  }
  // Resolve a swipe once, as the finger crosses the threshold, not on release.
  const pad=$('stage');
@@ -626,7 +663,7 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost,resize})=>{
  });
  $('keys3').addEventListener('pointerdown',e=>{const b=e.target.closest('[data-key]');if(b){e.preventDefault();act(b.dataset.key)}});
  $('keys3').onclick=e=>{const k=e.target.closest('[data-key]')?.dataset.key;if(!e.detail&&k)act(k)};
- window.addEventListener('keydown',e=>{if($('run').hidden||e.repeat||e.metaKey||e.ctrlKey||e.altKey||stale)return;if(bench.open||game.exhibition&&e.code!=='Escape'||e.target===switcher&&e.code==='Space')return;if(e.code==='Escape'){pause(!paused);return}const k={KeyA:'crossL',KeyD:'crossR',KeyQ:'passL',KeyE:'passR',Space:'shoot',ArrowLeft:'crossL',ArrowRight:'crossR'}[e.code];if(k&&!paused){e.preventDefault();act(k)}});
+ window.addEventListener('keydown',e=>{if($('run').hidden||e.repeat||e.metaKey||e.ctrlKey||e.altKey||stale)return;if(game.rimLab?.review&&e.code!=='Escape')return;if(bench.open||game.exhibition&&e.code!=='Escape'||e.target===switcher&&e.code==='Space')return;if(e.code==='Escape'){pause(!paused);return}const k={KeyA:'crossL',KeyD:'crossR',KeyQ:'passL',KeyE:'passR',Space:'shoot',ArrowLeft:'crossL',ArrowRight:'crossR'}[e.code];if(k&&!paused){e.preventDefault();act(k)}});
  document.addEventListener('visibilitychange',()=>{
   if(tab==='crew'&&($('tour').hidden===false||game?.network))return;
   if(document.hidden){activeUntil=0;if(!$('run').hidden)pause(true);save()}
@@ -644,7 +681,16 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost,resize})=>{
   if(game?.network){online.frame(dt);return}
   if(broadcast.frame(dt)){music=n;return}
   if(paused)return;
-  if(dt>1){pause(true);return}
+  if(dt>1){if(game.rimLab?.review){game.rimLab.review.playing=false;return}pause(true);return}
+  if(game.rimLab?.review){
+   activeUntil=0;music=n;
+   // When the player studies a still, avoid drawing the same 3D frame 60 times a second.
+   const lab=game.rimLab,r=lab.review;
+   if(!r.playing&&r.drawn===r.time&&r.view===lab.angle&&n-r.rendered<300)return;
+   const clip=RimSchool.sample(game,dt);
+   r.rendered=n;r.view=lab.angle;r.drawn=r.time;
+   World.halfCourt(clip,0,true,null);drawUI();return;
+  }
   const active=game.exhibition?0:count(n,dt),sim=dt*(game.exhibition?game.speed:1);
   for(let t=sim;t>0;t-=.025)game.step(Math.min(t,.025));
   if(T.advance(circuit,game,active)){
@@ -657,10 +703,17 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost,resize})=>{
    if(a==='net'){CourtCrew.bucket(g.flight?.points||g.range,g.attack,g.flight?.clean&&!g.flight?.path?.dunk);Beat.hit('swish',g.flight?.clean);Beat.crowd(g.training?0:venue(g.round),g.range===2)}
    else if(a==='catch')Beat.hit('catch')
   }
+  if(g.rimLab?.review){
+   lens.hidden=true;
+   if(g.rimLab.rows.length===6&&current()){
+    RimSchool.finish(g);save();
+   }
+   drawUI();return;
+  }
   if(g.done||(g.rack?.length===12&&g.phase!=='air')||MatchReview.check(g)){end();return}
   if(n>music+500)music=n;
   while(music<n+90){Beat.step(step++,(music-n)/1000,S.vibe,[1,1,+!!g.combo,+(g.score[0]>=5),+(g.score[0]>=15)],false);music+=150}
-  World.halfCourt(g,sim,close,map.hidden?null:overhead);broadcast.capture(g);drawUI();
+  World.halfCourt(g,sim,close,map.hidden?null:overhead);if(!g.rimLab)broadcast.capture(g);drawUI();
  }
  return {studio,screen,frame,graphics,get club(){return p.club},intro:()=>driveway(false),back:()=>{const was=fromTour;fromTour=false;return was?'tour':'home'},
   classicTap(){oldTime=now();activeUntil=oldTime+6500},classic(n){count(n,(n-oldTime)/1000);oldTime=n},

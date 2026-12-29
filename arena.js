@@ -505,13 +505,13 @@ window.CourtArena=({scene,floor,sun,tex,street,extras})=>{
   if(s.calm)return;
   const path=g?.phase==='air'&&g.flight?.path;
   const time=path&&path.through!=null?g.time-path.through*path.seconds:-1;
-  if(time>=0&&g.flight.ok&&lastBasket!==g.flight){
+  if(time>=0&&g.flight.ok&&!g.replay&&lastBasket!==g.flight){
    lastBasket=g.flight;cheerAt=s.t;
    const tight=Math.abs(g.score[0]-g.score[1])<=2&&g.clock<30;
    volume=(g.attack?.62:1)+(tight?.64:0)+(path.dunk?.55:0)+(!g.attack&&!g.network?(g.p?.journey?.rep?.[2]||0)/230:0);
   }
   if(!g||s.t<cheerAt)cheerAt=-10;
-  const wave=s.t-cheerAt;
+  const wave=g?.replay?time:s.t-cheerAt;
   terrace?.(s.t,time);
   for(let i=0;i<fans.length;i++){
    const {crowd,y}=fans[i];
