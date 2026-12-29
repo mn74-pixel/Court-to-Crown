@@ -45,22 +45,48 @@ function paint(){
 }
 // When available, use decoded video frames to detect a stalled stream.
 // A separate animation tick remains alive for the lost-signal prompt.
-function frames(video,signal){
- let id,stamp,sequence=0,used=0,prior;
- const mark=(_,meta)=>{
-  if(signal.aborted)return;
-  stamp=meta.mediaTime;sequence++;
-  id=video.requestVideoFrameCallback(mark);
- };
- if(video.requestVideoFrameCallback)id=video.requestVideoFrameCallback(mark);
+function frames(video,signal,clock=()=>performance.now()){
+ let id,stamp,sequence=0,used=0,prior,lastPresented,backup=false;
+ let callbacks=typeof video.requestVideoFrameCallback==='function';
+ let lastFresh=clock();
+ function schedule(){
+  try{id=video.requestVideoFrameCallback(mark)}catch{callbacks=false}
+ }
+ function mark(_,meta){
+  if(signal.aborted||backup)return;
+  stamp=meta?.mediaTime;sequence++;
+  schedule();
+ }
+ function presented(){
+  try{
+   const q=video.getVideoPlaybackQuality?.();
+   if(q?.totalVideoFrames>0)return q.totalVideoFrames-(q.droppedVideoFrames||0);
+  }catch{}
+  return video.webkitDecodedFrameCount;
+ }
+ if(callbacks)schedule();
  signal.addEventListener('abort',()=>{if(id!=null)video.cancelVideoFrameCallback?.(id)},{once:true});
  return ()=>{
-  if(signal.aborted||video.readyState<2||video.srcObject?.getVideoTracks?.()[0]?.muted)return;
-  if(video.requestVideoFrameCallback&&sequence===used)return;
-  used=sequence;
-  const time=video.requestVideoFrameCallback?stamp:video.currentTime;
-  if(!Number.isFinite(time)||time===prior)return;
-  prior=time;return time;
+  const track=video.srcObject?.getVideoTracks?.()[0];
+  if(signal.aborted||video.readyState<2||video.paused||track?.muted||track?.readyState==='ended')return;
+  const now=clock();
+  if(!backup&&callbacks&&sequence!==used){
+   used=sequence;
+   if(Number.isFinite(stamp)&&stamp!==prior){
+    lastFresh=now;lastPresented=presented();prior=stamp;return stamp;
+   }
+  }
+  // Some camera previews render without firing callbacks. Never count
+  // advancing wall time alone as evidence of another frame.
+  const n=presented(),old=lastPresented;
+  lastPresented=n;
+  if(Number.isFinite(n)){
+   if(old==null||n<=old||callbacks&&!backup&&now-lastFresh<180)return;
+   backup=true;
+   return now/1000;
+  }
+  if(callbacks||!Number.isFinite(video.currentTime)||video.currentTime===prior)return;
+  prior=video.currentTime;return prior;
  };
 }
 root.CaptureGuide={paint,advice,frames};

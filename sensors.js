@@ -38,7 +38,7 @@ window.WorkoutSensors={async capture({kind,signal,video,canvas,update,fail,statu
  const rear=(stream.getVideoTracks()[0]?.getSettings?.().facingMode||facing)==='environment';
  video.parentElement?.classList.toggle('rear48',rear);
  status('loading');
- video.srcObject=stream;await video.play();
+ video.muted=true;video.playsInline=true;video.srcObject=stream;await video.play();
  if(signal.aborted)return;
  const {FilesetResolver,PoseLandmarker}=await import('./face/vision_bundle.js?v=12');
  const files=await FilesetResolver.forVisionTasks('./face');
@@ -73,7 +73,7 @@ window.WorkoutSensors={async capture({kind,signal,video,canvas,update,fail,statu
   stalled=false;then=t;previous=media;
   const scale=640/Math.max(video.videoWidth,video.videoHeight);
   const w=Math.round(video.videoWidth*scale),h=Math.round(video.videoHeight*scale);
-  if(!w||!h)return;
+  if(!Number.isFinite(w+h)||!w||!h)return;
   if(w!==feed.width||h!==feed.height){
    counter.reset();
    canvas.width=feed.width=w;canvas.height=feed.height=h;

@@ -50,3 +50,18 @@ assert(slide.base);p[27].visibility=0;
 assert.equal(CaptureGuide.advice(p,'feet'),'feet');
 assert.equal(slide.frame(1700,p,480,640).count,0);assert(!slide.base);
 console.log('Frame identity, hoop alignment, occlusion, motion, stance and signal loss verified');
+// Camera still renders but the browser never delivers its promised callback.
+{
+ let now=0,total=1,dropped=0;
+ const session=new AbortController();
+ const camera={readyState:4,currentTime:0,requestVideoFrameCallback:()=>1,
+  getVideoPlaybackQuality:()=>({totalVideoFrames:total,droppedVideoFrames:dropped})};
+ const poll=CaptureGuide.frames(camera,session.signal,()=>now);
+ assert.equal(poll(),undefined);
+ now=250;total++;assert.equal(poll(),.25);
+ now=370;camera.currentTime=1;assert.equal(poll(),undefined);
+ total++;dropped++;assert.equal(poll(),undefined);
+ now=500;total++;assert.equal(poll(),.5);
+ camera.paused=true;total++;assert.equal(poll(),undefined);
+ session.abort();camera.paused=false;assert.equal(poll(),undefined);
+}

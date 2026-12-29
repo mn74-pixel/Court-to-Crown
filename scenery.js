@@ -1,5 +1,4 @@
-/* Real places around the open courts: photographs taken all the way round (Poly Haven, CC0), laid over the ground and
-   the sky, with a painted court on real asphalt and a wire fence. Until the pictures are here the drawn court stays.
+/* Real places around the open courts: photographs taken all the way round (Poly Haven, CC0), projected by viewing direction, with a painted court on real asphalt and a wire fence. Until the pictures are here the drawn court stays.
    CourtScenery({T,scene,gl,lens,sun,court,tex}) → {set(place,look), weather(kind), hide(), place(...), on, floor}. */
 window.CourtScenery=o=>{
 'use strict';
@@ -7,33 +6,36 @@ const {T,scene,gl,lens,sun,court,tex,change=()=>{}}=o;
 const FRONT=[1/12,5/12,40/180,115/180];              // what the sharp picture covers: u from, u to, v from, v to (from the top)
 /* sun: where from (x,y,z), colour, power. sky/ground: soft light. paint: outside, court, key, second line. */
 const places={
- courtyard:{h:2,sun:[[-6,11,4],'#fff3e2',.9],soft:['#cfd6e0','#6d6358',.74],paint:['#4c4f52','#35608c','#b5492f','#f0c24a'],lens:['#fff1dc','#c9d8ea',.62]},
- sunset:{h:2.2,sun:[[-8,6,-9],'#ffb98a',.72],soft:['#aeb6d6','#6b6673',.7],paint:['#35425c','#b4553a','#27426a','#ffcf7a'],lens:['#ffb27a','#93a9d8',.42]},
- bridge:{h:1.9,sun:[[7,6,-12],'#ffe2a6',1.05],soft:['#d9d2bd','#8a7650',.66],paint:['#57534c','#c98f3a','#2f5a70','#fff3d0'],lens:['#ffd890','#e8e2c8',.5]},
- bund:{h:2,sun:[[-5,10,3],'#ffe3c2',.78],soft:['#8f86c8','#6a4a3a',.62],paint:['#2b2740','#4b4391','#1d2550','#ff8fc0'],lens:['#ffb45e','#9a7bff',.22],night:1},
- square:{h:2,sun:[[-5,12,5],'#f4f4fb',.82],soft:['#d5d7e2','#6e5757',.78],paint:['#6b3f3c','#3b4c60','#b8402f','#f4d98a'],lens:['#f2f2ff','#d8dcec',.66]},
- pier:{h:2,sun:[[-7,10,3],'#eef4ff',.82],soft:['#c3d6ee','#8d9090',.78],paint:['#5b6f7c','#2f7f93','#c4583a','#f6e7b8'],lens:['#e6f0ff','#bcd2ec',.64]},
- wharf:{h:2,sun:[[-6,11,4],'#f3f7ff',.88],soft:['#bfd0e4','#75716c',.76],paint:['#3c4650','#2a6796','#d39a2e','#ffffff'],lens:['#eaf3ff','#b6cbe4',.6]},
- park:{h:1.8,sun:[[-8,8,5],'#fff0d2',.98],soft:['#bfd9ee','#3f5a50',.72],paint:['#2c5a56','#2f7562','#a4462f','#ffe08a'],lens:['#fff0d0','#b4d4ee',.6]},
- amber:{h:2,sun:[[-5,10,4],'#ffd9a0',.8],soft:['#8a7a68','#7a5c38',.6],paint:['#3b3029','#8d4630','#232d3f','#ffcf66'],lens:['#ffc46a','#7f6a50',.2],night:1}
+ courtyard:{sun:[[-6,11,4],'#fff3e2',.9],soft:['#cfd6e0','#6d6358',.74],paint:['#4c4f52','#35608c','#b5492f','#f0c24a'],lens:['#fff1dc','#c9d8ea',.62]},
+ sunset:{sun:[[-8,6,-9],'#ffb98a',.72],soft:['#aeb6d6','#6b6673',.7],paint:['#35425c','#b4553a','#27426a','#ffcf7a'],lens:['#ffb27a','#93a9d8',.42]},
+ bridge:{sun:[[7,6,-12],'#ffe2a6',1.05],soft:['#d9d2bd','#8a7650',.66],paint:['#57534c','#c98f3a','#2f5a70','#fff3d0'],lens:['#ffd890','#e8e2c8',.5]},
+ bund:{sun:[[-5,10,3],'#ffe3c2',.78],soft:['#8f86c8','#6a4a3a',.62],paint:['#2b2740','#4b4391','#1d2550','#ff8fc0'],lens:['#ffb45e','#9a7bff',.22],night:1},
+ square:{sun:[[-5,12,5],'#f4f4fb',.82],soft:['#d5d7e2','#6e5757',.78],paint:['#6b3f3c','#3b4c60','#b8402f','#f4d98a'],lens:['#f2f2ff','#d8dcec',.66]},
+ pier:{sun:[[-7,10,3],'#eef4ff',.82],soft:['#c3d6ee','#8d9090',.78],paint:['#5b6f7c','#2f7f93','#c4583a','#f6e7b8'],lens:['#e6f0ff','#bcd2ec',.64]},
+ wharf:{sun:[[-6,11,4],'#f3f7ff',.88],soft:['#bfd0e4','#75716c',.76],paint:['#3c4650','#2a6796','#d39a2e','#ffffff'],lens:['#eaf3ff','#b6cbe4',.6]},
+ park:{sun:[[-8,8,5],'#fff0d2',.98],soft:['#bfd9ee','#3f5a50',.72],paint:['#2c5a56','#2f7562','#a4462f','#ffe08a'],lens:['#fff0d0','#b4d4ee',.6]},
+ amber:{sun:[[-5,10,4],'#ffd9a0',.8],soft:['#8a7a68','#7a5c38',.6],paint:['#3b3029','#8d4630','#232d3f','#ffcf66'],lens:['#ffc46a','#7f6a50',.2],night:1}
 };
 const LOOK={clear:[[1,1,1],[.7,.76,.86],0],rain:[[.62,.68,.77],[.42,.48,.57],.42],fog:[[.86,.89,.93],[.74,.78,.83],.84],snow:[[.93,.96,1.02],[.80,.84,.91],.5],wind:[[1,.98,.95],[.7,.72,.76],.08]};
-const u={far:{value:null},near:{value:null},eye:{value:new T.Vector3(0,2,6)},tint:{value:new T.Vector3(1,1,1)},haze:{value:new T.Vector4(.7,.76,.86,0)}};
-/* A dome whose lower half lies on the ground: what the camera saw below the horizon is the street we stand on. */
-const dome=(()=>{const R=70,g=new T.SphereGeometry(R,72,48),p=g.attributes.position;
- for(let i=0;i<p.count;i++){let x=p.getX(i),y=p.getY(i),z=p.getZ(i);if(y<0){const k=Math.min(1,2.05/Math.max(.0001,-y));p.setXYZ(i,x*k,-2.05*Math.min(1,-y/2.05),z*k)}}
- g.computeBoundingSphere();return g})();
-const sky=new T.Mesh(dome,new T.ShaderMaterial({uniforms:u,side:T.BackSide,depthWrite:false,fog:false,
- vertexShader:'varying vec3 at;void main(){vec4 w=modelMatrix*vec4(position,1.);at=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
- fragmentShader:`varying vec3 at;uniform sampler2D far,near;uniform vec3 eye,tint;uniform vec4 haze;
- // A slightly wider lens in the middle of the view: more of the place fits a phone held upright.
- float wide(float x){float q=1.-4.*x*x;return x*(1.+.42*q*q);}
- void main(){vec3 d=normalize(at-eye);vec2 m=vec2(atan(d.z,d.x)*.15915494+.25,acos(clamp(d.y,-1.,1.))*.31830989);
-  float turn=m.x-floor(m.x+.5);m=vec2(.25+wide(turn),.5+wide(m.y-.5));
+const u={far:{value:null},near:{value:null},tint:{value:new T.Vector3(1,1,1)},haze:{value:new T.Vector4(.7,.76,.86,0)}};
+// A panorama describes directions, not points on the floor. Keep the sky
+// centred on each render camera (including the reflected view). Interpolate
+// unnormalised rays so perspective division preserves straight edges.
+const sky=new T.Mesh(new T.BoxGeometry(2,2,2),new T.ShaderMaterial({uniforms:u,side:T.BackSide,depthWrite:false,fog:false,
+ vertexShader:`varying vec3 ray;
+ void main(){
+  ray=position;
+  vec4 clip=projectionMatrix*vec4(mat3(viewMatrix)*ray,1.);
+  gl_Position=clip.xyww;
+ }`,
+ fragmentShader:`varying vec3 ray;uniform sampler2D far,near;uniform vec3 tint;uniform vec4 haze;
+ void main(){
+  vec3 d=normalize(ray);
+  vec2 m=vec2(fract(atan(d.z,d.x)*.15915494+.5),acos(clamp(d.y,-1.,1.))*.31830989);
   vec3 c=texture2D(far,vec2(m.x,1.-m.y)).rgb;
   vec2 f=(m-vec2(${FRONT[0].toFixed(6)},${FRONT[2].toFixed(6)}))/vec2(${(FRONT[1]-FRONT[0]).toFixed(6)},${(FRONT[3]-FRONT[2]).toFixed(6)}),e=min(f,1.-f);
   float k=smoothstep(0.,.05,min(e.x,e.y));if(k>0.)c=mix(c,texture2D(near,vec2(f.x,1.-f.y)).rgb,k);
-  c*=tint;c=mix(c,haze.rgb,haze.a*smoothstep(.5,-.02,d.y)*smoothstep(-.6,-.04,d.y));
+  c*=tint;c=mix(c,haze.rgb,haze.a*(1.-smoothstep(-.02,.5,d.y))*smoothstep(-.6,-.04,d.y));
   gl_FragColor=vec4(c,1.);}`}));
 sky.renderOrder=-6;sky.frustumCulled=false;sky.visible=false;scene.add(sky);
 /* ---- the wire fence behind and beside the court ---- */
@@ -110,7 +112,7 @@ function set(place,look={}){
  const p=places[place];if(!p){hide();return Promise.resolve(false)}
  const mine=++ask;now=place;
  const show=()=>{
-  u.eye.value.set(0,p.h,6);light(p);
+  light(p);
   if(!cage.children.length)buildCage();cage.visible=look.fence!==false;sky.visible=true;
   if(look.own)trim(court.material.map);else{court.material.map.dispose();court.material.map=paint(place,(look.name||'GHOST COURT').toUpperCase())}
   court.material.transparent=true;court.material.color.set(p.night?'#a9a6b4':'#b4b2ae');rough.value=grit.value?1:0;
