@@ -36,7 +36,7 @@
     current=f;$('link').hidden=true;$('shareStatus29').textContent='';
     $('link').value=address(location.href,code);
    }
-   data={title:'Ghost Court',text:tr('My score in 10 shots: ','Mi puntuación en 10 tiros: ')+f.me.sum+tr('. Can you beat it?','. ¿Puedes superarme?'),url:$('link').value};
+   data={title:'Court to Crown',text:tr('My score in 10 shots: ','Mi puntuación en 10 tiros: ')+f.me.sum+tr('. Can you beat it?','. ¿Puedes superarme?'),url:$('link').value};
    $('challenge29').textContent=reply?tr('Send your score back','Devuelve tu resultado'):tr('Challenge a friend','Reta a un amigo');
    $('challengeHelp29').textContent=tr('Your friend opens the link and takes 10 shots against your replay. Nickname and avatar included. No photo.','Tu amigo abre el enlace y lanza 10 veces contra tu repetición. Incluye apodo y avatar, sin foto.');
    $('send').hidden=typeof navigator.share!=='function'||!!navigator.canShare&&!navigator.canShare(data);

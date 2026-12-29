@@ -63,7 +63,7 @@ function open({tr,T,p,menu,day,earn,shop}){
  dlg.oncancel=e=>{e.preventDefault();if(k===null)exit();else list()};
  function layout(label,body,live=false){
   dlg.classList.toggle('isLive',live);
-  dlg.innerHTML='<div class="wkShell"><div class="wkHead"><span>GHOST <i>COURT</i></span><b>◈ '+p.coins+'</b>'+CourtCoach.button+'<button id="wkBack">'+label+'</button></div>'+CourtCoach.box+body+'</div>';
+  dlg.innerHTML='<div class="wkShell"><div class="wkHead"><span>COURT <i>TO</i> CROWN</span><b>◈ '+p.coins+'</b>'+CourtCoach.button+'<button id="wkBack">'+label+'</button></div>'+CourtCoach.box+body+'</div>';
   get('wkBack').onclick=()=>k===null?exit():list();
   CourtCoach.mount(dlg,k===null?'real':'set'+k,tr,k===null,k===null?null:help[k]);
   dlg.scrollTop=0;

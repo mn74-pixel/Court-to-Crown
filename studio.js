@@ -6,7 +6,7 @@ window.GhostStudio=({$,tr,esc,S,p,go,resize,lost})=>{
  let dispose,render,last=0,rev=0,screen='',invite=null,tape,entry,mode,link,original,opponent,series;
  const b=(a,n,cls='',off=false)=>'<button data-lab="'+a+'" class="'+cls+'" '+(off?'disabled':'')+'>'+n+'</button>';
  const note=s=>{if($('msg43'))$('msg43').textContent=s};
- const safe=(n,alt='GHOST')=>String(n||'').replace(/[^a-zA-Z0-9 ]/g,'').trim().slice(0,16)||alt;
+ const safe=(n,alt='CTC')=>String(n||'').replace(/[^a-zA-Z0-9 ]/g,'').trim().slice(0,16)||alt;
  function bind(clean,frame){dispose=clean;render=frame;last=0}
  function leave(){
   rev++;const clean=dispose;bind();clean?.();
@@ -37,7 +37,7 @@ window.GhostStudio=({$,tr,esc,S,p,go,resize,lost})=>{
  function home(){
   opponent=null;series=null;
   const score=d.slots[0]&&P.decode(d.slots[0].code);
-  page('AFTER HOURS','<div class="s43hero">'+hero+'<small>GHOST COURT &nbsp; / &nbsp; 03</small><h2>PASS<br>IT ON</h2><b>05 : 06 &nbsp; / &nbsp; 7.0 s</b></div>'+
+  page('AFTER HOURS','<div class="s43hero">'+hero+'<small>COURT TO CROWN &nbsp; / &nbsp; 03</small><h2>PASS<br>IT ON</h2><b>05 : 06 &nbsp; / &nbsp; 7.0 s</b></div>'+
    hint()+'<div class="s43pair">'+b('relay',tr('Start a chain','Empezar cadena'),'mint')+b('solo',tr('Play solo','Jugar solo'))+'</div>'+
    '<div class="s43grid">'+
    kit('BREAK MY GHOST',tr('Create or defend','Crear o defender'),'ghost')+
@@ -47,7 +47,7 @@ window.GhostStudio=({$,tr,esc,S,p,go,resize,lost})=>{
    kit('BASKETBALL IQ',tr('Read the floor','Lee el juego'),'brain')+
    kit('REAL COURT',tr('Shot map','Mapa de tiro'),'range')+
    kit('CLUB HOUSE',tr('Weekly goals','Metas semanales'),'hq')+
-   kit('GHOST TV',tr('Legends & clips','Leyendas y vídeos'),'tv')+
+   kit('CROWN TV',tr('Legends & clips','Leyendas y vídeos'),'tv')+
    '</div>'+(score?b('slot0','▶ &nbsp; '+esc(score.tape.title)+' · '+esc(d.slots[0].day),'row'):'')+
    b('paste',tr('Open a play code','Abrir un código'))+'<small>'+tr('Gallery and style saved on this device. League ratings stay equal.','Galería y estilo en este dispositivo. Atributos iguales en liga.')+'</small>');
  }
@@ -57,8 +57,8 @@ window.GhostStudio=({$,tr,esc,S,p,go,resize,lost})=>{
   invite=r||null;
   if(!invite)return home();
   const t=invite.tape,k=invite.kind;
-  const title={p:'PASS IT ON',g:'BREAK MY GHOST',v:'MY COURT',c:'GHOST TV'}[k];
-  page(title,'<div class="s43hero">'+hero+'<small>GHOST COURT</small><h2>'+esc(t.title)+'</h2></div><strong>'+esc(t.team.map(x=>x.n+' #'+x.av[5]).join(' → '))+'</strong>'+
+  const title={p:'PASS IT ON',g:'BREAK MY GHOST',v:'MY COURT',c:'CROWN TV'}[k];
+  page(title,'<div class="s43hero">'+hero+'<small>COURT TO CROWN</small><h2>'+esc(t.title)+'</h2></div><strong>'+esc(t.team.map(x=>x.n+' #'+x.av[5]).join(' → '))+'</strong>'+
    (k==='p'?'<p>'+tr('Watch the first part. Tap Catch when the ball arrives.','Mira la primera parte. Pulsa Recibir cuando llegue el balón.')+'</p>'+nameInput():'')+
    (k==='g'?defenseHelp():'')+
    b('accept',{p:tr('Receive the pass','Recibir el pase'),g:tr('Defend','Defender'),v:tr('Play here','Jugar aquí'),c:tr('Watch','Ver')}[k],'mint'));
@@ -89,14 +89,14 @@ window.GhostStudio=({$,tr,esc,S,p,go,resize,lost})=>{
   link=P.encode(kind,t);
   const local=location.protocol==='file:'||['127.0.0.1','localhost'].includes(location.hostname);
   const url=local?link:location.origin+location.pathname+link;
-  page(kind==='p'?'PASS IT ON':kind==='v'?'MY COURT':kind==='g'?'BREAK MY GHOST':'GHOST TV',
+  page(kind==='p'?'PASS IT ON':kind==='v'?'MY COURT':kind==='g'?'BREAK MY GHOST':'CROWN TV',
    '<h2>'+esc(t.title)+'</h2><p>'+esc(t.team.map(v=>v.n).join(' → '))+'</p>'+
    '<p>'+tr('Includes names, avatars and play data. No camera footage.','Incluye nombres, avatares y la jugada. Sin vídeo de la cámara.')+'</p>'+
    (local?'<p>'+tr('Local copy · send this code to someone with this version of the game.','Copia local · envía el código a alguien con esta versión del juego.')+'</p>':'')+
    '<textarea id="url43" readonly rows="3">'+esc(url)+'</textarea>'+
    b('copy43',local?tr('Copy code','Copiar código'):tr('Copy link','Copiar enlace'),'mint')+
    (navigator.share?b('share43',tr('Share','Compartir')):'')+
-   (kind==='p'?b('receive43',tr('Receive on this device','Recibir aquí')):kind==='v'?b('court','MY COURT'):b('result','GHOST TV')));
+   (kind==='p'?b('receive43',tr('Receive on this device','Recibir aquí')):kind==='v'?b('court','MY COURT'):b('result','CROWN TV')));
  }
  function screening(t,m=null,exporting=false){
   tape=t;entry=m;court.run(t,'tv',entry,exporting);
@@ -107,7 +107,7 @@ window.GhostStudio=({$,tr,esc,S,p,go,resize,lost})=>{
    if(out.exporting){
     if(!out.blob){result();return note(tr('Recording failed. Share the playable link instead.','Error al grabar. Comparte el enlace jugable.'))}
     const url=URL.createObjectURL(out.blob);
-    page('GHOST TV','<video id="film43" controls playsinline src="'+url+'"></video><a class="mint" download="Ghost-Court.'+(out.blob.type.includes('mp4')?'mp4':'webm')+'" href="'+url+'">'+tr('Download film','Descargar vídeo')+'</a>'+b('result',tr('Back','Volver')));
+    page('CROWN TV','<video id="film43" controls playsinline src="'+url+'"></video><a class="mint" download="Court-to-Crown.'+(out.blob.type.includes('mp4')?'mp4':'webm')+'" href="'+url+'">'+tr('Download film','Descargar vídeo')+'</a>'+b('result',tr('Back','Volver')));
     bind(()=>URL.revokeObjectURL(url));return;
    }
    return result();
@@ -123,7 +123,7 @@ window.GhostStudio=({$,tr,esc,S,p,go,resize,lost})=>{
    book.save();
    if(CourtStore.id)CourtStore.request('defend43',{link:code,tick:out.defense.tick,k:out.defense.k}).catch(()=>{});
    page('BREAK MY GHOST','<h2>'+tr(out.defense.win?'STOPPED':'BEATEN',out.defense.win?'DEFENDIDO':'SUPERADO')+'</h2><strong>'+esc(tape.title)+' · '+stats.join(' / ')+'</strong>'+defenseHelp()+
-    b('again',tr('Rematch','Revancha'),'mint',!!opponent)+(!opponent?b('watch','▶ GHOST TV'):'')+(opponent?b('nextLegend',tr('Next opponent','Siguiente rival')):''));
+    b('again',tr('Rematch','Revancha'),'mint',!!opponent)+(!opponent?b('watch','▶ CROWN TV'):'')+(opponent?b('nextLegend',tr('Next opponent','Siguiente rival')):''));
    return;
   }
   if(g.flight){d.runs++;book.store(tape,mode)}
@@ -133,7 +133,7 @@ window.GhostStudio=({$,tr,esc,S,p,go,resize,lost})=>{
  }
  function result(fresh=false){
   if(entry){
-   page('GHOST TV','<small>'+esc(entry.day)+'</small><h2>'+esc(entry.who.n)+' · '+entry.score.join(' : ')+'</h2>'+
+   page('CROWN TV','<small>'+esc(entry.day)+'</small><h2>'+esc(entry.who.n)+' · '+entry.score.join(' : ')+'</h2>'+
     (entry.cuts.length?b('watch','▶ '+tr('Match highlights','Resumen'),'mint')+videoBtn():'')+
     (entry.error?b('myIQ','BASKETBALL IQ'):'')+b('tv','‹ LEGENDS'));
    return;
@@ -141,7 +141,7 @@ window.GhostStudio=({$,tr,esc,S,p,go,resize,lost})=>{
   const g=new P.Possession(tape).advance(1000),made=g.flight?.ok;
   const head=g.score[0]>6?tr('WIN','VICTORIA'):made?tr('TIE','EMPATE'):tr('MISS','FALLO');
   const stats=made?d.results[P.encode('g',tape)]:null;
-  const token=page('GHOST TV','<div class="s43box"><small>'+esc(tape.title)+'</small><h2>'+head+' &nbsp; '+g.score.join(' : ')+'</h2><p>'+esc(tape.team.map(v=>v.n+' #'+v.av[5]).join(' → '))+'</p></div>'+
+  const token=page('CROWN TV','<div class="s43box"><small>'+esc(tape.title)+'</small><h2>'+head+' &nbsp; '+g.score.join(' : ')+'</h2><p>'+esc(tape.team.map(v=>v.n+' #'+v.av[5]).join(' → '))+'</p></div>'+
    (fresh?b('again',tr('Play again','Otra vez'),'mint'):'')+
    '<div class="s43pair">'+b('watch','▶ REPLAY')+videoBtn()+'</div>'+b('shareplay',tr('Share playable clip','Compartir jugada'))+
    (made?'<div class="s43box"><strong>BREAK MY GHOST</strong>'+b('challenge',tr('Challenge a friend','Retar a alguien'),'mint')+
@@ -156,7 +156,7 @@ window.GhostStudio=({$,tr,esc,S,p,go,resize,lost})=>{
  function gallery(){
   const row=(s,i)=>{const t=P.decode(s.code).tape;return b('slot'+i,esc(t.title)+' <small>'+esc(s.day)+' · '+t.team.length+' / 3</small>','row')};
   const match=(m,i)=>b('match'+i,'#'+(m.round+1)+' · '+esc(m.who.n)+' '+m.score.join(' : ')+' <small>'+esc(m.day)+'</small>','row');
-  page('GHOST TV','<div class="s43box"><strong>LEGENDS</strong><p>★ '+p.wins+' '+tr('wins','victorias')+' · '+p.cups+' '+tr('cups','copas')+' · '+d.stops+' '+tr('stops','defensas')+'</p>'+
+  page('CROWN TV','<div class="s43box"><strong>LEGENDS</strong><p>★ '+p.wins+' '+tr('wins','victorias')+' · '+p.cups+' '+tr('cups','copas')+' · '+d.stops+' '+tr('stops','defensas')+'</p>'+
    b('tourney',tr('Face my past self','Contra mi yo anterior'))+'</div>'+
    d.legend.map((v,i)=>b('legend'+i,'★ '+esc(v.who.n)+' · '+esc(v.day))).join('')+
    '<small>'+tr('Last 32 plays · this device','Últimas 32 jugadas · dispositivo')+'</small>'+
@@ -178,7 +178,7 @@ window.GhostStudio=({$,tr,esc,S,p,go,resize,lost})=>{
   if(!opponent.plays.length){opponent=null;return page('LEGENDS','<p>'+tr('Score once to save an opponent.','Anota para guardar un rival.')+'</p>'+b('solo',tr('Play','Jugar'),'mint'))}
   if(opponent.index===opponent.plays.length){
    const line=(d.stops-opponent.start)+' / '+opponent.index;
-   opponent=null;return page('LEGENDS','<h2>'+line+'</h2>'+b('tv','GHOST TV'));
+   opponent=null;return page('LEGENDS','<h2>'+line+'</h2>'+b('tv','CROWN TV'));
   }
   launch('guard',opponent.plays[opponent.index++]);
  }
@@ -211,7 +211,7 @@ window.GhostStudio=({$,tr,esc,S,p,go,resize,lost})=>{
   }
   book.save();
   const msg=finish?(a>z?tr('YOU WIN','GANASTE'):a<z?tr('KING WINS','GANA KING'):tr('DRAW','EMPATE')):rival?tr('Your attack','Tu ataque'):tr('Defend against King','Defiende a King');
-  page('GHOST RIVAL','<div class="s43box"><small>'+esc(series.court.title)+' / '+tr('Round ','Ronda ')+Math.ceil(series.turn/2)+'</small><h2>'+esc(S.name)+' '+a+' : '+z+' KING</h2><strong>'+msg+'</strong><p>'+series.log.map(x=>(x.rival?'K':'GC')+' +'+x.n).join(' · ')+'</p></div>'+
+  page('GHOST RIVAL','<div class="s43box"><small>'+esc(series.court.title)+' / '+tr('Round ','Ronda ')+Math.ceil(series.turn/2)+'</small><h2>'+esc(S.name)+' '+a+' : '+z+' KING</h2><strong>'+msg+'</strong><p>'+series.log.map(x=>(x.rival?'K':'CTC')+' +'+x.n).join(' · ')+'</p></div>'+
    (finish?b('rematch43',tr('New match','Otra partida'),'mint'):(!rival?defenseHelp():'')+b('next43',tr('Continue','Continuar'),'mint'))+b('home',tr('Back','Volver')));
  }
  function rival(){
@@ -274,7 +274,7 @@ window.GhostStudio=({$,tr,esc,S,p,go,resize,lost})=>{
   else if(k==='copy43'||k==='share43'){
    const field=$('url43');const token=rev;
    try{
-    if(k==='share43')await navigator.share({title:'Ghost Court',text:field.value});
+    if(k==='share43')await navigator.share({title:'Court to Crown',text:field.value});
     else{await navigator.clipboard.writeText(field.value);if(current(token))note(tr('Copied','Copiado'))}
    }catch(e){if(current(token)&&e.name!=='AbortError'){field.select();note(tr('Select and copy the code','Selecciona y copia el código'))}}
   }else if(k==='tv')gallery();
@@ -300,7 +300,7 @@ window.GhostStudio=({$,tr,esc,S,p,go,resize,lost})=>{
   if(k&&$('freeze43')?.hidden){e.preventDefault();court.move(k)}
  });
  dlg.oncancel=e=>{e.preventDefault();if(screen==='AFTER HOURS')close();else home()};
- function suspend(){if(!dlg.open)return;last=0;if($('dna43')||$('rim43')||dlg.classList.contains('inplay')&&screen==='GHOST TV')home()}
+ function suspend(){if(!dlg.open)return;last=0;if($('dna43')||$('rim43')||dlg.classList.contains('inplay')&&screen==='CROWN TV')home()}
  document.addEventListener('visibilitychange',()=>{last=0;if(document.hidden)suspend()});
  addEventListener('pagehide',suspend);
  function frame(t){const dt=last?Math.min(.1,(t-last)/1000):0;last=t;render?.(dt)}

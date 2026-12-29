@@ -11,7 +11,7 @@ const acts=[
    pick('Own the elbow','Domina el tiro','shoot',4,3,2),pick('Shut down King','Frena a King','guard',4,0,2)],
   ['REED','Scouts are in the stands. What should they see?','Hay ojeadores en la grada. ¿Qué quieres mostrar?',
    pick('Score from deep','Anota de lejos','two',2,0,1),pick('Control the paint','Domina la zona','reb',3,3,4)],
-  ['GHOST','One last spot at camp. Work with Reed or take on the city?','Queda una plaza en el campus. ¿Entrenas con Reed o retas a la ciudad?',
+  ['CTC','One last spot at camp. Work with Reed or take on the city?','Queda una plaza en el campus. ¿Entrenas con Reed o retas a la ciudad?',
    pick('Reed’s protégé','Discípulo de Reed','win',3,3,2),pick('Street champion','Campeón de la calle','made',12,0,3)]
  ],[
   ['ORBIT','Our first shoot has room for one scene. Pick the opener.','Solo cabe una escena en el anuncio. Elige la primera toma.',
@@ -21,11 +21,11 @@ const acts=[
   ['ORBIT','The tour starts tonight. Who owns the show?','La gira empieza hoy. ¿Quién protagoniza el espectáculo?',
    pick('Signature deal','Marca propia','two',4,4,1),pick('Fan favourite','Ídolo del público','win',2,2,3)]
  ],[
-  ['GHOST','The local court needs a coach. How do you open your first session?','La cancha necesita un entrenador. ¿Cómo abres tu primera sesión?',
+  ['CTC','The local court needs a coach. How do you open your first session?','La cancha necesita un entrenador. ¿Cómo abres tu primera sesión?',
    pick('Teach the extra pass','Enseña a pasar','pass',4,1,2),pick('Run a real workout','Entrenamiento real','set',1,3,4)],
   ['THE BLOCK','There is one free evening. Where do you spend it?','Te queda una tarde libre. ¿Dónde la pasas?',
    pick('Team practice','Entreno colectivo','guard',7,1,0),pick('Street clinic','Taller en la calle','handle',16,0,4)],
-  ['GHOST','The neighbourhood has backed you. What do you leave behind?','El barrio te ha apoyado. ¿Qué le dejas?',
+  ['CTC','The neighbourhood has backed you. What do you leave behind?','El barrio te ha apoyado. ¿Qué le dejas?',
    pick('A youth academy','Una escuela','ast',4,3,4),pick('A players’ club','Un club de jugadores','win',3,1,2)]
  ]
 ];

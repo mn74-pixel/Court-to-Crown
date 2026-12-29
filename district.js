@@ -29,7 +29,7 @@ const scenes=[
  ['LOCKER ROOM','Your teammate was cut from the campaign.','Tu compañero se quedó fuera del anuncio.', ['Share the spotlight','Comparte el foco',[0,9,-2,4,-3]],['Keep the solo deal','Firma en solitario',[0,-7,7,-2,8]]],
  ['AGENT','The final rehearsal clashes with practice.','El ensayo coincide con el entrenamiento.', ['Keep training','Entrena',[2,2,-2,7,-1]],['Take the stage','Sube al escenario',[0,-3,9,-6,4]]],
  ['PRESS','A rival challenges you after the game.','Un rival te reta tras el partido.', ['Invite a rematch','Ofrece la revancha',[5,3,0,4,0]],['Call a live show','Anuncia un directo',[3,-2,8,-3,4]]],
- ['GHOST','The block wants to wear your label.','El barrio quiere vestir tu marca.', ['Make a team line','Viste al equipo',[4,8,0,3,-3]],['Make a limited drop','Edición limitada',[1,-4,6,0,9]]]
+ ['CTC','The block wants to wear your label.','El barrio quiere vestir tu marca.', ['Make a team line','Viste al equipo',[4,8,0,3,-3]],['Make a limited drop','Edición limitada',[1,-4,6,0,9]]]
 ];
 const num=(n,max=1e6)=>Number.isInteger(n)&&n>=0?Math.min(n,max):0;
 const vec=(v,n,m)=>Array.from({length:n},(_,i)=>num(v?.[i],m));

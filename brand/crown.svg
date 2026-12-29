@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+<title>Court to Crown</title>
+<!-- 144 grid, 89-wide inner crown, 5-unit seams, 13-unit finials -->
+<defs><clipPath id="ball"><circle cx="72" cy="72" r="72"/></clipPath></defs>
+<g clip-path="url(#ball)">
+<circle cx="72" cy="72" r="72" fill="#ffc21b"/>
+<path stroke="#090a0d" stroke-width="5" fill="none" d="M72 0V37M72 119v26M16 12Q58 35 32 74M128 12Q86 35 112 74M8 126Q72 98 136 126"/>
+<g fill="#090a0d">
+<circle cx="17" cy="61" r="6.5"/><circle cx="127" cy="61" r="6.5"/><circle cx="72" cy="46" r="6.5"/>
+<path d="M14 62L27.5 98Q15 102 5 108L10 115Q72 87 134 115L139 108Q129 102 116.5 98L130 62L124 61Q107 84 100 84Q92 84 74 46H70Q52 84 44 84Q37 84 20 61Z"/>
+</g></g></svg>

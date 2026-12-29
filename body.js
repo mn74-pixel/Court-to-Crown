@@ -80,7 +80,7 @@ const jersey=(av,JERSEY,away,label,fine)=>{const W=fine?2048:1024,H=W/2,m=W/1.02
    c.save();c.clip(p);c.strokeStyle='rgba(255,255,255,.10)';c.lineWidth=.004*m;for(let y=-20;y<H+40;y+=.022*m){c.beginPath();c.moveTo(x-b,y+.05*m);c.lineTo(x,y);c.lineTo(x+b,y+.05*m);c.stroke()}c.restore()}
   const word=(t,x,y,size,wide,line)=>{c.font='400 '+size*m+'px Anton,Impact,sans-serif';c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';c.save();c.translate(x,y);const k=Math.min(1,wide*m/c.measureText(t).width);c.scale(k,1);c.strokeStyle=edge;c.lineWidth=line*2.1*m;c.strokeText(t,0,0);c.strokeStyle=deep;c.lineWidth=line*m;c.strokeText(t,0,0);c.fillStyle=ink;c.fillText(t,0,0);
    c.globalCompositeOperation='source-atop';c.restore()};
-  const name=(away?'RIVALS':label||'GHOST')+'';
+  const name=(away?'RIVALS':label||'CTC')+'';
   for(const x of [0,W]){word(name,x,H*.40,.062,.27,.006);word(av[5]+'',x,H*.655,.165,.25,.012)}
   word(name,W/2,H*.26,.05,.25,.005);word(av[5]+'',W/2,H*.57,.225,.3,.014);
  },true)};

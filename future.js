@@ -198,7 +198,7 @@ window.CourtFuture=({scene,gl,tex,lens})=>{
   const o=put(new T.PlaneGeometry(4.5,1.266),new T.MeshBasicMaterial({map:board,transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,fog:false}),k*5.3,4.15,-3.7);
   o.rotation.y=-k*.42;o.renderOrder=4;boards.push(o);
  }
- let written='',names=['GHOST','RIVALS'],where='';
+ let written='',names=['CTC','RIVALS'],where='';
  function write(g){
   const live=g&&g.mode==='match'&&Array.isArray(g.score),text=live?g.score.map(n=>String(n)):[],key=text+'|'+where+'|'+accent.getHexString()+live;
   if(key===written)return;written=key;
@@ -212,8 +212,8 @@ window.CourtFuture=({scene,gl,tex,lens})=>{
    }
    c.fillStyle=C;c.fillRect(507,60,9,172);
   }else{
-   c.fillStyle='#fff';c.font='400 112px Anton,Impact,sans-serif';c.fillText(where||'GHOST COURT',512,146,930);
-   c.fillStyle=C;c.font='400 74px Anton,Impact,sans-serif';c.fillText('GHOST COURT   /   '+YEAR,512,246,930);
+   c.fillStyle='#fff';c.font='400 112px Anton,Impact,sans-serif';c.fillText(where||'COURT TO CROWN',512,146,930);
+   c.fillStyle=C;c.font='400 74px Anton,Impact,sans-serif';c.fillText('COURT TO CROWN   /   '+YEAR,512,246,930);
   }
   c.fillStyle='#0002';for(let y=0;y<288;y+=6)c.fillRect(0,y,1024,2);board.needsUpdate=true;
  }
@@ -239,11 +239,11 @@ window.CourtFuture=({scene,gl,tex,lens})=>{
   const hue={};accent.getHSL(hue);second.setHSL(hue.h<.2||hue.h>.86?.56+.03*(round%3):round%3?.80:.90,.86,.64);
   for(const m of [lampA,lampB,veilA])m.color.copy(m===lampB?second:accent).multiplyScalar(m.userData.power);
   hull.color.copy(base).lerp(new T.Color('#1a2138'),.6);
-  where=(name||'GHOST COURT').toUpperCase();
+  where=(name||'COURT TO CROWN').toUpperCase();
   banner.material.map?.dispose();
   banner.material.map=tex(2048,96,(c,w,h)=>{
    c.fillStyle='#'+accent.getHexString();c.fillRect(0,0,w,4);c.fillRect(0,h-4,w,4);c.font='400 62px Anton,Impact,sans-serif';c.textBaseline='middle';
-   c.fillText(where,40,h/2+3,560);c.fillStyle='#fff';c.fillText('GHOST COURT',760,h/2+3);c.fillStyle='#'+second.getHexString();c.fillText('EARTH LEAGUE  '+YEAR,1330,h/2+3,640);
+   c.fillText(where,40,h/2+3,560);c.fillStyle='#fff';c.fillText('COURT TO CROWN',760,h/2+3);c.fillStyle='#'+second.getHexString();c.fillText('EARTH LEAGUE  '+YEAR,1330,h/2+3,640);
   });
   banner.material.map.wrapS=T.RepeatWrapping;banner.material.map.repeat.x=-3;
   ground?.dispose();
@@ -251,7 +251,7 @@ window.CourtFuture=({scene,gl,tex,lens})=>{
    c.fillStyle='#070c1c';c.fillRect(0,0,w,w);c.scale(w/24,w/24);c.translate(12,4);
    const g=c.createRadialGradient(0,2,0,0,2,13);g.addColorStop(0,b);g.addColorStop(1,'#070c1c');c.globalAlpha=.5;c.fillStyle=g;c.fillRect(-7.5,-1.6,15,14);c.globalAlpha=.62;
    c.textAlign='center';c.fillStyle='#'+accent.getHexString();c.font='400 1.35px Anton,Impact,sans-serif';c.fillText(where,0,9.75,8);
-   c.globalAlpha=.4;c.fillStyle='#fff';c.font='400 .5px Anton,Impact,sans-serif';c.fillText('GHOST COURT  /  '+YEAR,0,10.55);
+   c.globalAlpha=.4;c.fillStyle='#fff';c.font='400 .5px Anton,Impact,sans-serif';c.fillText('COURT TO CROWN  /  '+YEAR,0,10.55);
   });
   paintSky(round%2,(round%30+31)*.137%1);
   lens.studio('#'+accent.getHexString(),'#'+second.getHexString(),.05);

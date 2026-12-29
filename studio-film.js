@@ -37,10 +37,10 @@ window.StudioFilm=({$,tr})=>{
   c.fillStyle=grad;c.fillRect(0,680,540,176);
   c.fillStyle='#6cffe0';c.fillRect(0,0,540,6);
   c.textAlign='left';c.fillStyle='#ff623a';c.fillRect(25,31,9,38);
-  c.font='400 41px Anton,Impact';c.fillStyle='white';c.fillText('GHOST TV',49,69);
+  c.font='400 41px Anton,Impact';c.fillStyle='white';c.fillText('CROWN TV',49,69);
   c.fillStyle='#6cffe0';c.textAlign='right';c.fillText(score,510,69,250);
   c.textAlign='left';c.fillStyle='#6cffe0';c.font='700 21px Barlow,sans-serif';
-  c.fillText(ending?tr('FINAL','FINAL'):slow?'REPLAY  /  ½×':'GHOST COURT    /    3×3',26,803);
+  c.fillText(ending?tr('FINAL','FINAL'):slow?'REPLAY  /  ½×':'COURT TO CROWN    /    3×3',26,803);
   c.fillStyle='white';c.font='400 56px Anton,Impact';c.fillText(title.toUpperCase(),24,874,493);
   c.font='700 25px Barlow,sans-serif';c.fillText(by,27,920,486);
   return cv;

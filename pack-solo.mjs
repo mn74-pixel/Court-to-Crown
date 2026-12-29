@@ -43,7 +43,7 @@ const archive=Object.fromEntries(assets.map(f=>[f,gzipSync(raw(f),{level:6}).toS
 const faces=['portrait','mimic','byhand','matte','brush','toon','draw-face'];
 const licenses=['models/CREDITS.md','three-LICENSE.txt','fonts/anton-OFL.txt','fonts/barlow-OFL.txt','face/LICENSE.txt'].map(read).join('\n');
 let page=read('index.html').replace(/<link rel="preload"[^>]+>/g,'');
-page=change(page,'<title>Ghost Court</title>','<title>Ghost Court · Game Day</title>');
+page=change(page,'<title>Court to Crown</title>','<title>Court to Crown · Game Day</title>');
 page=change(page,'<script src="vault.js',script('window.CourtPocket=('+pocket.toString()+')('+JSON.stringify(archive)+');')+
  faces.map(k=>script(read('face/'+k+'.js'))).join('\n')+'<script src="vault.js');
 page=page.replace(/<script src="([\w.-]+\.js\?v=[\d.]+)"><\/script>|<link rel="stylesheet" href="([\w.-]+\.css\?v=[\d.]+)">/g,(_,js,css)=>{

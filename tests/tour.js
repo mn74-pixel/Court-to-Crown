@@ -196,3 +196,11 @@ console.log('Clock correction, end-of-circuit defense, crossover window and prac
  }
  console.log('One-time driveway reward, drill growth, release and defensive windows in all rounds OK.');
 }
+{
+ const p=T.load(null,102);
+ const g=new T.Game(p,'shoot',0,seed());tick(g,.9);
+ assert(g.touchShot);g.charge=g.posTime;assert.equal(g.needle,0);
+ tick(g,g.chargeTime/2);assert(g.act('shoot'));assert(g.flight.ok);
+ const d=new T.Game(p,'guard',0,seed());tick(d,.9);
+ assert(d.act('shoot'));assert(!d.act('shoot'));tick(d,.70);assert(d.act('shoot'));
+}

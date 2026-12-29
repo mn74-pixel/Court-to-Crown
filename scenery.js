@@ -114,7 +114,7 @@ function set(place,look={}){
  const show=()=>{
   light(p);
   if(!cage.children.length)buildCage();cage.visible=look.fence!==false;sky.visible=true;
-  if(look.own)trim(court.material.map);else{court.material.map.dispose();court.material.map=paint(place,(look.name||'GHOST COURT').toUpperCase())}
+  if(look.own)trim(court.material.map);else{court.material.map.dispose();court.material.map=paint(place,(look.name||'COURT TO CROWN').toUpperCase())}
   court.material.transparent=true;court.material.color.set(p.night?'#a9a6b4':'#b4b2ae');rough.value=grit.value?1:0;
   scene.fog.color.set(p.night?'#1b1a2a':'#aeb9c6');scene.fog.near=60;scene.fog.far=220;
   scene.environment=lens.studio(...p.lens);change();return true;

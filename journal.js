@@ -21,7 +21,7 @@ window.Journal=({p,tr,button,esc,S})=>{
  function event(){
   const i=J.pending(p);if(i<0)return '';
   const [at,sender,title,a,b,...answers]=J.events[i];
-  return '<article class="event32"><header><span>● &nbsp; '+sender+'</span><small>GHOST &nbsp; / &nbsp; '+pad(at+1)+'</small></header><h2>'+title+'</h2><p>'+tr(a,b)+'</p>'+
+  return '<article class="event32"><header><span>● &nbsp; '+sender+'</span><small>CTC &nbsp; / &nbsp; '+pad(at+1)+'</small></header><h2>'+title+'</h2><p>'+tr(a,b)+'</p>'+
    answers.map(([en,es,delta],k)=>{
     const main=delta.indexOf(Math.max(...delta)),low=delta.indexOf(Math.min(...delta));
     return button('choice32-'+i+'-'+k,'<span>'+tr(en,es)+'<small>'+labels()[main]+' +'+delta[main]+(delta[low]<0?' · '+labels()[low]+' '+delta[low]:'')+([3,4].includes(i)?' · +'+(k?10:4)+' ◈':'')+'</small></span>›','option32');
@@ -36,7 +36,7 @@ window.Journal=({p,tr,button,esc,S})=>{
   return '<details class="phone32"><summary>'+tr('Phone · Reputation','Móvil · Reputación')+' &nbsp; / &nbsp; '+(messages.length+1)+'</summary>'+
     j.rep.map((n,k)=>'<div><span>'+labels()[k]+'</span><i><em style="width:'+n+'%"></em></i><b>'+n+'</b></div>').join('')+
     '<p>'+tr('60 respect improves crossovers. 60 chemistry protects passes. 60 trust opens Reed’s shooting set and adds 1 skill point per successful drill rep.','60 de respeto mejora los cambios. 60 de química protege los pases. Con 60 de confianza, desbloqueas la serie de Reed y ganas 1 punto más por acierto al entrenar.')+'</p><p>'+tr('50 popularity + 40 sponsor interest unlocks 3 extra credits per new win.','50 de popularidad y 40 de patrocinio dan 3 créditos extra por victoria nueva.')+'</p>'+
-    messages.join('')+'<p><small>01 &nbsp; / &nbsp; Marcus Reed</small>'+tr('An injury ended my career. You got cut before yours began. Let’s start GHOST for the players nobody saw. Jay and Malik are in. Leo is our reserve.','Una lesión acabó con mi carrera. Te rechazaron sin darte una oportunidad. Fundemos GHOST para los olvidados. Jay y Malik juegan. Leo será suplente.')+'</p></details>';
+    messages.join('')+'<p><small>01 &nbsp; / &nbsp; Marcus Reed</small>'+tr('An injury ended my career. You got cut before yours began. Let’s start CTC for the players nobody saw. Jay and Malik are in. Leo is our reserve.','Una lesión acabó con mi carrera. Te rechazaron sin darte una oportunidad. Fundemos CTC para los olvidados. Jay y Malik juegan. Leo será suplente.')+'</p></details>';
  }
  function route(){
   const j=p.journey;

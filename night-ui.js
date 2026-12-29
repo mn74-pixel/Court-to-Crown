@@ -103,7 +103,8 @@ function NightUI({p,S,tr,esc,button,current,lost,stage,begin,time}){
   const write=(s,y,size,color='#ffeed6',max=938)=>{
    ctx.fillStyle=color;ctx.textAlign='center';ctx.font=size+'px Anton, sans-serif';ctx.fillText(s,540,y,max);
   };
-  write('GHOST COURT    /    3×3',117,56,sun);
+  const emblem=document.getElementById('ctcMark');if(emblem?.naturalWidth)ctx.drawImage(emblem,72,61,68,68);
+  write('COURT TO CROWN    /    3×3',117,56,sun);
   write(us>them?tr('VICTORY','VICTORIA'):tr('FINAL','FINAL'),318,165);
   write(us+'  :  '+them,627,295,ice);
   write(S.name.toUpperCase()+'   /   '+foe().toUpperCase(),755,73);
@@ -114,8 +115,8 @@ function NightUI({p,S,tr,esc,button,current,lost,stage,begin,time}){
   book.shots.forEach((q,i)=>ctx.lineTo(100+880*(i+1)/book.shots.length,1020-q.margin*scale));
   ctx.strokeStyle=ice;ctx.lineWidth=8;ctx.stroke();
   write('FG   '+book.stats.map(a=>a.join('/')).join('    ·    '),1220,49);
-  write('GAME NIGHT     /     GHOST COURT',1305,34,sun);
-  const link=document.createElement('a');link.download='Ghost-Court-'+us+'-'+them+'.png';link.href=canvas.toDataURL();link.click();
+  write('GAME NIGHT     /     COURT TO CROWN',1305,34,sun);
+  const link=document.createElement('a');link.download='Court-to-Crown-'+us+'-'+them+'.png';link.href=canvas.toDataURL();link.click();
  }
  function stop(){
   clearInterval(auto);auto=null;

@@ -83,9 +83,9 @@ window.CourtCraft=(()=>{
    }
    if(!height){
     c.fillStyle='#2d160dde';c.textAlign='center';c.font='italic 900 48px Helvetica,Arial';
-    c.fillText('GHOST',256,198,181);c.fillRect(195,206,122,3);
+    c.fillText('CTC',256,198,181);c.fillRect(195,206,122,3);
     c.font='900 22px Helvetica';c.fillText('3 × 3',256,233);
-    c.font='italic 900 66px Helvetica';c.fillText('GC',768,204);c.fillRect(721,211,91,5);
+    c.font='italic 900 66px Helvetica';c.fillText('CTC',768,204);c.fillRect(721,211,91,5);
     c.beginPath();c.arc(222,331,7,0,7);c.fill();
    }
   });

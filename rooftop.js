@@ -19,6 +19,8 @@ function polygon(c,d,color){
 }
 function badge(c,x,y,r){
  c.save();c.translate(x,y);c.scale(r,r);
+ const emblem=globalThis.document?.getElementById('ctcMark');
+ if(emblem?.naturalWidth){c.drawImage(emblem,-1,-1,2,2);c.restore();return}
  const ink='#133952',mint='#73eadb';
  for(const side of [-1,1]){
   c.save();c.scale(side,1);
@@ -72,8 +74,8 @@ function floor(c,rect){
  c.lineWidth=.095;c.strokeStyle='#faac5c';c.stroke();
  c.beginPath();c.arc(0,4.2,1.78,0,tau);c.fillStyle='#152f49b5';c.fill();
  badge(c,0,4.2,.72);
- c.fillStyle='#9adee7aa';c.textAlign='center';c.save();c.translate(0,16.18);c.scale(-.01,-.01);c.font='400 68px Anton,Impact,sans-serif';
- c.fillText('GHOST COURT',0,835,410);c.restore();
+ c.fillStyle='#9adee7aa';c.textAlign='center';c.save();c.translate(0,8.35);c.scale(.01,.01);c.font='400 68px Anton,Impact,sans-serif';
+ c.fillText('COURT TO CROWN',0,0,410);c.restore();
  // Narrow joints in the acrylic surface and long slanting fence shadows.
  for(let x=-7.5;x<=7.5;x+=1.5)rect(x,-1.6,.013,14,'#001c3430');
  for(let y=-1.6;y<=12.4;y+=1.5)rect(-7.5,y,15,.013,'#001c342b');
@@ -102,8 +104,8 @@ function rails(c,w,h){
   }
   if(i===1||i===2){badge(c,0,0,21);c.restore();continue}
   c.textAlign='center';c.textBaseline='middle';c.font='400 25px Anton,Impact,sans-serif';
-  c.fillStyle='#def1e8';c.fillText('GHOST',-34,1,62);
-  c.fillStyle='#91ffe7';c.fillText('COURT',36,1,65);c.restore();
+  c.fillStyle='#def1e8';c.fillText('COURT TO',-34,1,62);
+  c.fillStyle='#91ffe7';c.fillText('CROWN',36,1,65);c.restore();
  }
  for(let i=0;i<1024;i+=64){
   c.fillStyle='#09152d88';c.fillRect(i,4,1,50);c.fillStyle='#87b1bc44';c.fillRect(i+1,4,1,50);

@@ -12,7 +12,7 @@ function dress(player){
 let kicks=null,customBall=null,customID=0;
 /* Which photographed place belongs to which open court. */
 const SPOTS={rounds:{0:'sunset',1:'park',2:'bridge',8:'wharf',11:'amber',15:'square',19:'pier',22:'bund'},own:['sunset','park','bridge','bund'],
- at(practice,round,design,caption=''){return design?this.own[design[0]]:practice?'courtyard':caption.startsWith('GHOST   /')?'bund':this.rounds[round]||'courtyard'}};
+ at(practice,round,design,caption=''){return design?this.own[design[0]]:practice?'':caption.startsWith('CTC   /')?'bund':this.rounds[round]||'courtyard'}};
 let arena, lens, places, skies, court, dusk, view=[], viewKey='', gl, scene, cam, sun, W = 1, H = 1, me, ghost, ball, gball, trail = [], net, crowd, tubes = [], woof = [], cones = [], city, sparks, flash, hoop, skins;
 const canvas = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); return c; };
 const tex = (w, h, f) => { const t = new T.CanvasTexture(canvas(w, h, f)); t.anisotropy = 8; return t; };
@@ -249,7 +249,7 @@ const build = () => {
     c.fillStyle = '#3a3739'; c.fillRect(0, 0, w, w); c.fillStyle = '#17324a'; c.fillRect(X(-7.6), Z(-1.6), 15.2 * px, 14 * px); c.save(); c.beginPath(); c.rect(X(-7.6), Z(-1.6), 15.2 * px, 14 * px); c.clip();
     c.fillStyle = '#e4431d'; c.beginPath(); c.arc(X(0), Z(0), 6.75 * px, 0, 7); c.fill(); c.fillStyle = '#f0b429'; c.beginPath(); c.moveTo(X(-7.6), Z(7)); c.lineTo(X(-1), Z(12.4)); c.lineTo(X(-7.6), Z(12.4)); c.fill(); c.fillStyle = '#f2efe9'; c.beginPath(); c.moveTo(X(7.6), Z(5.2)); c.lineTo(X(7.6), Z(6.4)); c.lineTo(X(1.6), Z(12.4)); c.lineTo(X(.4), Z(12.4)); c.fill();
     c.save(); c.translate(X(0), Z(10.1)); c.fillStyle = '#f2efe9aa'; c.textAlign = 'center';
-    c.font = '400 55px Anton,Impact,sans-serif'; c.fillText('GHOST COURT', 0, 0, 3.15 * px); c.restore();
+    c.font = '400 55px Anton,Impact,sans-serif'; c.fillText('COURT TO CROWN', 0, 0, 3.15 * px); c.restore();
     c.fillStyle = '#17324a'; c.fillRect(X(-2.45), Z(-1.6), 4.9 * px, 5.8 * px); c.restore();
     c.strokeStyle = '#f2efe9'; c.lineWidth = 9; c.strokeRect(X(-7.6), Z(-1.6), 15.2 * px, 14 * px); c.strokeRect(X(-2.45), Z(-1.6), 4.9 * px, 5.8 * px); c.beginPath(); c.arc(X(0), Z(4.2), 1.8 * px, 0, Math.PI); c.moveTo(X(-6.6), Z(-1.6)); c.lineTo(X(-6.6), Z(1.4)); c.arc(X(0), Z(0), 6.75 * px, Math.PI - .21, .21, true); c.lineTo(X(6.6), Z(-1.6)); c.stroke();
     for (let i = 0; i < 9000; i++) { c.fillStyle = rnd() > .5 ? '#ffffff0b' : '#00000018'; const s = 1 + rnd() * 5; c.fillRect(rnd() * w, rnd() * w, s, s); } c.strokeStyle = '#2b292b66'; for (let i = 0; i < 130; i++) { c.lineWidth = 1 + rnd() * 4; const x = rnd() * w, y = rnd() * w; c.beginPath(); c.moveTo(x, y); c.lineTo(x + (rnd() - .5) * 150, y + (rnd() - .5) * 90); c.stroke(); }
@@ -263,7 +263,7 @@ const build = () => {
     c.fillStyle=u%128?'#ff7b344f':'#327c9c60';c.beginPath();c.moveTo(u,128);c.lineTo(u+106,0);c.lineTo(u+76,0);c.fill()
   }
   c.font = '400 italic 82px Anton,Impact,sans-serif'; c.lineWidth = 12; c.lineJoin = 'round'; for (let k = 0; k < 4; k++) { c.strokeStyle = '#17120f'; c.fillStyle = col[k % col.length]; c.strokeText(word[k % word.length], 100 + k * 510, 100); c.fillText(word[k % word.length], 100 + k * 510, 100); } }) })); m.userData.boundary=true;m.position.set(x, .575, z); m.rotation.y = ry; m.receiveShadow = true; scene.add(m); };
-  const words = ['NO MISS','GHOST','ON BEAT','SWISH'], cols = ['#f2efe9', '#f0b429', '#4fb3d9', '#ff5a2e'];
+  const words = ['NO MISS','CTC','ON BEAT','SWISH'], cols = ['#f2efe9', '#f0b429', '#4fb3d9', '#ff5a2e'];
   wall(19, 0, -2.6, 0, words, cols); wall(19, 0, 13.6, Math.PI, words, cols); wall(16.2, -9.5, 5.5, Math.PI / 2, words, cols); wall(16.2, 9.5, 5.5, -Math.PI / 2, words, cols);
   const fence = tex(64, 64, c => { c.strokeStyle = '#d9d3cc'; c.lineWidth = 3; c.beginPath(); c.moveTo(0, 0); c.lineTo(64, 64); c.moveTo(64, 0); c.lineTo(0, 64); c.stroke(); }), dark = new T.MeshLambertMaterial({ color: '#2a2729' });
   for (const [w, x, z, ry] of [[19, 0, -2.6, 0], [19, 0, 13.6, 0], [16.2, -9.5, 5.5, Math.PI / 2], [16.2, 9.5, 5.5, Math.PI / 2]]) { const t = fence.clone(); t.needsUpdate = true; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(w * 5, 14); const m = new T.Mesh(new T.PlaneGeometry(w, 2.8), new T.MeshBasicMaterial({ map: t, transparent: true, side: T.DoubleSide, opacity: .21, depthWrite: false })); m.position.set(x, 2.55, z); m.rotation.y = ry; scene.add(m); for (let k = 0; k <= 4; k++) { const o = new T.Mesh(new T.CylinderGeometry(.045, .045, 4, 8), dark), d = (k / 4 - .5) * w; o.position.set(ry ? x : x + d, 2, ry ? z + d : z); scene.add(o); } const r = new T.Mesh(new T.CylinderGeometry(.035, .035, w, 8), dark); r.position.set(x, 3.95, z); r.rotation.set(ry ? Math.PI / 2 : 0, 0, ry ? 0 : Math.PI / 2); scene.add(r); }
@@ -282,7 +282,7 @@ const build = () => {
     for(const [color,width] of [['#172842',24],['#fffdf5',14]]){
       c.strokeStyle=color;c.lineWidth=width;c.strokeRect(176,128,160,122);c.strokeRect(12,12,w-24,h-24);
     }
-    c.fillStyle='#ffffff';c.font='italic 900 34px Helvetica';c.fillText('GC',34,68);
+    c.fillStyle='#ffffff';c.font='italic 900 34px Helvetica';c.fillText('CTC',34,68,72);
     c.fillStyle='#152a42';c.fillRect(0,h-19,w,19);
     c.fillStyle='#effaff';c.font='italic 900 16px Helvetica';c.fillText('3×3',437,64);
     c.fillStyle='#d2eafb';c.fillRect(38,75,49,2);

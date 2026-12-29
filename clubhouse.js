@@ -22,7 +22,7 @@ window.Clubhouse=({S,p,tr,esc,button,online,go})=>{
  const row=(...els)=>'<div class="row35">'+els.join('')+'</div>';
  function page(title,body,lock=false){
   important=lock;
-  d.innerHTML='<header><b>GHOST COURT &nbsp; / &nbsp; '+ct('PLAYER ID','FICHA')+'</b>'+(lock?'':act('close','×','x35'))+'</header>'+
+  d.innerHTML='<header><b>COURT TO CROWN &nbsp; / &nbsp; '+ct('PLAYER ID','FICHA')+'</b>'+(lock?'':act('close','×','x35'))+'</header>'+
    '<h2 id="heading35">'+title+'</h2>'+body+'<p role="status" id="msg35"></p>';
   d.classList.toggle('team35',!!d.querySelector('.badge35'));
   if(!d.open)d.showModal();

@@ -45,7 +45,7 @@ function after(game,then){
   '<div class="sheet51">'+quote(1+n%2,won&&d<=2?line('close',0):line(won?'win':'loss',n))+
   '<p class="best51"><small>'+tr('Best on the floor','Lo mejor del partido')+'</small><b>'+esc(best?g.cast[best].name:S.name||tr('You','Tú'))+'</b><span>'+b.pts+' '+tr('points','puntos')+' · '+b.ast+' '+tr('assists','asistencias')+' · '+b.reb+' '+tr('rebounds','rebotes')+'</span></p>'+
   '<button type="button" class="go51" data-skip>'+tr('See the result','Ver el resultado')+'</button></div>';
- open(g.stage51?.us||'GHOST');Beat.cheer(won?'yes':'no',won?.5:.2);return true;
+ open(g.stage51?.us||'CTC');Beat.cheer(won?'yes':'no',won?.5:.2);return true;
 }
 function open(us){root.className=kind;root.hidden=false;World.room.enter(String(us).toUpperCase());document.body.classList.add('room51');live.overlay=frame;Beat.fx('whoosh',.6)}
 function close(){

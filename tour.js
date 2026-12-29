@@ -270,8 +270,10 @@ class Game{
   const f=this.dribbleCycle%1;
   return 4*f*(1-f);
  }
+ get touchShot(){return this.mode==='shoot'&&!this.rack&&!this.daily&&!this.rimLab&&!this.exhibition}
+ get chargeTime(){return this.range===1?.96:1.28}
  get period(){if(this.daily)return host.DailyCourt.spot(this).period;if(this.rimLab)return 1.65-.1*Math.floor(this.rimLab.rows.length/2);return this.mode==='handle'?this.handles.duration:1.55-this.diff*.29}
- get needle(){return (this.posTime/this.period)%1}
+ get needle(){if(this.touchShot&&this.charge!=null)return Math.min(1,Math.max(0,this.posTime-this.charge)/this.chargeTime);return (this.posTime/this.period)%1}
  get window(){return this.mode==='handle'?(.22+level(this.p,0)*.004)*form(this.p):this.width}
  get defenseWindow(){
   if(this.training)return .32*form(this.p);
@@ -302,7 +304,7 @@ class Game{
   const dir=key.endsWith('L')?-1:1,correct=dir===this.side;
   if(this.attack){
    if(key==='shoot'&&this.jump<0){this.jump=this.posTime;return true}
-   if(key.startsWith('cross')&&this.jump<0&&!this.read&&this.showLane){this.read=dir;this.cool=.18;this.say(correct?'cutoff':'beaten',.5);return true}
+   if(key.startsWith('cross')&&this.jump<0&&(!this.read||this.mode==='guard'&&this.read!==dir)&&this.showLane){this.read=dir;this.cool=.18;this.say(correct?'cutoff':'beaten',.5);return true}
    return false;
   }
   if(key.startsWith('cross')&&this.mode==='match'&&!this.drive){
@@ -417,6 +419,7 @@ class Game{
   // Reserve enough time for the previous bounce, even at the fastest pace.
   if(this.handles&&this.cool>this.period*.23)return;
   this.posTime+=dt;
+  if(this.mode==='guard'&&this.jump>=0&&this.posTime-this.jump>=.68)this.jump=-1;
   if(this.network)return;
   if(this.exhibition){this.autoPlay();return}
   if(this.attack){

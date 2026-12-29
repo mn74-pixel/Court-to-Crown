@@ -40,7 +40,7 @@ function picture({day,marks,lang,city}){
  });
  x.restore();
  x.textAlign='left';x.textBaseline='alphabetic';
- x.fillStyle='#ffcf6a';x.font='400 44px Anton,Impact,sans-serif';x.fillText('GHOST COURT',60,96);
+ x.fillStyle='#ffcf6a';x.font='400 44px Anton,Impact,sans-serif';const logo=document.getElementById('ctcMark');if(logo?.naturalWidth)x.drawImage(logo,60,51,55,55);x.fillText('COURT TO CROWN',128,96);
  x.fillStyle='#fff';x.font='400 76px Anton,Impact,sans-serif';x.fillText(es?'PISTA DEL DÍA':'DAILY COURT',60,196);
  x.fillStyle='#a9bdd3';x.font='600 30px Barlow,sans-serif';x.fillText(D.label(day,lang,true)+' · '+city,60,244);
  const score=String(D.total(marks));
@@ -128,16 +128,16 @@ function UI({p,S,tr,button,save}){
   if(!run.marks)return;
   const say=v=>{const el=at?.closest('section')?.querySelector('.note49');if(el)el.textContent=v};
   const url=root.DuelShare.address(location.href,D.code(run.day,run.marks));
-  const text='Ghost Court · '+title()+' '+D.label(run.day,S.lang)+' · '+D.total(run.marks)+'/'+D.MAX+'\n'+D.grid(run.marks);
+  const text='Court to Crown · '+title()+' '+D.label(run.day,S.lang)+' · '+D.total(run.marks)+'/'+D.MAX+'\n'+D.grid(run.marks);
   const copy=async()=>{
    try{await navigator.clipboard.writeText(text+'\n'+url);say(tr('Copied. Paste it in a chat.','Copiado. Pégalo en un chat.'))}
    catch{say(url)}
   };
   if(typeof navigator.share!=='function')return copy();
-  let data={title:'Ghost Court',text:text+'\n'+url};
+  let data={title:'Court to Crown',text:text+'\n'+url};
   try{
    const blob=await picture({...run,lang:S.lang,city:city(run.day)});
-   const files=[new File([blob],'ghost-court-daily.png',{type:'image/png'})];
+   const files=[new File([blob],'court-to-crown-daily.png',{type:'image/png'})];
    if(navigator.canShare?.({...data,files}))data={...data,files};
   }catch{}
   try{await navigator.share(data);say('')}

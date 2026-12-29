@@ -43,10 +43,10 @@
  }
  // Arrival, sender, subject, dialogue, two answers with reputation deltas.
  const events=[
- [1,'Marcus Reed','GHOST','Nobody signed us. What do we stand for?','Nadie nos fichó. ¿Qué defendemos?',['Play for the block','Jugar por el barrio',[12,6,0,6,0]],['Make headlines','Ser noticia',[4,-3,15,0,6]]],
+ [1,'Marcus Reed','CTC','Nobody signed us. What do we stand for?','Nadie nos fichó. ¿Qué defendemos?',['Play for the block','Jugar por el barrio',[12,6,0,6,0]],['Make headlines','Ser noticia',[4,-3,15,0,6]]],
  [3,'Damian Cross','King','You train on asphalt. We train to win.','Entrenáis en asfalto. Nosotros para ganar.',['Let the game answer','Hablar en la pista',[4,5,1,12,0]],['Call him out','Retarlo',[12,-3,14,-4,4]]],
  [5,'Marcus Reed','Academy','They trap the ball. Who takes the last shot?','Cierran al base. ¿Quién se juega la última?',['Trust Flash','Confiar en Flash',[3,13,0,7,0]],['Give it to me','Yo tiro',[8,-5,13,0,8]]],
- [6,'Orbit Sports','First deal','We want GHOST in the campaign. One face or the whole team?','Queremos a GHOST en la campaña. ¿Una cara o todo el equipo?',['Team deal','Contrato colectivo',[4,15,4,7,16]],['Solo deal','Contrato personal',[2,-15,21,-4,24]]],
+ [6,'Orbit Sports','First deal','We want CTC in the campaign. One face or the whole team?','Queremos a CTC en la campaña. ¿Una cara o todo el equipo?',['Team deal','Contrato colectivo',[4,15,4,7,16]],['Solo deal','Contrato personal',[2,-15,21,-4,24]]],
  [8,'Jay Carter','The offer','They offered me twice the money. Do you still need me?','Me ofrecen el doble. ¿Aún me necesitas?',['Keep Jay · share the bonus','Jay sigue · repartir prima',[6,18,0,9,-4]],['Let Jay go · Leo starts','Sale Jay · entra Leo',[4,-14,10,-6,16]]],
  [11,'Malik Johnson','On the road','We can afford one more stop. Film room or street court?','Nos queda una parada. ¿Vídeo o pista?',['Study our rivals','Estudiar al rival',[0,5,0,18,8]],['Host a local clinic','Dar una clase',[18,8,12,2,4]]],
  [14,'Court Radio','Live interview','Who carried the team this far?','¿Quién nos trajo hasta aquí?',['Credit the defense','Destacar la defensa',[7,14,4,7,7]],['My clutch shots','Mis tiros decisivos',[7,-10,17,-4,15]]],

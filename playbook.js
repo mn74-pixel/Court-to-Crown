@@ -7,7 +7,7 @@ const int=(x,n)=>Number.isInteger(x)&&x>=0&&x<=n;
 const vector=(v,max)=>Array.isArray(v)&&v.length===max.length&&max.every((m,i)=>int(v[i],m));
 const commands=['L','R','fake','pick','pass','shot','lob'];
 const paint=[['#6cffe0','#103852'],['#ff7444','#4c1638'],['#c9a0ff','#262156'],['#ffda67','#2c2230']];
-const blank=()=>({court:[0,0,0,0],title:'GHOST',gear:[0,0,0],king:0,team:[],log:[]});
+const blank=()=>({court:[0,0,0,0],title:'CTC',gear:[0,0,0],king:0,team:[],log:[]});
 function player(name,av,dna){
  return {n:/^[A-Za-z0-9]{1,10}$/.test(name)?name:'Rookie',av:av.slice(0,6),dna:dna.slice(0,4)};
 }

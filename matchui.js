@@ -266,7 +266,7 @@ function stop(){g=null;film=null;overlay=null;root.hidden=true;document.body.cla
 function photo(){
  if(!g||g.network||!pause.on||overlay)return;
  const d=document.createElement('dialog');d.id='camera51';
- d.innerHTML='<img alt="Ghost Court"><div><label>'+tr('Orbit','Girar')+'<input type="range" min="-180" max="180" value="35"></label><label>Zoom<input type="range" min="2" max="8" step=".1" value="3.6"></label><button>'+tr('Focus','Enfoque')+'</button><a download="Ghost-Court.png">'+tr('Save','Guardar')+'</a><button>'+tr('Back','Volver')+'</button></div>';
+ d.innerHTML='<img alt="Court to Crown"><div><label>'+tr('Orbit','Girar')+'<input type="range" min="-180" max="180" value="35"></label><label>Zoom<input type="range" min="2" max="8" step=".1" value="3.6"></label><button>'+tr('Focus','Enfoque')+'</button><a download="Court-to-Crown.png">'+tr('Save','Guardar')+'</a><button>'+tr('Back','Volver')+'</button></div>';
  document.body.append(d);const [az,z]=d.querySelectorAll('input'),[next,exit]=d.querySelectorAll('button');
  let i=g.owner,raf;
  function take(){

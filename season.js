@@ -45,7 +45,7 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost,resize,face
  const LAIR=[[1,1,1,3,1,0],[4,0,0,0,0,0],[2,2,2,2,2,0],[3,3,2,2,2,0]];
  const hideout=k=>{const x=Legend.secrets[k],d=LAIR[k];World.venue([0,0,0,0,1,2,4][d[0]],S.lang,tr(...x.name).toUpperCase(),false,-1,d);World.weather(x.weather)};
  const drills=()=>tr(['Crossover','Passing lanes','Spot shooting','On-ball defense'],['Cambio de mano','Líneas de pase','Tiro por zonas','Defensa al balón']);
- const tips=()=>tr(['Swipe ← → or tap on gold. Swipe ↓ for a dribble between the legs.','Find the teammate with a clear passing lane.','Shoot when the white marker reaches gold.','Slide to the arrow, then contest in the gold zone.'],['Desliza ← → o pulsa en dorado. Desliza ↓ para botar entre las piernas.','Busca al compañero con línea de pase libre.','Tira cuando el indicador llegue al dorado.','Muévete hacia la flecha y salta en la zona dorada.']);
+ const tips=()=>tr(['Swipe ← → or tap on gold. Swipe ↓ for a dribble between the legs.','Tap an open teammate or swipe left or right.','Hold to build power. Release in green.','Slide to the arrow, then contest in the gold zone.'],['Desliza ← → o pulsa en dorado. Desliza ↓ para botar entre las piernas.','Toca al jugador libre o desliza a cada lado.','Mantén pulsado y suelta en verde.','Muévete hacia la flecha y salta en la zona dorada.']);
  const coin=()=>'<b class="cash">◈ '+p.coins+'</b>';
  const button=(a,v,cls='',off=false)=>'<button data-do="'+a+'" class="'+cls+'" '+(off?'disabled':'')+'>'+v+'</button>';
  const journal=Journal({p,tr,button,esc,S});
@@ -181,7 +181,7 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost,resize,face
    game=g;paused=false;circuit=null;last=now();selected=-1;close=false;
    $('pause3').hidden=true;$('pauseGame').textContent='×';$('pauseGame').setAttribute('aria-label',tr('Leave game','Salir'));
    songs.run(true);show('run');lensUI(true);
-   World.venue(0,S.lang,'GHOST   /   LIVE',false,2);World.lineup(S.av,2,g);live.start(g);drawUI();
+   World.venue(0,S.lang,'CTC   /   LIVE',false,2);World.lineup(S.av,2,g);live.start(g);drawUI();
   },
   stop(){World.bench();game=null;paused=false;$('pause3').hidden=true;go('crew')}
  });
@@ -263,7 +263,7 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost,resize,face
   }
   $('tour').innerHTML=home.page(tab);
   CourtCoach.mount($('tour'),tab,tr,tab!=='band'&&tab!=='skills32'&&!incoming,incoming?tr('Pick one reply. The effect lasts for this season.','Elige una respuesta. Su efecto dura toda la temporada.'):null);
-  if(live){World.venue(0,S.lang,'GHOST   /   CREW',false,2);online.mount();return}
+  if(live){World.venue(0,S.lang,'CTC   /   CREW',false,2);online.mount();return}
   profileUI.paint();ui.paint($('tour'));
   const badge=$('tour').querySelector('.player27'),trim=Spotlight.items[p.spotlight.trim][4];
   if(badge&&trim){badge.style.borderColor=trim;badge.style.boxShadow='inset 4px 0 '+trim}
@@ -493,8 +493,8 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost,resize,face
   Beat.wake();courtMix();show('run');
   if(watch)World.venue(2,S.lang,'COMETS   /   WAVES');else if(game.daily)cityCourt(game.daily.day);else if(secret)hideout(secret-1);else court(i,train,true);
   World.lineup(S.av,i,game);drawUI();
-  if(game.live)scenes.before(game,{legend:p.legend,us:p.legend.name||p.club||S.name||'GHOST',place:secret?tr(...Legend.secrets[secret-1].name):careerCourts[i][0],chapter:!secret&&!(i%5)&&i===p.round?i/5:null});
-  if(!train&&!watch&&!game.live)broadcast.introduce(game,Destinations.at(i,S.lang).label,careerCourts[i][0],p.club||'GHOST',game.rival,game.playIn?tr('Play-in · 7','Repesca · 7'):title(i));
+  if(game.live)scenes.before(game,{legend:p.legend,us:p.legend.name||p.club||S.name||'CTC',place:secret?tr(...Legend.secrets[secret-1].name):careerCourts[i][0],chapter:!secret&&!(i%5)&&i===p.round?i/5:null});
+  if(!train&&!watch&&!game.live)broadcast.introduce(game,Destinations.at(i,S.lang).label,careerCourts[i][0],p.club||'CTC',game.rival,game.playIn?tr('Play-in · 7','Repesca · 7'):title(i));
  }
  function end(){
   if(game.exhibition){World.bench();show('recap');return}
@@ -583,21 +583,22 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost,resize,face
    const move=def?tr('Slide','Cerrar'):tr('Cross','Cambio'),feed=tr('Pass','Pase');
    const btn=(k,v,hot=false)=>'<button data-key="'+k+'" class="'+(hot?'accent':'')+'">'+v+'</button>';
    const primary=g.daily?tr('Shoot','Tirar')+' · +'+(DailyCourt.BALLS-g.daily.used+(g.phase==='air'?1:0)):g.rack?tr('Shoot','Tirar')+' · '+(g.rack.length<6?1:2):def?tr('Contest','Saltar'):g.canDunk?tr('Finish · 1','Finalizar · 1'):tr('Shoot','Tirar')+' · '+g.range;
-   const canMove=!shoot&&!pass&&(def||!g.drive)&&(!def||!g.read)&&g.jump<0;
+   const canMove=!shoot&&!pass&&(def||!g.drive)&&(!def||!g.read||g.mode==='guard')&&g.jump<0;
    const canPass=!def&&!handle&&!shoot;
-   if(handle)handlesUI(g);else $('keys3').innerHTML=(canPass?'<div>'+btn('passL','↖ '+feed,g.side<0)+btn('passR',feed+' ↗',g.side>0)+'</div>':'')+'<div>'+(canMove?btn('crossL','← '+move,g.showLane&&g.side<0):'')+(!handle&&!pass?btn('shoot',primary):'')+(canMove?btn('crossR',move+' →',g.showLane&&g.side>0):'')+'</div>';
+   if(handle)handlesUI(g);else $('keys3').innerHTML=(canPass?'<div>'+btn('passL','↖ '+feed,g.side<0)+btn('passR',feed+' ↗',g.side>0)+'</div>':'')+'<div>'+(canMove?btn('crossL','← '+move,g.showLane&&g.side<0):'')+(!handle&&!pass?btn('shoot',g.touchShot?tr('Hold to shoot','Mantén para tirar')+' · '+g.range:primary):'')+(canMove?btn('crossR',move+' →',g.showLane&&g.side>0):'')+'</div>';
    if(def&&!g.showLane)for(const btn of $('keys3').querySelectorAll('[data-key^="cross"]'))btn.disabled=true;
    $('keys3').classList.toggle('locked',g.phase!=='live'||g.jump>=0);
    set('us3',handle?tr('Correct','Aciertos'):g.training?drills()[T.drill.indexOf(g.mode)]:S.name);
    set('them3',g.training?tr('Streak','Racha'):g.rival);
    $('hud3').classList.toggle('def',def);
    $('track3').hidden=pass;
+   $('dock3').classList.toggle('power55',!!g.touchShot);
   }
-  const pos=def?Math.min(1,g.posTime/g.delay):g.flight?.pin??g.needle;
+  const pos=def?Math.min(1,g.posTime/g.delay):g.flight?.pin??(g.touchShot&&g.charge==null?0:g.needle);
   const width=def?g.defenseWindow/g.delay:g.window*2;
   $('zone3').style.width=100*width+'%';$('zone3').style.left=100*(def?1-width:g.center-width/2)+'%';
   $('pin3').style.left=100*pos+'%';
-  $('dock3').classList.toggle('hit31',g.phase==='live'&&(def?pos>=1-width:g.dist<=g.window));
+  $('dock3').classList.toggle('hit31',g.phase==='live'&&(def?pos>=1-width:Math.abs(pos-g.center)<=g.window));
   $('count3').classList.toggle('urgent31',!g.training&&g.sc<=4);
   if(g.daily){
    const row=daily49.strip(g);
@@ -636,6 +637,9 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost,resize,face
   if(g.phase==='air')instruction=g.flight?.path?.layup?tr('Off the glass','A tablero'):g.flight?.path?.dunk?tr('Dunk!','¡Mate!'):tr('Shot up','Lanzamiento');
   if(g.phase==='catch')instruction=g.lastPass.ok?tr('Catch','Recepción'):tr('Intercepted','Intercepción');
   if(g.phase==='pass')instruction=tr('Pass','Pase');
+  if(g.phase==='live'&&g.touchShot)instruction=g.charge==null?tr('Hold · release in green','Mantén · suelta en verde'):pos<g.center-width/2?tr('Build power…','Carga…'):pos>g.center+width/2?tr('Too strong','Demasiada fuerza'):tr('Release!','¡Suelta!');
+  if(g.phase==='live'&&pass)instruction=tr('Tap teammate or swipe ','Toca o desliza ')+dir;
+  if(g.phase==='live'&&g.mode==='guard'&&g.jump>=0)instruction=tr('Landing…','Aterrizando…');
   if(!handle)set('guide3',instruction);
   lens.classList.toggle('flight',g.phase==='air');
   if(g.daily)return daily49.hud(g,set);
@@ -674,7 +678,7 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost,resize,face
   if(b&&bench.open)bench.close();
   if(!b&&(lost()||!current()))return;
   if(!b)Beat.wake();
-  live.release();songs.pause(b);swipe=null;paused=b;activeUntil=0;last=now();music=last;$('pause3').hidden=!b;save()
+  cancelCharge();live.release();songs.pause(b);swipe=null;paused=b;activeUntil=0;last=now();music=last;$('pause3').hidden=!b;save()
  }
  $('pauseGame').onclick=()=>pause(true);$('resume3').onclick=()=>pause(false);
  $('leave3').onclick=()=>{if(game.training)end();else{World.bench();go('tour')}};
@@ -691,11 +695,31 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost,resize,face
  }
  // Resolve a swipe once, as the finger crosses the threshold, not on release.
  const pad=$('stage');
- let swipe=null;
+ let swipe=null,held=null;
+ function cancelCharge(){
+  if(held)held.g.charge=null;
+  held=null;
+ }
+ function hold(id){
+  if(held||paused||!game?.touchShot||game.phase!=='live'||$('run').hidden)return;
+  held={g:game,id,seq:game.sequence};
+  game.charge=game.posTime;
+ }
+ function release(id,ok){
+  if(!held||held.id!==id)return;
+  const h=held;
+  if(ok&&h.g===game&&game.sequence===h.seq&&game.phase==='live')act('shoot');
+  cancelCharge();
+ }
+ window.addEventListener('pointerup',e=>release(e.pointerId,true),true);
+ window.addEventListener('pointercancel',e=>release(e.pointerId,false),true);
+ window.addEventListener('blur',cancelCharge);
+
  pad.addEventListener('pointerdown',e=>{
   if(!game||game.live||game.exhibition||broadcast.showing||paused||$('run').hidden||!e.isPrimary||e.button!==0||e.target.closest('button'))return;
   const film=game.rimLab?.review;
   if(!film&&game.phase!=='live')return;
+  if(game.touchShot){hold(e.pointerId);pad.setPointerCapture(e.pointerId);return}
   swipe={id:e.pointerId,x:e.clientX,y:e.clientY,film,rep:game.reps,sequence:game.sequence};
   pad.setPointerCapture(e.pointerId);
  });
@@ -711,6 +735,7 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost,resize,face
   if(Math.max(Math.abs(dx),Math.abs(dy))<24)return;
   const {rep,sequence}=swipe;swipe=null;
   if(!game||game.sequence!==sequence||game.reps!==rep||paused||$('run').hidden||game.phase!=='live')return;
+  if(game.mode==='pass'&&Math.abs(dx)>=20){act(dx<0?'passL':'passR');return}
   const horizontal=Math.abs(dx)>Math.abs(dy)*1.12;
   if(!game.handles&&!$('keys3').querySelector('[data-key="'+(horizontal?dx<0?'crossL':'crossR':'shoot')+'"]:not(:disabled)'))return;
   if(horizontal)act(dx<0?'crossL':'crossR');
@@ -719,12 +744,22 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost,resize,face
  pad.addEventListener('pointermove',move);
  for(const type of ['pointerup','pointercancel','lostpointercapture'])pad.addEventListener(type,e=>{
   if(type==='pointerup')move(e);
+  if(type==='pointerup'&&swipe?.id===e.pointerId&&game?.mode==='pass'&&game.phase==='live'&&game.sequence===swipe.sequence&&game.reps===swipe.rep){
+   const r=pad.getBoundingClientRect();
+   let best=Infinity,key='';
+   game.recipients.forEach((j,i)=>{
+    const a=World.spot(j,1.1);if(!a?.seen)return;
+    const d=Math.hypot(a.x+r.left-e.clientX,(a.y+r.top-e.clientY)*.63);
+    if(d<best&&d<Math.max(45,r.width*.105)){best=d;key=i?'passR':'passL'}
+   });
+   if(key)act(key);
+  }
   if(swipe?.id===e.pointerId)swipe=null;
  });
- $('keys3').addEventListener('pointerdown',e=>{const b=e.target.closest('[data-key]');if(b){e.preventDefault();act(b.dataset.key)}});
+ $('keys3').addEventListener('pointerdown',e=>{const b=e.target.closest('[data-key]');if(b){e.preventDefault();if(game?.touchShot&&b.dataset.key==='shoot'){hold(e.pointerId);b.setPointerCapture(e.pointerId)}else act(b.dataset.key)}});
  $('keys3').onclick=e=>{const k=e.target.closest('[data-key]')?.dataset.key;if(!e.detail&&k)act(k)};
- window.addEventListener('keydown',e=>{if($('run').hidden||e.repeat||e.metaKey||e.ctrlKey||e.altKey||stale)return;if(game.rimLab?.review&&e.code!=='Escape')return;if(bench.open||game.exhibition&&e.code!=='Escape'||e.target===switcher&&e.code==='Space')return;if(e.code==='Escape'){pause(!paused);return}if(game.live){if(!paused&&live.key(e,true))e.preventDefault();return}const k={KeyA:'crossL',KeyD:'crossR',KeyQ:'passL',KeyE:'passR',Space:'shoot',ArrowLeft:'crossL',ArrowRight:'crossR'}[e.code];if(k&&!paused){e.preventDefault();act(k)}});
- window.addEventListener('keyup',e=>{if(live.on)live.key(e,false)});
+ window.addEventListener('keydown',e=>{if($('run').hidden||e.repeat||e.metaKey||e.ctrlKey||e.altKey||stale)return;if(game.rimLab?.review&&e.code!=='Escape')return;if(bench.open||game.exhibition&&e.code!=='Escape'||e.target===switcher&&e.code==='Space')return;if(e.code==='Escape'){pause(!paused);return}if(game.live){if(!paused&&live.key(e,true))e.preventDefault();return}const k={KeyA:'crossL',KeyD:'crossR',KeyQ:'passL',KeyE:'passR',Space:'shoot',ArrowLeft:'crossL',ArrowRight:'crossR'}[e.code];if(k&&!paused){e.preventDefault();if(game?.touchShot&&k==='shoot')hold('Space');else act(k)}});
+ window.addEventListener('keyup',e=>{if(e.code==='Space')release('Space',true);if(live.on)live.key(e,false)});
  document.addEventListener('visibilitychange',()=>{
   if(tab==='crew'&&($('tour').hidden===false||game?.network))return;
   if(document.hidden){activeUntil=0;if(!$('run').hidden)pause(true);save()}

@@ -51,7 +51,7 @@ window.CompetitionDesk=({tr:t,esc,act,page,api,remote,open,enterRoom,message})=>
    const action=join?button('lineup:'+f.id,t('Join match','Jugar'),'primary35'):
     owner&&incoming&&!f.accepted?button('acceptGame:'+f.id,t('Accept','Aceptar'),'primary35'):'';
    const cancel=owner&&!f.room?button('cancelGame:'+f.id,incoming&&!f.accepted?t('Decline','Rechazar'):t('Cancel','Cancelar')):'';
-   return tile(emblem(r?.title||'GC',id),name(id),status,previous?'':rows(action,cancel));
+   return tile(emblem(r?.title||'CTC',id),name(id),status,previous?'':rows(action,cancel));
   }).join('');
   const available=clubs.filter(r=>r.id!==club&&!fixtures.some(f=>f.home===r.id||f.away===r.id));
   const options=available.map(r=>tile(emblem(r.title,r.id),esc(r.title),r.wins+t(' W',' V')+' · '+(r.games-r.wins)+t(' L',' D')+' · #'+r.id.slice(0,5).toUpperCase(),

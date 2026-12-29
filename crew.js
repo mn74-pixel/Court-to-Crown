@@ -45,11 +45,11 @@ window.CourtCrew=(()=>{
   const opt=(key,label,on)=>'<button aria-pressed="'+on+'" data-do="'+key+'">'+label+'</button>';
   function entrance(){
    const launch=tr('Create room','Crear sala');
-   const h='<div class="intro28"><div><small>GHOST COURT &nbsp; / &nbsp; '+tr('FRIENDLIES','AMISTOSOS')+'</small><h2>'+tr('Play with friends','Juega con amigos')+'</h2></div><b>'+capacity+'×'+capacity+'</b></div>';
+   const h='<div class="intro28"><div><small>COURT TO CROWN &nbsp; / &nbsp; '+tr('FRIENDLIES','AMISTOSOS')+'</small><h2>'+tr('Play with friends','Juega con amigos')+'</h2></div><b>'+capacity+'×'+capacity+'</b></div>';
    const fallback=duels();
    if(location.hostname.endsWith('.github.io'))return h+'<p class="sub">'+tr('Open the online court for live games. Your career stays here.','Abre la cancha online para jugar en directo. Tu carrera se queda aquí.')+'</p><a class="open29" href="https://ghost-court.onrender.com/" rel="noreferrer">'+tr('Open online court','Abrir cancha online')+' ↗</a>'+fallback+button('tour',tr('← Play solo','← Jugar solo'));
    if(!connected)return h+'<p class="sub">'+(connected===null?tr('Checking server…','Buscando servidor…'):tr('Live rooms need the game server. This copy supports solo games and replay challenges.','Las salas necesitan el servidor. Aquí puedes jugar solo o compartir repeticiones.'))+'</p>'+(connected===false?button('check28',tr('Retry connection','Reconectar'))+fallback:'')+button('tour',tr('← Play solo','← Jugar solo'));
-   if(!friends)return '<div class="intro28"><div><small>GHOST COURT / ONLINE</small><h2>'+tr('Find a game','Buscar partido')+'</h2></div></div>'+
+   if(!friends)return '<div class="intro28"><div><small>COURT TO CROWN / ONLINE</small><h2>'+tr('Find a game','Buscar partido')+'</h2></div></div>'+
     button('quick29',tr('Quick match · 1×1','Partido rápido · 1×1')+' ↗','go play28',busy)+
     '<small>'+tr('Auto-start with another player. Equal skills, no nickname or chat.','Inicio automático con otro jugador. Mismo nivel, sin apodos ni chat.')+'</small>'+
     button('friends29',tr('Play with friends','Jugar con amigos')+' · 1×1 / 2×2 / 3×3','',busy)+
