@@ -30,7 +30,7 @@ function pocket(zipped){
   const files=await FilesetResolver.forVisionTasks('face');
   for(const key of ['wasmLoaderPath','wasmBinaryPath'])files[key]=await url(files[key]);
   const modelAssetBuffer=new Uint8Array(await (await fetch(await url('models/pose_lite.bin'))).arrayBuffer());
-  return PoseLandmarker.createFromOptions(files,{baseOptions:{modelAssetBuffer,delegate:'CPU'},runningMode:'VIDEO',numPoses:1});
+  return PoseLandmarker.createFromOptions(files,{baseOptions:{modelAssetBuffer,delegate:'CPU'},runningMode:'VIDEO',numPoses:1,minPoseDetectionConfidence:.43,minPosePresenceConfidence:.43,minTrackingConfidence:.61});
  }
  return {url,pose};
 }

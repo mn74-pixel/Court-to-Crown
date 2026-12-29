@@ -4,8 +4,8 @@
 <defs><clipPath id="ball"><circle cx="72" cy="72" r="72"/></clipPath></defs>
 <g clip-path="url(#ball)">
 <circle cx="72" cy="72" r="72" fill="#ffc21b"/>
-<path stroke="#090a0d" stroke-width="5" fill="none" d="M72 0V37M72 119v26M16 12Q58 35 32 74M128 12Q86 35 112 74M8 126Q72 98 136 126"/>
+<path stroke="#090a0d" stroke-width="5" fill="none" d="M72 0V37M72 116v29M16 12Q47 29 40 62M128 12Q97 29 104 62M12 116H132"/>
 <g fill="#090a0d">
 <circle cx="17" cy="61" r="6.5"/><circle cx="127" cy="61" r="6.5"/><circle cx="72" cy="46" r="6.5"/>
-<path d="M14 62L27.5 98Q15 102 5 108L10 115Q72 87 134 115L139 108Q129 102 116.5 98L130 62L124 61Q107 84 100 84Q92 84 74 46H70Q52 84 44 84Q37 84 20 61Z"/>
+<path d="M14 62L29 105H115L130 62L124 61Q107 84 100 84Q92 84 74 46H70Q52 84 44 84Q37 84 20 61Z"/>
 </g></g></svg>

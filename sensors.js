@@ -43,16 +43,16 @@ window.WorkoutSensors={async capture({kind,signal,video,canvas,update,fail,statu
  const {FilesetResolver,PoseLandmarker}=await import('./face/vision_bundle.js?v=12');
  const files=await FilesetResolver.forVisionTasks('./face');
  if(signal.aborted)return;
- model=await PoseLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:'models/pose_lite.bin',delegate:'CPU'},runningMode:'VIDEO',numPoses:1});
+ model=await PoseLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:'models/pose_lite.bin',delegate:'CPU'},runningMode:'VIDEO',numPoses:1,minPoseDetectionConfidence:.43,minPosePresenceConfidence:.43,minTrackingConfidence:.61});
  if(signal.aborted){model.close();return}
  const counter=tracker||new RepTracking(kind);
  const feed=document.createElement('canvas'),ctx=feed.getContext('2d',{alpha:false});
  const overlay=canvas.getContext('2d');
- const draw=CaptureGuide.paint(),nextFrame=CaptureGuide.frames(video,signal);
+ const recover=CaptureGuide.recovery(),draw=CaptureGuide.paint(),nextFrame=CaptureGuide.frames(video,signal);
  let dim=0,missing=null,check=0,stalled=false;
  const track=stream.getVideoTracks()[0];
  const reset=()=>{
-  counter.reset();overlay.clearRect(0,0,canvas.width,canvas.height);missing=null;dim=0;
+  recover.reset();counter.reset();overlay.clearRect(0,0,canvas.width,canvas.height);missing=null;dim=0;
   stalled=true;
   if(!signal.aborted)update({tracked:false,cue:'signal',count:0});
  };
@@ -75,13 +75,13 @@ window.WorkoutSensors={async capture({kind,signal,video,canvas,update,fail,statu
   const w=Math.round(video.videoWidth*scale),h=Math.round(video.videoHeight*scale);
   if(!Number.isFinite(w+h)||!w||!h)return;
   if(w!==feed.width||h!==feed.height){
-   counter.reset();
+   recover.reset();counter.reset();
    canvas.width=feed.width=w;canvas.height=feed.height=h;
   }
   try{
-   ctx.drawImage(video,0,0,w,h);
-   const p=model.detectForVideo(feed,t).landmarks[0];
+   const p=recover.detect(ctx,video,w,h,model,t);
    const result=counter.frame(t,p,w,h);
+   recover.observe(t,result.tracked||result.count);
    draw(overlay,p,w,h,result.tracked&&(kind!==1||result.ready),t);
    if(result.tracked||result.count){missing=null;dim=0}
    else{

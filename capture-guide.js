@@ -89,5 +89,29 @@ function frames(video,signal,clock=()=>performance.now()){
   prior=video.currentTime;return prior;
  };
 }
-root.CaptureGuide={paint,advice,frames};
+// Retry with a margin around the entire frame if the detector loses its crop.
+// Keep a successful crop stable. Never pass synthetic or cached joints to scoring.
+function recovery(){
+ let margin=0,since=null;
+ return {
+  reset(){margin=0;since=null},
+  observe(t,ok){
+   if(ok){since=null;return}
+   since??=t;
+   if(t-since>=420){margin=margin?0:.09;since=t}
+  },
+  detect(ctx,source,w,h,model,t){
+   const m=margin,s=1-2*m;
+   if(m){ctx.fillStyle='#444';ctx.fillRect(0,0,w,h)}
+   ctx.drawImage(source,w*m,h*m,w*s,h*s);
+   const p=model.detectForVideo(ctx.canvas,t).landmarks[0];
+   if(!m||!p)return p;
+   return p.map(a=>{
+    const x=(a.x-m)/s,y=(a.y-m)/s;
+    return {...a,x,y,z:a.z/s,visibility:x<0||y<0||x>1||y>1?0:a.visibility};
+   });
+  }
+ };
+}
+root.CaptureGuide={paint,advice,frames,recovery};
 })(globalThis);

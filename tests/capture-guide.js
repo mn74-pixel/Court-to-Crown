@@ -65,3 +65,15 @@ console.log('Frame identity, hoop alignment, occlusion, motion, stance and signa
  camera.paused=true;total++;assert.equal(poll(),undefined);
  session.abort();camera.paused=false;assert.equal(poll(),undefined);
 }
+{
+ const recovery=CaptureGuide.recovery(), input={x:.295,y:.705,z:.082,visibility:1};
+ const model={detectForVideo:()=>({landmarks:[[input,{...input,x:.02}]]})};
+ const ctx={drawImage(){},fillRect(){}};
+ const detect=()=>recovery.detect(ctx,{},360,640,model,500);
+ recovery.observe(0,false);recovery.observe(450,false);
+ const [p,edge]=detect();
+ assert(Math.abs(p.x-.25)<1e-6&&Math.abs(p.y-.75)<1e-6&&edge.visibility===0);
+ recovery.observe(550,true);assert.equal(detect()[0].x,p.x);
+ recovery.reset();assert.equal(detect()[0].x,input.x);
+ model.detectForVideo=()=>({landmarks:[]});assert.equal(detect(),undefined);
+}
