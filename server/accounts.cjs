@@ -10,6 +10,7 @@ function ensure(ok,code='invalid',status=400){
  if(!ok)throw Object.assign(Error(code),{publicCode:code,status});
 }
 const competition=require('./competition.cjs');
+const studio=require('./studio.cjs');
 const schema=`
  CREATE TABLE IF NOT EXISTS gc_clubs(
   id uuid PRIMARY KEY, title text NOT NULL, owner_id uuid UNIQUE NOT NULL,
@@ -23,7 +24,7 @@ const schema=`
  CREATE TABLE IF NOT EXISTS gc_sessions(
   digest text PRIMARY KEY, player uuid REFERENCES gc_players(id) ON DELETE CASCADE NOT NULL,
   expires timestamptz NOT NULL);
- CREATE INDEX IF NOT EXISTS gc_expiry ON gc_sessions(expires);`+competition.schema;
+ CREATE INDEX IF NOT EXISTS gc_expiry ON gc_sessions(expires);`+competition.schema+studio.schema;
 const normalize=d=>{
  ensure(d?.world?.journey&&Array.isArray(d.world.practice)&&d.world.practice.length===4);
  try{return CareerData.pack(d.player,d.world,d.league,d.done)}catch{ensure(false)}
@@ -66,16 +67,18 @@ function accounts({pool,origin,visitor,findGame,play}){
     await q('DELETE FROM gc_sessions WHERE digest=$1',session);
     return {token:'',body:{}};
    }
-   if(competition.ops.includes(op)||['found','join','invite','remove','transfer','leave','delete','play'].includes(op))
+   if(studio.ops.includes(op)||competition.ops.includes(op)||['found','join','invite','remove','transfer','leave','delete','play'].includes(op))
     await q('SELECT pg_advisory_xact_lock(353510)');
    [p]=await q('SELECT p.* FROM gc_players p JOIN gc_sessions s ON p.id=s.player WHERE digest=$1 AND expires>now() FOR UPDATE OF p',session);
    ensure(p&&m.id===p.id,'session',401);
+   if(studio.ops.includes(op))return {body:await studio.handle(q,p,m,ensure)};
    if(competition.ops.includes(op))return {body:await competition.handle(q,p,m,{findGame,play})};
    if(op==='save'){
     const data=normalize(m.data);
     // A lost response or a different JSON key order must not create a false conflict.
     if(isDeepStrictEqual(p.data,data))return {body:{rev:p.rev,updated:p.updated}};
     ensure(m.rev===p.rev,'conflict',409);
+    await studio.credit(q,p,data);
     [p]=await q('UPDATE gc_players SET rev=rev+1,data=$1,updated=now() WHERE id=$2 RETURNING *',data,p.id);
     return {body:{rev:p.rev,updated:p.updated}};
    }

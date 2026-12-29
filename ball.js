@@ -26,6 +26,8 @@ const bounce = (b, nx, ny, nz, deep, e) => {
   return -vn;
 };
 
+// A hard impact compresses the ball more. Small bounces die out instead of chattering.
+const floorReturn=speed=>clamp(.801-.009*speed,.66,.79)*clamp(speed/.85,0,1);
 const step = (b, g, hit) => {
   const { p, v, w } = b; for (let i = 0; i < 3; i++) p[i] += v[i] * DT;
   p[1]-=.5*g*DT*DT;v[1]-=g*DT;
@@ -40,7 +42,7 @@ const step = (b, g, hit) => {
   for (const o of BOXES) {
     const x = p[0] - o.c[0], y = p[1] - o.c[1], z = p[2] - o.c[2], a = x - clamp(x, -o.h[0], o.h[0]), c = y - clamp(y, -o.h[1], o.h[1]), f = z - clamp(z, -o.h[2], o.h[2]), l = Math.hypot(a, c, f);
     if (l > 0 && l < BALL) hit(o.kind, bounce(b, a / l, c / l, f / l, BALL - l, o.e)); }
-  if (p[1] < BALL) hit('floor', bounce(b, 0, 1, 0, BALL - p[1], .74));
+  if (p[1] < BALL) hit('floor', bounce(b, 0, 1, 0, BALL - p[1], floorReturn(-v[1])));
   for (const [ax, s, at] of WALLS) { const deep = BALL + at - s * p[ax]; if (deep > 0 && p[1] < 4) hit('wall', bounce(b, ax ? 0 : s, 0, ax ? s : 0, deep, .5)); }
   /* the net is a funnel: it slows the ball, stops its way sideways and lets it drop out at the bottom */
   d = Math.hypot(p[0], p[2]); const depth = (RIM_Y - p[1]) / NET;
@@ -153,19 +155,30 @@ function courtShot(x,z,f){
 // Two ballistic arcs meet at BALL above the floor. Solve the impact time
 // from the restitution constraint, including different release/catch heights.
 function bouncePass(from,to,duration){
- const a=from.y-BALL,b=to.y-BALL,e=.74;
+ const a=from.y-BALL,b=to.y-BALL;
  let lo=0,hi=duration;
  for(let i=0;i<18;i++){
   const t=(lo+hi)/2,r=duration-t;
-  if(e*(a/t+4.905*t)>b/r+4.905*r)lo=t;else hi=t;
+  const speed=a/t+4.905*t;
+  if(floorReturn(speed)*speed>b/r+4.905*r)lo=t;else hi=t;
  }
  const impact=(lo+hi)/2;
- return {impact,at(out,t){
-  const u=clamp(t,0,duration),q=u/duration,dt=u-impact;
+ // Solve horizontal release speed for an exact catch after a friction impulse.
+ const dx=to.x-from.x,dz=to.z-from.z,length=Math.hypot(dx,dz),r=duration-impact;
+ const speed=a/impact+4.905*impact,cap=GRIP*(1+floorReturn(speed))*speed;
+ const slip=.4*(1-.28),v=Math.min(length/(duration-slip*r),(length+cap*r)/duration);
+ const loss=Math.min(slip*v,cap),spin=.28*v/BALL;
+ const axis=length?[dz/length,0,-dx/length]:[1,0,0];
+ return {impact,axis,angle(t){
+  const u=clamp(t,0,duration);
+  return spin*u+Math.max(0,u-impact)*loss/(HOLLOW*BALL);
+ },at(out,t){
+  const u=clamp(t,0,duration),dt=u-impact;
+  const q=length?(v*u-loss*Math.max(0,dt))/length:0;
   const vy=dt<0?-a/impact-4.905*impact:b/(duration-impact)+4.905*(duration-impact);
   out.set(from.x+(to.x-from.x)*q,BALL+dt*(vy-4.905*dt),from.z+(to.z-from.z)*q);
   return out;
  }};
 }
-root.BallSim = { release,bouncePass,passAt,courtShot,fly, BALL, RIM_Y, RING, NET, LIFT, SEC, END };
+root.BallSim = { floorReturn,release,bouncePass,passAt,courtShot,fly, BALL, RIM_Y, RING, NET, LIFT, SEC, END };
 })(typeof window === 'undefined' ? globalThis : window);

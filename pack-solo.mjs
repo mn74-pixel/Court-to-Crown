@@ -1,0 +1,72 @@
+// Optional, reproducible single-file edition. The regular site has no build step.
+import {readFileSync,writeFileSync} from 'node:fs';
+import {resolve} from 'node:path';
+import {gzipSync} from 'node:zlib';
+const output=process.argv[2];
+if(!output||!output.endsWith('.html'))throw Error('Provide a new .html file name');
+const raw=file=>readFileSync(resolve(import.meta.dirname,file.split('?')[0]));
+const read=file=>raw(file).toString('utf8');
+const script=s=>'<script>'+s.replace(/<\/script/gi,'<\\/script')+'</script>';
+function change(s,old,n){
+ if(!s.includes(old))throw Error('Missing source anchor '+old);
+ return s.replace(old,()=>n);
+}
+// Inflate only the model and the particular WASM flavor this device uses.
+// Object URLs are scoped to this page. No upload or network model fetches.
+function pocket(zipped){
+ const entries=new Map();
+ async function inflate(name){
+  const bytes=Uint8Array.from(atob(zipped[name]),s=>s.charCodeAt(0));
+  const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+  const blob=await new Response(stream).blob();
+  return URL.createObjectURL(blob.slice(0,blob.size,name.endsWith('.wasm')?'application/wasm':name.endsWith('.js')?'text/javascript':'application/octet-stream'));
+ }
+ function url(name){
+  if(!entries.has(name))entries.set(name,inflate(name).catch(e=>{entries.delete(name);throw e}));
+  return entries.get(name);
+ }
+ async function pose(){
+  const {FilesetResolver,PoseLandmarker}=await import(await url('face/vision_bundle.js'));
+  const files=await FilesetResolver.forVisionTasks('face');
+  for(const key of ['wasmLoaderPath','wasmBinaryPath'])files[key]=await url(files[key]);
+  const modelAssetBuffer=new Uint8Array(await (await fetch(await url('models/pose_lite.bin'))).arrayBuffer());
+  return PoseLandmarker.createFromOptions(files,{baseOptions:{modelAssetBuffer,delegate:'CPU'},runningMode:'VIDEO',numPoses:1});
+ }
+ return {url,pose};
+}
+const assets=['face/vision_bundle.js','models/pose_lite.bin','bounce.js'];
+for(const name of ['vision_wasm_internal','vision_wasm_nosimd_internal']){
+ for(const ext of ['js','wasm'])assets.push('face/'+name+'.'+ext);
+}
+const archive=Object.fromEntries(assets.map(f=>[f,gzipSync(raw(f),{level:6}).toString('base64')]));
+const faces=['portrait','mimic','byhand','matte','brush','toon','draw-face'];
+const licenses=['three-LICENSE.txt','fonts/anton-OFL.txt','fonts/barlow-OFL.txt','face/LICENSE.txt'].map(read).join('\n');
+let page=read('index.html').replace(/<link rel="preload"[^>]+>/g,'');
+page=change(page,'<title>Ghost Court</title>','<title>Ghost Court · District</title>');
+page=change(page,'<script src="vault.js',script('window.CourtPocket=('+pocket.toString()+')('+JSON.stringify(archive)+');')+
+ faces.map(k=>script(read('face/'+k+'.js'))).join('\n')+'<script src="vault.js');
+page=page.replace(/<script src="([\w.-]+\.js\?v=[\d.]+)"><\/script>|<link rel="stylesheet" href="([\w.-]+\.css\?v=[\d.]+)">/g,(_,js,css)=>{
+ if(css)return '<style>'+read(css)+'</style>';
+ let src=read(js);
+ if(js.startsWith('sensors.js?')){
+  const a=src.indexOf(' const {FilesetResolver'),b=src.indexOf(' if(signal.aborted){model.close()',a);
+  if(a<0||b<a)throw Error('Check pose initialization');
+  src=src.slice(0,a)+' model=await CourtPocket.pose();\n'+src.slice(b);
+  src=change(src,"addModule('./bounce.js?v=34')","addModule(await CourtPocket.url('bounce.js'))");
+ }
+ if(js.startsWith('vault.js?'))src=change(src,"staticSite=location.hostname.endsWith('.github.io')","staticSite=true");
+ return script(src);
+});
+for(const f of ['fonts/anton.woff2','fonts/500.woff2','fonts/600.woff2','fonts/700.woff2','driveway.jpg?v=22','visitor.png?v=24']){
+ const type=f.includes('.woff2')?'font/woff2':f.includes('.png')?'image/png':'image/jpeg';
+ if(!page.includes(f))throw Error('Missing media '+f);
+ page=page.split(f).join('data:'+type+';base64,'+raw(f).toString('base64'));
+}
+page=page.replace(/ const welcome=!Playbook.decode[^\n]+/,' const welcome=false;');
+page=page.replace(/if\(!openPlay\(\)[^\n]+run3.intro\(\);/,'if(!openPlay()&&!lost&&mode==="tour")document.querySelector("#tour [data-do=market44]")?.click();');
+page=change(page,"if('serviceWorker' in navigator","if(false&&'serviceWorker' in navigator");
+page=page.replaceAll("hand=location.protocol==='file:'","hand=true").replaceAll("$('align').hidden=location.protocol==='file:'","$('align').hidden=true");
+page=change(page,'</head>','<script type="text/plain" id="licenses">'+licenses.replace(/<\/script/gi,'<\\/script')+'</script></head>');
+if(!page.includes('data-do=market44')||page.includes('<script src='))throw Error('Incomplete file');
+writeFileSync(output,page,{flag:'wx'});
+console.log(output,Buffer.byteLength(page),'bytes');

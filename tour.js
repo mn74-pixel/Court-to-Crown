@@ -4,6 +4,9 @@
 if(!host.Layup&&typeof require==='function')require('./layup.js');
 if(!host.Finish&&typeof require==='function')require('./finish.js');
 if(!host.Journey&&typeof require==='function')require('./journey.js');
+if(!host.Spotlight&&typeof require==='function')require('./spotlight.js');
+if(!host.District&&typeof require==='function')require('./district.js');
+const D=host.District,L=host.Spotlight;
 const J=host.Journey,clubs=J.clubs;
 const homeMax=6;
 const total=clubs.length, goal=600, prices=[8,18,12,10];
@@ -13,7 +16,11 @@ if(!host.RealRules&&typeof require==='function')require('./real-rules.js');
 if(!host.MatchReview&&typeof require==='function')require('./review.js');
 const R=host.RealRules,Review=host.MatchReview;
 const {physical,shoes,wear}=R;
-const physicalRep=(p,i,n,seconds)=>R.physicalRep(p,i,n,seconds,add);
+const physicalRep=(p,i,n,seconds)=>{
+ const result=R.physicalRep(p,i,n,seconds,add);
+ if(result?.cash)L.progress(p,'set');
+ return result;
+};
 const rewards=[40,16,6,4];
 const clamp=(x,a,b)=>Math.max(a,Math.min(x,b));
 function dateId(t=new Date()){return Math.round(Date.UTC(t.getFullYear(),t.getMonth(),t.getDate())/86400000)}
@@ -33,7 +40,7 @@ function load(s={},day=dateId()){
   const q=s.previous;
   p.previous={day:q.day,active:clamp(Number(q.active)||0,0,86400),missed:num(q.missed),streak:num(q.streak)};
  }
- J.migrate(p,s);
+ J.migrate(p,s);p.spotlight=L.load(s.spotlight);p.district=D.load(s.district,p);
  p.club=host.Leadership.progress(p).earned?host.Leadership.name(s.club):'';
  calendar(p,day);return p;
 }
@@ -86,7 +93,7 @@ function settle(p,g){
  if(g.network||g.exhibition||g.done!==true||g.claimed||g.mode!=='match')return;
  g.claimed=true;Review.finish(p,g);
  const win=g.score[0]>g.score[1],money=win?14:5;
- J.finish(p,g,win);
+ J.finish(p,g,win);L.match(p,g,win);D.match(p,g,win);
  p.coins+=money;p.played++;
  p.records.unshift([g.round,...g.score,g.stats[0].made,g.stats[0].fg,...(g.playIn?[1]:[])]);p.records.length=Math.min(40,p.records.length);
  if(win){p.wins++;if(!p.start)p.start=p.day+1;
@@ -157,6 +164,7 @@ class Game{
   this.pos=base.map(a=>[...a]);this.flight=null;this.posTime=0;this.lastPass=null;
   if(this.mode==='handle')this.pos[0]=[0,7.65];
   if(this.mode==='shoot')this.pos[0]=spots[this.reps%spots.length].slice();
+  this.cover45=!side&&!this.training&&!this.exhibition&&!this.network&&!this.studio&&this.sequence>1?this.mark45??-1:-1;
   this.plan=side&&!this.training&&!this.exhibition?Review.play(this.round,this.rng()):this.rng()<.44?'deep':this.rng()<.55?'cut':'kick';
   this.delay=this.training?2.45:2.55-this.diff*.74+this.rng()*.55;
   if(side&&!this.training&&!this.exhibition)this.delay+=Review.scout(this.round).pace;
@@ -176,7 +184,10 @@ class Game{
   const skill=level(p,2)*(close?.008:.0046);
   const help=p.boosts[1]*.002+((this.used||p.boosts)[0]?.009:0);
   const touch=close?this.perks.rim:this.perks.deep+(this.shooter===1?this.perks.wing:0);
-  return (base+space+skill+help+touch)*form(p);
+  const trap=!this.network&&!this.exhibition&&!this.studio&&!this.attack&&this.cover45>=0;
+  const pattern=this.assist?1:this.drive?2:0;
+  const read=trap?(this.cover45===pattern?-.003:.003):0;
+  return (base+space+skill+help+touch+read)*form(p);
  }
  get canDunk(){return this.mode==="match"&&!this.exhibition&&!this.network&&!this.attack&&!!this.drive&&!!this.open&&this.range===1&&this.how!=="board"}
  get range(){return range(...this.pos[this.shooter])}
@@ -269,7 +280,7 @@ class Game{
   if(!yes)return;
   if(this.setGoal?.reed&&this.perks.extra)this.p.journey.xp[5]+=2;
   this.good++;this.p.skills[i]+=trainingXP+(this.perks.extra?1:0);
-  this.p.practice[i]++;
+  D.train(this.p,this,i);this.p.practice[i]++;L.progress(this.p,drill[i]);
   if(this.p.practice[i]%rewards[i]===0)this.p.coins++;
  }
  act(key){
@@ -285,7 +296,7 @@ class Game{
    return false;
   }
   if(key.startsWith('cross')&&this.mode==='match'&&!this.drive){
-   const ok=correct&&this.dist<=this.crossWindow;
+   D.scout(this,key);const ok=correct&&this.dist<=this.crossWindow;
    Review.mark(this.book,0,!correct?'side':ok?null:this.needle<this.center?'early':'late');
    this.oldHand=-this.side;this.hand=dir;this.handAt=this.elapsed;
    if(!ok){this.turnover(correct?'steal':'trap');return true}
@@ -295,14 +306,14 @@ class Game{
    this.phaseTo('drive');return true;
   }
   if(key.startsWith('pass')&&['pass','match'].includes(this.mode)){
-   const target=this.recipients[dir<0?0:1];
+   D.scout(this,key);const target=this.recipients[dir<0?0:1];
    const ok=correct||(!this.training&&this.rng()<(.24+this.perks.pass+level(this.p,1)*.025)*form(this.p));
    const bounce=ok&&(this.training?this.reps%2===1:!!this.drive||this.shooter!==0&&target!==0);
    this.lastPass={from:this.shooter,to:target,ok,correct,bounce,duration:bounce?.56:.42};
    this.phaseTo('pass');return true;
   }
   if(key==='shoot'&&['shoot','match'].includes(this.mode)){
-   const ok=this.dist<=this.width;
+   D.scout(this,key);const ok=this.dist<=this.width;
    const dir=this.needle<this.center?-1:1;
    Review.mark(this.book,2,ok?null:dir<0?'early':'late',this.pos[this.shooter]);
    const error=ok?Math.round(7*this.dist/this.width):Math.min(16,8+Math.round(28*(this.dist-this.width)));
@@ -330,6 +341,10 @@ class Game{
    this.say(f.points===2?'two':'one');this.event('net');
   }else{this.say(this.attack?'stop':f.dir===-1?'early':'late')}
   if(!this.attack){
+   if(!this.network&&!this.exhibition&&!this.studio&&f.path?.aim&&this.p.spotlight){
+    const shot=this.p.spotlight.shot=L.trace(f);
+    if(shot){const list=this.p.district.shots;list.unshift([shot[3],shot[1]]);if(list.length>12)list.pop()}
+   }
    if(this.training)this.train(2,f.ok);else if(f.ok)this.p.skills[2]++;
   }
  }

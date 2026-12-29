@@ -8,6 +8,24 @@ Plain HTML, CSS and JavaScript with no build step. To run it locally:
 
 Then open http://localhost:8000. Opening index.html directly also works with manual face fitting. Automatic fitting needs the local web server.
 
+## District (45)
+
+Open **Career → Market → Store**. Select a style to preview its price and consequences. The six shelves share a wallet of earned credits. Blends start practice challenges with a fixed reward. These fictional items give no health advice, connect to no hardware and use no real money. The three original shoe colours carry forward.
+
+After each of six career games, use **Choose** or **Spotlight → My story** to make a decision. A representative rewards wins or long shots. Equipment may change reputation once at purchase. Change jersey labels for different solo goals. Solo defenders can anticipate a repeated play after six actions. This changes their position and the visible timing zone on later possessions. The changes never apply in live games.
+
+Optional account sync includes inventory, decisions, recent virtual shot timing and practice summaries. No raw camera, microphone or wearable data are stored by District. The web release is separate from any native store submission.
+
+## After Hours
+
+Open **Career → After Hours** or **Practice → After Hours**. Start a chain at 5–6 with 7 seconds left, or play solo with computer teammates. Use a screen for an alley-oop. Jump shots in this mode use the actual collision result. Live league rules are unchanged.
+
+- **Pass It On** freezes the ball halfway through each pass. Share with the next player. They choose **Receive the pass → Catch**. The third player must finish. Local files and localhost share a code to paste into **Open a play code**. Sites served to other players use links. Anyone with a code can play it. Codes contain display names, kit numbers, avatar and style settings, a court design and moves. They contain no photos or camera frames.
+- **Break My Ghost** lets a defender match a drive or time a block. **Ghost Rival** alternates attacks and defenses against King. **My Court** has seven stages. **Basketball IQ** uses simplified defensive diagrams from practice and career decisions.
+- **Ghost DNA** estimates four style settings with optional camera access. The ball assist in **Real Court** is experimental. Keep an orange ball and the hoop in view and check each suggestion manually. Manual logging works without a camera. These extras grant no advantage in league games.
+- **Ghost TV → Legends** replays local plays and selected career shots. **Save 9:16** uses the browser recorder where supported. Gallery, style, shooting map and court are device-local. **Club House** and shared defense stats require accounts on the Node server. Weekly goals reset on Monday UTC.
+- To make a portable HTML copy with embedded pose tracking, run `node pack-solo.mjs ../Ghost-Court-43.html`. It opens After Hours directly, uses manual photo fitting and has no account server. Camera access depends on browser permissions and secure context. Use the full project on localhost or HTTPS for the most reliable sensor support.
+
 ## Court motion and replay
 
 In solo 3×3 career games, tap the opening matchup to skip it. The game clock starts after the introduction. Swipe up over the court to shoot or contest, or sideways for a crossover or defensive slide. Buttons and keyboard controls still work. In Crossover drills keep the downward gesture for a between-the-legs move.
@@ -252,3 +270,11 @@ An iOS release still needs a native project, device testing, privacy review, acc
 - `face/toon.js`: creates a masked photo texture for local play or draws six cartoon expressions
 - `face/vision_*`: MediaPipe Tasks Vision, Apache License 2.0 (`face/LICENSE.txt`). One change to `vision_bundle.js`: its usage reports to Google are switched off
 - `models/`: MediaPipe Face Landmarker, Selfie Multiclass and [Pose Landmarker Lite](https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker) models. [Pose weights](https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task) are unmodified and stored as `pose_lite.bin`.
+
+## Spotlight (44)
+
+Open Spotlight under the career match button. Each of three stories has three contracts. A previous choice makes the matching follow-up easier or raises the other offer by four credits. Each path supports one active goal. Only completed career games count for match tasks. Training and daily sets count when earned. Collect explicitly to apply the season reputation trade-off. Story progress, medals and equipment persist across seasons.
+
+Market → Gear only uses earned credits. The three signature balls unlock for free. Events open after completing a contract on both linked paths. Select one objective, then play a career game. A loss does not block stat-only goals. Leave or retry at no cost. One medal and one 20-credit payout per event. Shot lab samples the latest in-game jumper from release to the planned rim arrival. Tip-ins, dunks and real-world camera data are excluded.
+
+The standalone edition starts in Spotlight. It stores progress separately from the hosted game and does not provide online accounts or live league play. Build it with `node pack-solo.mjs Spotlight.html` using a fresh output filename.

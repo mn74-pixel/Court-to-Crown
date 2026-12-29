@@ -1,4 +1,4 @@
-window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost})=>{
+window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost,resize})=>{
  const T=Tour,key='ghostcourt.world1',tr=(a,b)=>S.lang==='es'?b:a;
  const broadcast=CourtPresentation($,tr,calm);
  let profile,snapshot=null;
@@ -181,13 +181,16 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost})=>{
   stop(){World.bench();game=null;paused=false;$('pause3').hidden=true;go('crew')}
  });
  const house=Clubhouse({S,p,tr,esc,button,online,go});
+ const studio=GhostStudio({$,S,tr,esc,p,go,resize,lost});
+ const rise=SpotlightUI({p,tr,esc,S,save,current,menu,go,begin,stage,lost});
  function menu(){
   house.labels();
-  day();World.shoes(T.shoes[p.kicks].color);const i=stage(),v=Journey.chapter(i),win=p.round===T.total;
+  day();World.setLeather(p.spotlight.ball);World.shoes(T.shoes[p.kicks].color);World.outfit(p.district);const i=stage(),v=Journey.chapter(i),win=p.round===T.total;
   const live=tab==='crew',incoming=tab==='tour'&&Journey.pending(p)>=0;
   online.art(live);
   if(tab==='skills32')$('tourArt').querySelector('strong').innerHTML=tr('PLAYER<br><i>CARD</i>','MI<br><i>FICHA</i>');
-  let html='<div class="nav3">'+nav()+CourtCoach.button+'</div>'+(tab==='tour'||live?online.selector(live)+(live?'':house.tag()):'')+(tab==='tour'&&!incoming?profileUI.card(position(),p.club):'')+CourtCoach.box;
+  let html='<div class="nav3">'+nav()+CourtCoach.button+'</div>'+(tab==='tour'||live?online.selector(live):'')+(tab==='gym'?studio.card():'')+CourtCoach.box;
+  if(tab==='gym')html+=rise.card();
   if(live){
    $('tour').innerHTML=html+'<div id="crew28" class="col"></div>';
    CourtCoach.mount($('tour'),tab,tr,false);World.venue(0,S.lang,'GHOST   /   CREW',false,2);
@@ -199,12 +202,13 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost})=>{
    html+=house.tag()+band.page();
   }else if(tab==='tour'){
    html+='<div class="seasonHead"><div><small>3×3 &nbsp; / &nbsp; '+(win?'★ '+p.cups:num(i+1)+' / 30 · '+Destinations.at(i,S.lang).label)+'</small><h2>'+(win?champ():name(v))+'</h2></div>'+coin()+'</div>';
-   if(incoming)html+=journal.event()+profileUI.card(position(),p.club);
+   if(incoming)html+=journal.event();
    else if(!win){
     if(notice)html+='<b class="gain23" role="status">'+notice+'</b>';
     html+='<p class="sub">'+(p.journey.route?tr('Play-in · 3 minutes or 7 points. Win to advance.','Repesca · 3 minutos o 7 puntos. Gana para avanzar.'):i===0?tr('Reed: “They passed on you. I didn’t. Let’s give this block a team.”','Reed: «Ellos no te eligieron. Yo sí. Vamos a darle un equipo al barrio».'):story(v))+'</p>'+button('match','<span>'+tr('Play','Jugar')+' &nbsp; / &nbsp; '+Journey.opponent(p,i)+'<small class="style26">'+tr(...MatchReview.scout(i).tag)+'</small></span><small>'+title(i)+' ↗</small>','go seasonCTA',lost());
     html+=journal.route();
    }else html+=journal.ending()+'<p>'+tr('From the block to the world podium. Your trophies and skills stay with you.','Del barrio al podio mundial. Conservas tus trofeos y habilidades.')+'</p>'+button('again',tr('New season','Nueva temporada'),'go');
+   html+=rise.mission()+rise.card()+studio.card()+profileUI.card(position(),p.club)+house.tag();
    html+=journal.badge()+journal.phone()+band.card()+online.duels()+captainCTA()+rules();
   }else if(tab==='gym'){
    if(Journey.perks(p).extra)html+=button('reed32',tr('Reed · 5 makes in 7 attempts','Reed · 5 canastas en 7 intentos')+'<small>'+tr('Tighter timing · +2 Finisher XP per make','Menos margen · +2 XP de Finisher por acierto')+'</small>','alt32');
@@ -242,11 +246,14 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost})=>{
    html+='<h3>'+tr('Shoes','Zapatillas')+'</h3><p class="sub">'+tr('Permanent colors for your player. No stat changes.','Colores permanentes para tu jugador. No cambian tus atributos.')+'</p>';
    html+=T.shoes.map(({color,price},k)=>{
     const owned=p.closet[k],equipped=p.kicks===k;
-    return button('shoe'+k,'<i class="shoeIcon" style="color:'+(color||World.JERSEY[S.av[3]])+'">'+Workout.icon(5)+'</i><span>'+tr(['Team kit','Lagoon','Sunrise'],['Equipo','Laguna','Amanecer'])[k]+'</span><b>'+(equipped?tr('On feet','En uso'):owned?tr('Equip','Usar'):'◈ '+price)+'</b>','drill3',equipped||!owned&&p.coins<price)
+    return button('shoe'+k,'<i class="shoeIcon" style="color:'+(color||World.JERSEY[S.av[3]])+'">'+Workout.icon(5)+'</i><span>'+tr(['Team kit','Lagoon','Sunrise','Polar 05','Orbit 24','Volt 81'],['Equipo','Laguna','Amanecer','Polar 05','Orbit 24','Volt 81'])[k]+'</span><b>'+(equipped?tr('On feet','En uso'):owned?tr('Equip','Usar'):'◈ '+price)+'</b>','drill3',equipped||!owned&&p.coins<price)
    }).join('');
    html+='<p role="status">'+notice+'</p>'+dailyBlock()+'<p class="sub">'+tr('Completed days · ','Días completos · ')+p.days+tr(' / Missed · ',' / Perdidos · ')+p.missed+'</p>'+button('gym',tr('Train now','Entrenar'));
   }
-  $('tour').innerHTML=html;profileUI.paint();CourtCoach.mount($('tour'),tab,tr,tab!=='band'&&tab!=='skills32'&&!incoming,incoming?tr('Pick one reply. The effect lasts for this season.','Elige una respuesta. Su efecto dura toda la temporada.'):null);court(i,tab==='gym');
+  $('tour').innerHTML=html;profileUI.paint();
+  const badge=$('tour').querySelector('.player27'),trim=Spotlight.items[p.spotlight.trim][4];
+  if(badge&&trim){badge.style.borderColor=trim;badge.style.boxShadow='inset 4px 0 '+trim}
+  CourtCoach.mount($('tour'),tab,tr,tab!=='band'&&tab!=='skills32'&&!incoming,incoming?tr('Pick one reply. The effect lasts for this season.','Elige una respuesta. Su efecto dura toda la temporada.'):null);court(i,tab==='gym');
  }
  // Keep the lens separate from the career save and from the match simulation.
  const viewKey='ghostcourt.camera',lens=$('lens3'),switcher=$('switch3'),map=$('map3'),pen=map.getContext('2d');
@@ -341,6 +348,9 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost})=>{
  function actions(e){
   const b=e.target.closest('[data-do]');if(!b||b.disabled)return;
   if(!current())return;const a=b.dataset.do;
+  if(a==='press45')return rise.open(2);
+  if(a==='rise44'||a==='market44')return rise.open(a==='market44'?1:0);
+  if(a==='studio43')return studio.open();
   if(a==='house35'){house.open();return}
   if(a==='reed32'&&Journey.perks(p).extra){begin('shoot',stage(),{reed:true,i:2,round:stage(),target:5,limit:7});return}
   if(a==='skills32'){go('skills32');return}
@@ -392,6 +402,8 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost})=>{
  }
  $('tour').onclick=$('recap').onclick=actions;
  function begin(mode,i,focus){
+  World.outfit(p.district);World.shoes(T.shoes[p.kicks].color);
+  World.setLeather(p.spotlight.ball);
   $('pauseGame').setAttribute('aria-label',tr('Pause','Pausa'));
   const watch=mode==='captain';
   if(lost()||(!watch&&i>p.round)||!current())return;
@@ -418,7 +430,7 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost})=>{
  function end(){
   if(game.exhibition){World.bench();show('recap');return}
   if(game.setGoal&&game.good>=game.setGoal.target){game.setGoal.met=true;if(!game.setGoal.band&&!game.setGoal.reed&&p.focus?.i===game.setGoal.i)p.focus.trained=true}
-  if(!current())return;day();T.settle(p,game);if(!save())return;World.bench();show('recap');
+  if(!current())return;day();District.record(p,game);T.settle(p,game);if(!save())return;studio.archive(game);World.bench();show('recap');
  }
  function recap(){
   if(game.exhibition)return captainRecap(game);
@@ -458,7 +470,8 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost})=>{
   const gains=g.levels.map((lv,j)=>T.level(p,j)>lv?drills()[j]+' '+lv+' → '+T.level(p,j):'').filter(Boolean);
   if(gains.length)s+='<p class="gain23">'+tr('Level up! ','¡Subes de nivel! ')+gains.join(' · ')+'</p>';
   s+='<b>+ '+(p.coins-g.before)+' ◈</b>'+dailyBlock()+'<div class="pair">'+(g.setGoal||!g.training&&(!win||!g.unlock||final)?'':button('retry',tr('Again','Repetir')))+(final?button('retry',tr('Rematch','Revancha')):button('tour',tr('Career','Carrera')))+'</div>'+button('gym',tr('Practice','Entrenar'));
-  $('recap').innerHTML=s;
+  $('recap').innerHTML=s+(!g.training?studio.card():'');
+  $('recap').querySelector('.seasonHead')?.insertAdjacentHTML('afterend',rise.cardResult(g));
   const tip=$('recap').querySelector('.coach26');
   if(tip)tip.ontoggle=()=>{g.hideReview=!tip.open};
   court(g.round,g.training);
@@ -517,7 +530,7 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost})=>{
   if(!handle)set('guide3',instruction);
   lens.classList.toggle('flight',g.phase==='air');
   set('feed3',g.flash>0&&feedback[g.feedback]?tr(...feedback[g.feedback]):'');
-  set('play3',circuit?time(Math.ceil((circuit.block+1)*150-circuit.seconds)):g.training?tr('Practice','Entreno'):def?tr('Defense','Defensa'):tr('Offense','Ataque'));
+  set('play3',DistrictUI.hud(g,p,tr)||(circuit?time(Math.ceil((circuit.block+1)*150-circuit.seconds)):g.training?tr('Practice','Entreno'):def?tr('Defense','Defensa'):tr('Offense','Ataque')));
  }
  function graphics(ready){
   if($('run').hidden)return;
@@ -551,7 +564,8 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost})=>{
   if(!game||broadcast.showing||game.exhibition||paused||document.hidden||lost()||$('run').hidden)return;
   if(game.network){online.send(k);return}
   if(game.setGoal&&(game.good>=game.setGoal.target||game.reps>=game.setGoal.limit))return;
-  if(game.act(k)){activeUntil=now()+6500;drawUI()}
+  const decision=studio.before(game,k);
+  if(game.act(k)){studio.after(game,decision);activeUntil=now()+6500;drawUI()}
  }
  // Resolve a swipe once, as the finger crosses the threshold, not on release.
  const pad=$('stage');
@@ -615,7 +629,7 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost})=>{
   while(music<n+90){Beat.step(step++,(music-n)/1000,S.vibe,[1,1,+!!g.combo,+(g.score[0]>=5),+(g.score[0]>=15)],false);music+=150}
   World.halfCourt(g,sim,close,map.hidden?null:overhead);broadcast.capture(g);drawUI();
  }
- return {screen,frame,graphics,get club(){return p.club},intro:()=>driveway(false),back:()=>{const was=fromTour;fromTour=false;return was?'tour':'home'},
+ return {studio,screen,frame,graphics,get club(){return p.club},intro:()=>driveway(false),back:()=>{const was=fromTour;fromTour=false;return was?'tour':'home'},
   classicTap(){oldTime=now();activeUntil=oldTime+6500},classic(n){count(n,(n-oldTime)/1000);oldTime=n},
   hero:()=>({round:stage(),tab,champ:p.round===T.total&&!game?.exhibition})};
 };

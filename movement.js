@@ -60,9 +60,14 @@ class Counter{
  constructor(kind){if(kind===1)return new host.Squat.Tracker();this.kind=kind;this.last=null;this.fraction=0;this.reset()}
  reset(){this.switchAt=null;this.openHands=this.openFeet=-Infinity;this.ref=null;this.phase='start';this.candidate=null;this.valid=null;this.held=false}
  step(t,pose){
+  if(!Number.isFinite(t)){this.last=null;this.reset();return {cue:'frame',count:0}}
+  if(t===this.last&&pose)return {cue:'frame',count:0};
   const dt=this.last===null?0:t-this.last;this.last=t;
   if(dt<0||dt>650||this.valid!==null&&t-this.valid>550)this.reset();
-  if(!pose){this.candidate=null;this.held=false;return {cue:'frame',count:0}}
+  if(!pose){
+   // Never pair arms and feet observed on opposite sides of a lost frame.
+   this.openHands=this.openFeet=-Infinity;
+   this.candidate=null;this.held=false;return {cue:'frame',count:0}}
   this.valid=t;
   if(this.kind===4){
    if(pose.hold&&this.held&&dt<=300)this.fraction+=dt;

@@ -20,7 +20,7 @@ button[aria-pressed=true]{background:var(--bone);color:var(--ink)}
 button:disabled{opacity:.4;cursor:default}
 .go:active{background:#ff6a42}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style><link rel="stylesheet" href="driveway.css?v=24"><link rel="stylesheet" href="clubhouse.css?v=36"><link rel="stylesheet" href="competition.css?v=36"></head><body>
+</style><link rel="stylesheet" href="driveway.css?v=24"><link rel="stylesheet" href="clubhouse.css?v=36"><link rel="stylesheet" href="competition.css?v=36"><link rel="stylesheet" href="studio.css?v=43"><link rel="stylesheet" href="spotlight.css?v=45"></head><body>
 <style>
 #stage{position:relative;flex:1 1 0;min-height:220px;touch-action:manipulation;user-select:none;-webkit-user-select:none;overflow:hidden;background:#8c3d31}
 #gl,#ov{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:contain}
@@ -221,7 +221,7 @@ input[type=range]{width:100%;height:36px;margin:0;accent-color:var(--hot)}
  <p id="matchMsg" role="status"></p><button class="go" id="match"></button><button data-back data-t="menu"></button>
 </div></section>
 <style>#vdown{display:grid;place-items:center;min-height:44px;background:var(--dim);border-radius:4px;color:inherit;text-decoration:none;text-align:center}</style>
-<script src="vault.js?v=37"></script><script src="career-data.js?v=35"></script><script src="competition.js?v=37"></script><script src="clubhouse.js?v=37"></script><script src="three.min.js?v=10"></script><script src="ball.js?v=33"></script><script src="league.js?v=14"></script><script src="duel-share.js?v=29"></script><script src="uniform.js?v=30"></script><script src="profile.js?v=35"></script><script src="hub.js?v=35"></script><script src="destinations.js?v=33"></script><script src="courtside.js?v=33"></script><script src="terrace.js?v=34"></script><script src="arena.js?v=34"></script><script src="layup.js?v=33"></script><script src="finish.js?v=33"></script><script src="motion.js?v=31"></script><script src="net.js?v=31"></script><script src="athlete.js?v=34"></script><script src="anatomy.js?v=34"></script><script src="world.js?v=34"></script><script src="real-rules.js?v=25.1"></script><script src="review.js?v=33"></script><script src="review-ui.js?v=26"></script><script src="leadership.js?v=29"></script><script src="armband.js?v=35"></script><script src="journey.js?v=32"></script><script src="journal.js?v=32"></script><script src="tour.js?v=33"></script><script src="captain.js?v=21"></script><script src="coach.js?v=29"></script><script src="squat.js?v=34"></script><script src="movement.js?v=36"></script><script src="tracking.js?v=36"></script><script src="sensors.js?v=35"></script><script src="workout.js?v=37"></script><script src="crew.js?v=37"></script><script src="presentation.js?v=33"></script><script src="season.js?v=35"></script><script src="court-audio.js?v=20"></script><script src="beat.js?v=20"></script><script src="driveway.js?v=35"></script>
+<script src="vault.js?v=37"></script><script src="career-data.js?v=35"></script><script src="competition.js?v=37"></script><script src="clubhouse.js?v=37"></script><script src="three.min.js?v=10"></script><script src="ball.js?v=44"></script><script src="league.js?v=14"></script><script src="duel-share.js?v=29"></script><script src="uniform.js?v=30"></script><script src="profile.js?v=35"></script><script src="hub.js?v=35"></script><script src="destinations.js?v=33"></script><script src="courtside.js?v=33"></script><script src="terrace.js?v=34"></script><script src="arena.js?v=45"></script><script src="layup.js?v=33"></script><script src="finish.js?v=33"></script><script src="motion.js?v=31"></script><script src="net.js?v=31"></script><script src="athlete.js?v=45"></script><script src="anatomy.js?v=34"></script><script src="gear-mesh.js?v=45"></script><script src="world.js?v=45"></script><script src="real-rules.js?v=45.1"></script><script src="review.js?v=33"></script><script src="review-ui.js?v=26"></script><script src="leadership.js?v=29"></script><script src="armband.js?v=35"></script><script src="journey.js?v=32"></script><script src="journal.js?v=32"></script><script src="spotlight.js?v=44"></script><script src="district.js?v=45"></script><script src="tour.js?v=45"></script><script src="captain.js?v=21"></script><script src="coach.js?v=29"></script><script src="squat.js?v=34"></script><script src="movement.js?v=45"></script><script src="tracking.js?v=36"></script><script src="sensors.js?v=43"></script><script src="workout.js?v=37"></script><script src="crew.js?v=37"></script><script src="presentation.js?v=33"></script><script src="playbook.js?v=43"></script><script src="motion-lab.js?v=45"></script><script src="studio-records.js?v=43"></script><script src="studio-film.js?v=43"></script><script src="studio-iq.js?v=43"></script><script src="studio-training.js?v=43"></script><script src="studio-court.js?v=43"></script><script src="studio-club.js?v=43"></script><script src="studio.js?v=43"></script><script src="district-ui.js?v=45"></script><script src="spotlight-ui.js?v=45"></script><script src="season.js?v=45"></script><script src="court-audio.js?v=20"></script><script src="beat.js?v=20"></script><script src="driveway.js?v=35"></script>
 <script>
 {
 
@@ -297,7 +297,7 @@ const size=()=>{if(lost||(CL&&CL.rec))return;const r=$('stage').getBoundingClien
 const word=(s,cx,cy,px,col,k=1)=>{x.font=`400 ${px}px Anton,Impact,sans-serif`;x.textAlign='center';x.lineJoin='round';const w=x.measureText(s).width,m=OW-24;x.save();x.translate(cx,cy);if(w>m)k*=m/w;x.scale(k,k);x.strokeStyle='#151113';x.lineWidth=px*.16;x.strokeText(s,0,0);x.fillStyle=col;x.fillText(s,0,0);x.restore()};
 const slam=(s,col)=>fx.push({s,col,t:now()});
 const yard=$('driveway');
-const frame=()=>{requestAnimationFrame(frame);if(yard.open||Workout.active||document.hidden||lost||(busy&&mode==='edit'))return;const n=now(),t=n/1000;x.setTransform(ov.width/OW,0,0,ov.height/OH,0,0);x.clearRect(0,0,OW,OH);
+const frame=()=>{requestAnimationFrame(frame);if(yard.open||Workout.active||document.hidden||lost||(busy&&mode==='edit'))return;if(run3.studio.active){run3.studio.frame(performance.now());return}const n=now(),t=n/1000;x.setTransform(ov.width/OW,0,0,ov.height/OH,0,0);x.clearRect(0,0,OW,OH);
  if(mode==='run'){run3.frame(n);return}if(G&&!team)run3.classic(n);if(CL)clip(n,t);else if(G)play(n,t);else{const at=World.draw({mode:mode==='edit'?'edit':'home',tour:mode==='tour'||mode==='recap'?run3.hero():null,preview:mode==='road',turn,mood:mode==='edit'&&n<moodT?moodN:undefined,t,beat:(t*1.6667)%1,beat2:t*.8333,levels:fin&&mode==='end'?fin.L:[1,0,1,0,0],calm});if(at&&at.me&&!team&&mode!=='road'){const p=Math.min(24,OW*.056,OH*.071),dx=Math.min(OW*.25,Math.max(OW*.18,OW*.5-at.me)),right=OW/2+dx;word(t2().you,OW/2-dx,OH-12,p,'#ffd23a');const label=t2().foe(rival.name);x.font='400 '+p+'px Anton,Impact,sans-serif';word(label,right,OH-12,p,'#9fe4ff',Math.min(1,(2*(OW-right)-14)/x.measureText(label).width))}}
  fx=fx.filter(f=>{const u=(n-f.t)/900;if(u>1)return false;x.globalAlpha=u>.7?(1-u)/.3:1;word(f.s,OW/2,OH*.74,Math.min(84,OW*.17),f.col,calm?1:1+.5*Math.pow(1-Math.min(1,u*6),2));x.globalAlpha=1;return true})};
 const play=(n,t)=>{const i=G.i,bt=((n-G.base)/600%1+1)%1,ph=((n-G.base)%P+P)%P,L=levels(tally(G.q,G.b,G.old).r.slice(0,i+(G.shown?1:0)));music(L,G.vibe,true);
@@ -574,7 +574,7 @@ const profileUI=PlayerProfile.create({$,S,esc,getFace:()=>face,paint:paintCards}
 hub=createHub({$,S,T,t,day,show,save,tally,esc,
  choose:r=>{if(r===null){dress();text();return}rival=typeof r==='number'?bot(r):r;foe()},
  startTeam:(a,b)=>{team={a,b,run:League.play(a,b)};start()}});
-const run3=WorldRun({$,S,show,now,fill,esc,calm,profileUI,position:()=>hub.position(),lost:()=>lost});
+const run3=WorldRun({$,S,show,now,fill,esc,calm,profileUI,position:()=>hub.position(),lost:()=>lost,resize:size});
 try{World.init($('gl'))}catch(e){lost=true;console.warn(e)}
 const sizer=new ResizeObserver(size);sizer.observe($('stage'));
 $('gl').addEventListener('webglcontextlost',event=>{event.preventDefault();lost=true;run3.graphics(false);hid=hid||performance.now();$('storage').hidden=false;$('storage').textContent=t().gl});
@@ -584,7 +584,7 @@ if(hot&&hot.snapshot)hot.snapshot(()=>({S,rival}));
 let freshProfile=false;
 try{freshProfile=PlayerProfile.firstVisit(CourtStore,new URLSearchParams(location.search))}catch{}
 const boot=d=>{if(d&&d.S){merge(d.S);if(d.rival)rival=d.rival}if(rival.real&&rival.vibe!==null&&rival.vibe!==undefined)S.vibe=rival.vibe;Beat.mute(!S.snd);hub.init(!!rival.real);useFace();foe();fill();
- const welcome=!location.hash.startsWith('#club-')&&!CourtCrew.invite&&freshProfile&&!lost&&!rival.real&&!d?.S;
+ const welcome=!Playbook.decode(location.hash)&&!location.hash.startsWith('#club-')&&!CourtCrew.invite&&freshProfile&&!lost&&!rival.real&&!d?.S;
  freshProfile=false;
  if(welcome)profileUI.open(true);
  show(lost||rival.real?'home':welcome?'edit':'tour');if(lost){$('vsub').textContent=t().gl;$('play').disabled=true;$('match').disabled=true}};
@@ -592,7 +592,13 @@ dress();foe();
 (document.fonts?Promise.race([document.fonts.load('400 40px Anton'),new Promise(r=>setTimeout(r,2500))]).catch(()=>{}):Promise.resolve()).then(()=>{dress()});
 /* start at once; restored data may come late and must not pull the player out of what they are doing */
 boot();if(hot&&hot.ready)hot.ready(d=>{if(d&&d.S&&!face?.photo&&mode==='home'&&!G&&!CL&&!shot0)boot(d)});else if(hot&&hot.data)boot(hot.data);
-if(!lost&&!rival.real&&!location.hash.startsWith('#club-')&&!CourtCrew.invite&&mode==='tour'&&window.Driveway)run3.intro();
+function openPlay(){
+ const play=Playbook.decode(location.hash);
+ if(!play||lost||mode!=='tour'||yard.open||Workout.active||document.querySelector('dialog[open]:not(#lab43)'))return false;
+ run3.studio.open(play);return true;
+}
+addEventListener('hashchange',openPlay);
+if(!openPlay()&&!lost&&!rival.real&&!location.hash.startsWith('#club-')&&!CourtCrew.invite&&mode==='tour'&&window.Driveway)run3.intro();
 requestAnimationFrame(frame);
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
  const cacheSolo=()=>navigator.serviceWorker.register('./offline.js').catch(()=>{});

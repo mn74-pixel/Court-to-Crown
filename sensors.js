@@ -1,7 +1,7 @@
 // One short-lived capture session. Camera and microphone are mutually exclusive.
 // The caller owns the abort signal; late grants are stopped before use.
 const stop=stream=>stream.getTracks().forEach(track=>track.stop());
-window.WorkoutSensors={async capture({kind,signal,video,canvas,update,fail,status}){
+window.WorkoutSensors={async capture({kind,signal,video,canvas,update,fail,status,tracker}){
  const audio=kind===0;
  if(!navigator.mediaDevices?.getUserMedia||!isSecureContext)throw Error('unsupported');
  let stream,context,model,source,node,id;
@@ -43,7 +43,7 @@ window.WorkoutSensors={async capture({kind,signal,video,canvas,update,fail,statu
  if(signal.aborted)return;
  model=await PoseLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:'models/pose_lite.bin',delegate:'CPU'},runningMode:'VIDEO',numPoses:1});
  if(signal.aborted){model.close();return}
- const counter=new RepTracking(kind);
+ const counter=tracker||new RepTracking(kind);
  const feed=document.createElement('canvas'),ctx=feed.getContext('2d',{alpha:false});
  const overlay=canvas.getContext('2d');
  const edges=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[24,26],[25,27],[26,28]];

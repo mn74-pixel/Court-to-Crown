@@ -25,14 +25,14 @@ function loadProgress(saved,day){
 function refresh(p,day){
  if(day>p.repDay){p.repDay=day;p.reps.fill(0)}
 }
-const shoes=[{color:null,price:0},{color:'#00ffd2',price:12},{color:'#ffbb18',price:24}];
+const shoes=[{color:null,price:0},{color:'#00ffd2',price:12},{color:'#ffbb18',price:24},{color:'#91cbff',price:32},{color:'#fd86c4',price:36},{color:'#b9ff53',price:40}];
 function wear(p,i){
  if(!Number.isInteger(i)||!shoes[i])return false;
  if(!p.closet[i]){
   if(p.coins<shoes[i].price)return false;
   p.coins-=shoes[i].price;p.closet[i]=true;
  }
- p.kicks=i;return true;
+ p.kicks=i;if(p.district){p.district.gear[0]=i;p.district.owned[i]=true}return true;
 }
 function physicalRep(p,i,n,seconds,add){
  if(!Number.isInteger(i)||!physical[i]||!Number.isInteger(n)||n<1||n>(sets[i].batch||1)||p.day!==p.repDay)return null;

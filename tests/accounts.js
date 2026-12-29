@@ -35,6 +35,7 @@ async function run(){
   const data={player:{name:'Fox',av:[2,1,1,3,1,11],ex:[0,0,0],face3:'PRIVATE'},world:Tour.load(),league:League.restore()};
   data.world.practice=[10,10,0,10];data.world.wins=1;data.world.round=1;
   data.world.journey.choices[0]=1;data.world.reps[2]=6;
+  data.world.coins=40;assert(District.buy(data.world,5));data.world.district.raw='PRIVATE';
   data.world.video='PRIVATE';data.league.days=[{day:'2026-01-04',v:[1,1,0,0,0],extra:'PRIVATE'}];
   await a('signup',{data},403,'/account35','https://other.invalid');
   await a('me',{},401);
@@ -44,6 +45,7 @@ async function run(){
   await stop();await boot();
   const restored=await a('me');assert.equal(restored.data.world.reps[2],6);
   assert.equal(restored.data.world.journey.choices[0],1);
+  assert.equal(restored.data.world.district.gear[0],5);
   await d('login',{key:'bad'},401);
   await d('login',{key:x.login});
   data.world.coins=37;
@@ -62,8 +64,32 @@ async function run(){
   await b('join',{invite:old.invite},400);
   const joined=await b('join',{invite:fresh.invite});
   assert.equal(joined.club.roster.length,2);
+  // Studio club actions use the same signed-in roster as the league.
+  await b('plan43',{club,plan:1},403);
+  assert.equal((await a('plan43',{club,plan:2})).plan,2);
+  await a('vote43',{club,player:x.id},400);
+  const poll=await a('vote43',{club,player:y.id});
+  assert.equal(poll.members[0].votes,1);assert.equal(poll.vote,y.id);
+  const training=structuredClone(data);training.world.practice[0]+=6;training.world.practice[1]+=3;
+  const before=await a('me');await a('save',{rev:before.rev,data:training});
+  await a('save',{rev:before.rev,data:training});
+  const hq=await b('hq43',{club});
+  assert.equal(hq.members.find(v=>v.id===x.id).handles,6);
+  assert.equal(hq.members.find(v=>v.id===x.id).passes,3);
+  assert.equal(hq.plan,2);assert.equal(hq.vote,undefined);
+  const move={...Playbook.blank(),team:[Playbook.player('Ghost',data.player.av,[2,2,2,0])],log:[[88,'shot']]};
+  const link=Playbook.encode('g',move),clip=Playbook.encode('c',move);
+  await a('pin43',{club,link:'fake'},400);
+  await a('pin43',{club,link:clip});
+  assert.equal((await b('hq43',{club})).members.find(v=>v.id===x.id).play,clip);
+  const defense=await b('defend43',{link,k:'block',tick:98});
+  assert.equal(defense.stops,1);assert.equal(defense.best,'Puma');
+  const attempt=await b('defend43',{link,k:'block',tick:130});
+  assert.equal(attempt.stops,1);assert.equal(attempt.tries,2);
+  assert.equal((await a('stats43',{link})).stops,1);
   assert(!JSON.stringify(joined.club).includes('coins'));
   await c('signup',{data});await c('join',{invite:fresh.invite},400);
+  await c('hq43',{club},403);
   await b('invite',{club},403);await b('remove',{club,member:x.id},403);
   await a('transfer',{club,member:y.id},400);
   await a('leave',{club},400);await a('delete',{},400);
