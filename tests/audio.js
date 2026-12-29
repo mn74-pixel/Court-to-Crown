@@ -56,7 +56,7 @@ assert.deepEqual(calls.map(x=>x[0]),['board','rim','board','rim']);
 Beat.hit=hit;
 // Exercise the real bus and voice selection with a silent context.
 const played=[];
-const param=()=>({setTargetAtTime(){},cancelScheduledValues(){}});
+const ramps=[];const param=()=>({setValueAtTime(){},exponentialRampToValueAtTime(v,t){ramps.push(t)},setTargetAtTime(){},cancelScheduledValues(){}});
 const node=()=>({connect(to){return to},gain:param(),delayTime:param(),knee:param(),threshold:param(),release:param(),attack:param(),ratio:param()});
 let id=0;
 global.AudioContext=class{
@@ -64,6 +64,7 @@ global.AudioContext=class{
  resume(){}
  createBuffer(c,n,r){return {id:id++,n,r,getChannelData:()=>new Float32Array(n)}}
  createBufferSource(){return {...node(),playbackRate:{},start(){played.push(this.buffer)}}}
+ createConvolver(){return node()}
  createDelay(){return node()}
  createGain(){return node()}
  createDynamicsCompressor(){return node()}
@@ -93,3 +94,9 @@ Beat.ctx.currentTime=2.55;Beat.hit('swish',true);
 assert.equal(played.at(-1).n,groups.swish[1]);
 Beat.mute(true);play(3,'floor');assert.equal(played.length,7);
 console.log('Audio: PCM bank, timing at 20–120 fps, passes, makes, misses, replay, mute and overlapping hits OK');
+
+assert.equal(ramps.length,2);
+Beat.mute(false);Beat.scene(4,false);
+Beat.bed(.35);Beat.cheer('wow');Beat.cheer('yes');
+assert.equal(played.length,9);assert.equal(played.at(-1).r,16000);
+Beat.scene(0,true);Beat.ctx.currentTime=5;Beat.cheer('wow');assert.equal(played.length,9);

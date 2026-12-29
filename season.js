@@ -690,7 +690,7 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost,resize,face
   $('restHint').textContent=ready?tr('Graphics restored. Resume when ready.','Gráficos recuperados. Puedes continuar.'):tr('Graphics interrupted. Game paused until the picture returns.','Se interrumpieron los gráficos. Juego en pausa hasta que vuelva la imagen.');
  }
  function courtMix(){
-  Beat.scene(venue(game.round),game.training);
+  Beat.scene(World.venueStage??venue(game.round),game.training);
   const withMusic=Beat.music;
   const el=$('music3');
   el.hidden=!S.snd;

@@ -21,3 +21,7 @@ The original Freesound pages below identify the source recordings as [Creative C
 The clips were trimmed, filtered, layered with early reflections, level matched and faded. The 23 takes in `court-audio.js` are mono signed 16-bit PCM at 24 kHz. Each group has a count and frame length. The takes are decoded once on the first audio gesture. Consecutive hits vary slightly in pitch and alternate takes where available.
 
 The animation clock determines dribble contacts. Flight events determine impacts, including board and rim contacts on made shots. Only a made basket triggers the net. A clean make and a make off the rim use different groups of recordings. A catch is reserved for a completed pass. The backing track dips briefly around rim, board and net sounds. Arena reactions are sparse and delayed. The master control mutes the complete mix, including the video recording bus. Music is off by default. The 3×3 pause menu and the shooting duel menu share a separate music switch. The setting also applies to recorded clips.
+
+## Court to Crown • arena
+- phillyfan972, [Fans at Basketball Game (Crowd)](https://freesound.org/people/phillyfan972/sounds/412160/), CC0 1.0. HQ preview excerpts beginning at 45, 54.25, 102.92, 1.2 and 84.62 seconds. Mono 16 kHz, filtered, gain matched, crossfaded ambience and faded reactions. No runtime network access.
+- Outdoor bounces fade within 245 ms. Indoor impacts use a shared generated stereo room response at the output sample rate. The size of the venue sets the wet level. Crowd playback uses the same master and capture bus.

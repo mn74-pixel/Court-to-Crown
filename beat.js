@@ -8,6 +8,41 @@ let useMusic=false, sceneLevel=.72;
 try{useMusic=localStorage.getItem(musicKey)==='on'}catch{}
 let bed=null,floor='street', mix=useMusic?sceneLevel:0, bank, lastCrowd=-Infinity;
 const last={},takes={};
+let hall=0,roomBus=null,practice=false,previousFan='';
+const fans={};
+function recording(key){
+ if(fans[key])return fans[key];
+ const encoded=window.CourtFans?.[key];if(!encoded)return;
+ const data=atob(encoded),b=ac.createBuffer(1,data.length/2,16000),x=b.getChannelData(0);
+ for(let i=0;i<x.length;i++)x[i]=((data.charCodeAt(2*i)|data.charCodeAt(2*i+1)<<8)<<16>>16)/32768;
+ return fans[key]=b;
+}
+// One shared stereo room response. Reflections arrive before a diffuse, dark tail.
+function room(){
+ if(!hall||!ac.createConvolver)return;
+ if(roomBus)return roomBus;
+ const rate=ac.sampleRate,len=Math.ceil(rate*1.52),ir=ac.createBuffer(2,len,rate);
+ let seed=317;
+ for(let c=0;c<2;c++){
+  const x=ir.getChannelData(c);let smooth=0;
+  for(let i=Math.floor(.042*rate);i<len;i++){
+   seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+   smooth+=.38*(seed/2147483648-1-smooth);
+   x[i]=smooth*.07*Math.sqrt(48000/rate)*Math.exp(-4.9*(i/rate-.042));
+  }
+  for(const [ms,v] of [[22,.36],[41,.26],[67,.17],[95,.11]])x[Math.round((ms+c*3)*rate/1000)]+=v;
+ }
+ const cv=ac.createConvolver();cv.normalize=false;cv.buffer=ir;
+ const wet=ac.createGain();wet.gain.value=.28+.075*hall;cv.connect(wet).connect(out);
+ roomBus={cv,wet};return roomBus;
+}
+function space(stage,training=false){
+ practice=!!training;hall=training?0:Math.min(4,Math.max(0,Number(stage)||0));
+ floor=hall?'wood':'street';
+ if(roomBus)roomBus.wet.gain.setTargetAtTime(hall?.28+.075*hall:0,ac.currentTime,.018);
+ if(bed&&practice)bed.gain.setTargetAtTime(0,ac.currentTime,.05);
+}
+
 // Unpack once on the first gesture. The browser resamples at playback and
 // every voice reads from an immutable, mono AudioBuffer.
 function loadBank(){
@@ -91,8 +126,9 @@ return {
     musicLevel(useMusic?sceneLevel:0);
     try{localStorage.setItem(musicKey,useMusic?'on':'off')}catch{}
   },
+  space,
   scene(stage,training=false,classic=false){
-    floor=stage>0&&!training?'wood':'street';
+    space(stage,training);
     sceneLevel=classic?.72:training?.14:.24;
     musicLevel(useMusic?sceneLevel:0);
   },
@@ -127,7 +163,14 @@ return {
     s.playbackRate.value=.984+Math.random()*.032+(kind==='floor'?(force-.6)*.07:0);
     const level=kind==='swish'?(clean?1.04:.87):kind==='wall'?.24:kind==='catch'?.54:kind==='rim'?.83:.92;
     gain.gain.value=level*force;
-    s.connect(gain).connect(out);s.start(t);
+    s.connect(gain).connect(out);
+    if(kind==='floor'&&!hall){
+      gain.gain.setValueAtTime(level*force,t+.075);
+      gain.gain.exponentialRampToValueAtTime(.0001,t+.245);
+    }else if(hall&&['floor','board','rim','catch'].includes(kind)){
+      const bus=room();if(bus)gain.connect(bus.cv);
+    }
+    s.start(t);
     if(kind==='swish'||kind==='rim'||kind==='board'){
       const d=duck.gain;
       d.cancelScheduledValues(t);d.setTargetAtTime(kind==='swish'?.43:.69,t,.012);
@@ -135,35 +178,30 @@ return {
     }
   },
   crowd(stage,hot) {
-    if(!this.ready||!on||stage<2||(!hot&&stage<4)||ac.currentTime-lastCrowd<4)return;
-    lastCrowd=ac.currentTime;
-    const at=lastCrowd+.19;
-    for(let j=0;j<3;j++)hiss(at+j*.055,.47+.09*stage,.008*(stage-1),'bandpass',540+j*240,2.4,out);
+    if(stage>=2&&(hot||stage>=4)&&ac&&ac.currentTime-lastCrowd>=4)this.cheer(hot?'wow':'yes',hot?.84:.52);
   },
-  // ---- the live match: a crowd that breathes with the score, a heartbeat, cheers and groans
-  /** 0 to 1; a loop of many voices, started once and only turned up and down */
   bed(level){
-    if(!this.ready)return;const t=ac.currentTime;
+    if(!this.ready)return;
+    const t=ac.currentTime,v=on&&!practice?Math.min(1,Math.max(0,level)):0;
     if(!bed){
-      const n=ac.sampleRate,len=n*5,b=ac.createBuffer(2,len,n);
-      for(let c=0;c<2;c++){const d=b.getChannelData(c),tone=[0,0,0];let v=0;
-        // Voices: filtered noise whose loudness wanders in syllables. The ends meet, so the loop has no seam.
-        const wob=Array.from({length:14},()=>[Math.ceil(Math.random()*26),Math.random()*6.28]);
-        for(let i=0;i<len;i++){const u=i/len*6.2832;if(i%64===0){v=0;for(const [k,p] of wob)v+=Math.sin(u*k+p);v=.55+.45*v/6}
-          const w=Math.random()*2-1;tone[0]+=.09*(w-tone[0]);tone[1]+=.022*(tone[0]-tone[1]);d[i]=(tone[0]-tone[1])*v*1.9}
-        for(let i=0,m=n>>2;i<m;i++){const k=i/m;d[i]=d[i]*k+d[len-m+i]*(1-k)}}
-      const s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;s.loop=true;s.loopEnd=4.75;g.gain.value=0;s.connect(g).connect(out);s.start();bed=g;
+      if(!v)return;
+      const b=recording('room');if(!b)return;
+      const s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;s.loop=true;g.gain.value=0;
+      s.connect(g).connect(out);s.start();bed=g;
     }
-    bed.gain.setTargetAtTime(on?level*level*.34:0,t,level?.5:.2);
+    bed.gain.setTargetAtTime(v*(.13+.053*hall),t,v?.32:.08);
   },
-  /** joy: yes, no, wow; force 0 to 1 */
   cheer(joy,force=1){
-    if(!this.ready||!on)return;const t=ac.currentTime+.02,v=.05+.09*force;
-    const [a,b,dur]=joy==='no'?[620,330,.9]:joy==='wow'?[420,980,1.5]:[640,900,1.2];
-    for(let j=0;j<5;j++){const s=ac.createBufferSource(),l=ac.createBiquadFilter(),g=ac.createGain(),at=t+j*.04,d=dur*(.8+.12*j);
-      s.buffer=nz;l.type='bandpass';l.Q.value=3.2;l.frequency.setValueAtTime(a*(1+.42*j),at);l.frequency.exponentialRampToValueAtTime(b*(1+.42*j),at+d*.45);
-      g.gain.setValueAtTime(.0001,at);g.gain.linearRampToValueAtTime(v/(1+.45*j),at+.13);g.gain.exponentialRampToValueAtTime(.0008,at+d);s.connect(l).connect(g).connect(out);s.start(at,Math.random()*.4);s.stop(at+d+.05);s.loop=true}
-    if(joy!=='no'&&force>.6)for(let j=0;j<22;j++)hiss(t+.15+Math.random()*1.3,.03,.02+.03*Math.random(),'bandpass',1100+Math.random()*900,1.4,out);
+    if(!this.ready||!on||practice||ac.currentTime-lastCrowd<.82)return;
+    const key=joy==='no'?'murmur':joy==='wow'?'roar':previousFan==='clap'?'rise':'clap';
+    const b=recording(key);if(!b)return;
+    lastCrowd=ac.currentTime;previousFan=key;
+    const t=lastCrowd+.11+Math.random()*.09,s=ac.createBufferSource(),g=ac.createGain();
+    s.buffer=b;s.playbackRate.value=.965+Math.random()*.07;
+    const volume=(.22+.108*hall)*(.37+.63*Math.min(1,force));
+    g.gain.setValueAtTime(volume,t);
+    g.gain.setTargetAtTime(0,t+.65+force*1.25,.4);
+    s.connect(g).connect(out);s.start(t);
   },
   heart(v=1){if(!this.ready||!on)return;const t=ac.currentTime+.01;for(const [d,f0,g] of [[0,62,.5],[.17,50,.34]]){const o=ac.createOscillator(),a=ac.createGain();o.frequency.setValueAtTime(f0,t+d);o.frequency.exponentialRampToValueAtTime(34,t+d+.13);a.gain.setValueAtTime(.0001,t+d);a.gain.linearRampToValueAtTime(g*v,t+d+.014);a.gain.exponentialRampToValueAtTime(.001,t+d+.2);o.connect(a).connect(out);o.start(t+d);o.stop(t+d+.24)}},
   /** short effects: rise (takeover), whoosh (replay), squeak (shoe), horn (end) */

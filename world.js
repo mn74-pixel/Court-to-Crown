@@ -1029,8 +1029,10 @@ return {
   setLeather,lineup,bench,halfCourt,savePlayers,restorePlayers,introduce,SKIN, HAIR, JERSEY,
   init(c) { gl = new T.WebGLRenderer({ canvas: c, antialias: true, powerPreference: 'high-performance' }); gl.shadowMap.enabled = true; gl.shadowMap.type = T.PCFShadowMap; scene = new T.Scene(); cam = new T.PerspectiveCamera(45, 1, .1, 260); build(); },
   size(w, h, dpr) { W = w; H = h; gl.setPixelRatio(dpr); gl.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); },
+  get venueStage(){return view[0]},
   venue(n,l,caption,practice=false,round=-1,design){
     view=[n,l,caption,practice,round,design];
+    globalThis.Beat?.space?.(n,practice);
     if(hoop){
       const finish=design?.[4]||0;
       hoop.material.color.set(['#ff4813','#ffdb62','#74fce9'][finish]);
