@@ -1,9 +1,9 @@
 'use strict';
 // Single origin and process. Live rooms stay in memory. Optional accounts use a dedicated PostgreSQL database.
 const http=require('node:http'),path=require('node:path'),fs=require('node:fs');
-const {Room}=require('./live.cjs'),visitor=require('./visitor.cjs');
+const {WebSocketServer}=require('ws'),{Room,beat}=require('./live.cjs'),visitor=require('./visitor.cjs');
 const root=path.resolve(__dirname,'..');
-const mime={html:'text/html; charset=utf-8',js:'text/javascript',css:'text/css',woff2:'font/woff2',jpg:'image/jpeg',png:'image/png',wasm:'application/wasm',mjs:'text/javascript'};
+const mime={html:'text/html; charset=utf-8',js:'text/javascript',css:'text/css',woff2:'font/woff2',jpg:'image/jpeg',png:'image/png',webp:'image/webp',wasm:'application/wasm',mjs:'text/javascript'};
 function service(options={}){
  const rooms=new Map(),limits=new Map();
  const origin=options.origin||process.env.GC_ORIGIN,proxied=!!origin?.startsWith('https://');
@@ -60,13 +60,12 @@ function service(options={}){
   const r=rooms.get(code);if(!r)throw Error('missing');
   const id=r.seats.findIndex(s=>s&&s.token===token);
   if(id<0)throw Error('missing');
-  const s=r.seats[id];
-  if(now-(s.start||0)>=1000){s.start=now;s.n=0}
-  if(++s.n>50)throw Error('busy');
+  if(!allow(r.seats[id],now))throw Error('busy');
   r.command(id,m,now);
   finalize(r,now);
   return op==='leave'?{}:r.state(id);
  }
+ const allow=(s,now)=>{if(now-(s.start||0)>=1000){s.start=now;s.n=0}return ++s.n<=60};
  function finalize(r,now){
   if(!r.fixture||r.phase!=='ended'||!['score','forfeit'].includes(r.reason)||r.saved||r.writing||now<r.retryAt)return;
   r.writing=r.saving=true;
@@ -77,11 +76,41 @@ function service(options={}){
    console.error('League result pending. Retrying.');
   }).finally(()=>{r.writing=false});
  }
+ // A live game travels over one open line per phone. Plain requests stay for the lobby and as the spare road.
+ const lines=new WebSocketServer({noServer:true,maxPayload:512,perMessageDeflate:false});
+ function push(r,now){
+  if(!r.game||r.quiet&&r.phase!=='live')return;
+  const g=r.game,key=[r.phase,r.hold,g.sequence,g.phase,g.serial,!!g.meter].join();
+  if(key===r.key&&now-(r.sent||0)<48)return;
+  r.key=key;r.sent=now;r.quiet=r.phase!=='live';let text;
+  for(const s of r.seats)if(s?.line?.readyState===1&&s.line.bufferedAmount<12000)s.line.send(text||=beat(r));
+ }
+ function talk(line){
+  let r,seat;const quit=setTimeout(()=>{if(!seat)line.close()},5000);
+  line.on('error',()=>{});
+  line.on('message',data=>{
+   try{
+    const m=JSON.parse(data),now=Date.now();
+    if(!seat){
+     r=rooms.get(m.code);seat=r?.seats.find(s=>s&&typeof m.token==='string'&&s.token===m.token);
+     if(!seat)return line.close();
+     seat.line?.close();seat.line=line;clearTimeout(quit);if(r.game)line.send(beat(r));return;
+    }
+    const id=r.seats.indexOf(seat);if(id<0)return line.close();
+    if(!allow(seat,now))return;
+    if(m.ping!=null){r.command(id,{op:'poll'},now);line.send('{"pong":'+Number(m.ping)+'}')}
+    else r.command(id,{op:'act',value:m},now);
+    finalize(r,now);
+   }catch{line.close()}
+  });
+  line.on('close',()=>{clearTimeout(quit);if(seat?.line===line)seat.line=null});
+ }
+ const same=req=>!req.headers.origin||['https://'+req.headers.host,'http://'+req.headers.host].includes(req.headers.origin);
  let last=performance.now();
  const tick=setInterval(()=>{
   const t=performance.now(),dt=Math.min(.1,(t-last)/1000),now=Date.now();last=t;
   for(const [code,r] of rooms){
-   const keep=r.tick(now,dt);finalize(r,now);
+   const keep=r.tick(now,dt);finalize(r,now);push(r,now);
    if(!keep&&!r.saving)rooms.delete(code);
   }
   for(const [ip,r] of limits)if(now-r.time>60000)limits.delete(ip);
@@ -94,8 +123,8 @@ function service(options={}){
   if(file==='/account35')return accounts(req,res);
   if(file==='/court28'){
    res.setHeader('Content-Type','application/json');
-   if(req.method==='GET')return res.end('{"version":28,"quick":true}');
-   if(req.method!=='POST'||req.headers['content-type']!=='application/json'||(req.headers.origin&&!['https://'+req.headers.host,'http://'+req.headers.host].includes(req.headers.origin)))return fail();
+   if(req.method==='GET')return res.end('{"version":51,"quick":true}');
+   if(req.method!=='POST'||req.headers['content-type']!=='application/json'||!same(req))return fail();
    try{
     let b='';for await(const chunk of req){b+=chunk;if(b.length>1024)throw Error('invalid')}
     res.end(JSON.stringify(rpc(req,JSON.parse(b))));
@@ -119,7 +148,12 @@ function service(options={}){
    fs.createReadStream(full).on('error',()=>res.destroy()).pipe(res);
   });
  });
- app.on('close',()=>{clearInterval(tick);if(pool&&!options.pool)pool.end()});return app;
+ app.on('upgrade',(req,socket,head)=>{
+  socket.on('error',()=>{});
+  if(req.url!=='/live51'||!same(req)||lines.clients.size>=700)return socket.destroy();
+  lines.handleUpgrade(req,socket,head,talk);
+ });
+ app.on('close',()=>{clearInterval(tick);for(const c of lines.clients)c.terminate();if(pool&&!options.pool)pool.end()});return app;
 }
 if(require.main===module){
  const port=Number(process.env.PORT||8828);

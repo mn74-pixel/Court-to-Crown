@@ -14,32 +14,32 @@ function setup(size){
 for(const size of [1,2,3]){
  const r=setup(size),g=r.game;
  const tick=t=>{for(let i=0;i<t;i++)g.step(.02)};
- const act=(id,k)=>g.input(id,k,g.sequence,g.shooter);
- const owner=()=>g.order[g.attack*3+g.shooter];
- const marker=()=>g.order[(1-g.attack)*3+g.shooter];
- assert.equal(owner(),r.captains[g.attack]);tick(157);
+ const owner=()=>g.owner,marker=()=>g.def;
+ const act=(id,k)=>g.input(id,{k,n:g.sequence});
+ assert.equal(owner(),r.captains[g.attack]);tick(170);
  assert.equal(g.phase,'live');
  assert.equal(act(marker(),'passL'),false);
  assert.equal(act(owner(),'call'),false);
- assert.equal(act(owner(),'passR'),size===3);
- if(size===3){tick(24);assert.equal(g.shooter,2)}
+ const defender=g.floor[marker()],seq=g.sequence;
+ assert.ok(act(marker(),'jump'));tick(30);
+ assert.ok(act(marker(),'jump'));tick(12);
+ assert(defender.leap>=0&&defender.leap<.15,'buffered second contest');
+ tick(42);assert.equal(defender.leap,-1);
+ assert.ok(act(marker(),'jump'));assert.equal(g.sequence,seq);
+ assert.ok(!g.input(owner(),{k:'hold',n:seq-1}));
  if(size>1){
-  const to=g.recipients[0],player=g.order[g.attack*3+to];
-  assert.ok(act(player,'call'));
-  assert.ok(act(owner(),'passL'));tick(24);
-  assert.equal(owner(),player);assert.equal(g.open,1);
-  assert.ok(act(g.order[(1-g.attack)*3+g.recipients[0]],'deny'));
-  assert.ok(act(owner(),'passL'));tick(24);assert.equal(g.phase,'lost');tick(120);
+  assert.ok(act(g.attack*3+g.recipients[0],'call'));
+  const prev=owner();assert.ok(act(prev,'passL'));assert.equal(g.phase,'pass');const pass=g.lastPass;tick(80);
+  if(pass.ok)assert.notEqual(owner(),prev);else assert(g.phase==='lost'||g.sequence!==seq);
  }else assert.equal(act(owner(),'passL'),false);
- assert.ok(act(marker(),'crossL'));assert.ok(act(owner(),'crossL'));assert.equal(g.phase,'lost');tick(126);
- const old=g.sequence;
- assert.ok(!g.input(owner(),'shoot',old-1,g.shooter));
- while(g.dist>.05)tick(1);assert.ok(act(owner(),'crossR'));tick(51);assert.equal(g.drive,1);
- for(let n=0;n<8000&&!g.done;n++){
-  if(g.phase==='live'&&g.dist<.012)assert.ok(act(owner(),'shoot'));
+ for(let n=0;n<15000&&!g.done;n++){
+  if(g.phase==='live'){
+   if(!g.meter)act(owner(),'hold');
+   else if(g.meter.t/g.meter.span>=.78)act(owner(),'shoot');
+  }
   tick(1);
  }
- assert.ok(g.done);assert.ok(Math.max(...g.score)>=7);
+ assert.ok(g.done);assert.ok(Math.max(...g.score)>=11||g.clock<=0);
  assert.ok(!JSON.stringify(r.state(0)).includes('token'));
  const h=setup(size);h.tick(4100,.02);assert.ok(h.hold);assert.equal(h.game.elapsed,0);
  h.command(0,{op:'poll'},20000);h.tick(20001,.01);assert.equal(h.reason,'left');
@@ -73,7 +73,7 @@ app.listen(0,'127.0.0.1',async()=>{
   const all=op=>Promise.all(peers.map(({token})=>rpc({op,token,code,value:true})));
   assert.equal((await rpc({op:'poll',code})).error,'missing');
   await all('ready');
-  const snap=await all('poll');assert.ok(snap.every(r=>r.phase==='live'&&r.game.attack===snap[0].game.attack));
+  const snap=await all('poll');assert.ok(snap.every(r=>r.phase==='live'&&Number.isInteger(r.game.a)&&r.game.a===snap[0].game.a));
   await rpc({op:'leave',code,token:peers[0].token});
   assert.equal((await rpc({op:'poll',code,token:peers[1].token})).reason,'left');
   console.log('Six HTTP clients: roster, readiness and disconnection OK');

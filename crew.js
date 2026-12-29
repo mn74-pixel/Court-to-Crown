@@ -9,9 +9,9 @@ window.CourtCrew=(()=>{
   el.innerHTML='<b>+'+points+'</b>'+(clean?'<small>SWISH</small>':'');
   el.hidden=false;clearTimeout(fade);fade=setTimeout(()=>el.hidden=true,830);
  }
- function create({$,S,tr,esc,p,T,button,go,lost,menu,now,start,stop}){
+ function create({$,S,tr,esc,p,T,button,go,lost,menu,now,start,stop,look}){
   let room=null,token='',epoch=0,loop,running=null,version=-1,connected=location.hostname.endsWith(".github.io")?false:null,checking=false,notice='',busy=false;
-  let friends=!!invite,capacity=1,team=null,code=invite||'',lastOK=0,drawn='',serial=-1,stamp=0,seq=0,accepted=0,retrying=false;
+  let friends=!!invite,capacity=1,team=null,code=invite||'',lastOK=0,stamp=0,seq=0,accepted=0,retrying=false;
   const panel=()=>$('crew28'),levels=()=>T.drill.map((_,i)=>T.level(p,i));
   const names=()=>tr(['Handles','Passing','Shooting','Defense'],['Bote','Pase','Tiro','Defensa']);
   const best=a=>Math.max(...a)?names()[a.indexOf(Math.max(...a))]:tr('Rookie','Novato');
@@ -56,7 +56,7 @@ window.CourtCrew=(()=>{
     button('house35',tr('Account & club','Cuenta y club')+' ↗','entry35',busy)+button('band',tr('Captain training','Entreno de capitán')+' · '+(esc(p.club)||Leadership.progress(p).points+'/30'),'',busy);
    const join='<div class="join28"><input id="join28" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="8" value="'+esc(code)+'" aria-label="'+tr('Room code','Código de sala')+'" placeholder="'+tr('Room code','Código de sala')+'">'+button('join28',tr('Join','Entrar'),'joinButton28',busy)+'</div><div class="pick28">'+[null,0,1].map((x,i)=>opt('team28'+i,tr(['Any side','Blue','Orange'],['Cualquiera','Azul','Naranja'])[i],team===x)).join('')+'</div>';
    const host='<div class="pick28">'+[1,2,3].map(i=>opt('size28'+i,i+' × '+i,i===capacity)).join('')+'</div>'+button('host28',launch+' &nbsp; ↗','go play28',busy);
-   return h+'<p class="sub">'+tr('First to 7 · 2 min · No bots. Share only with friends.','A 7 puntos · 2 min · Sin bots. Solo con amigos.')+'</p>'+
+   return h+'<p class="sub">'+tr('First to 11 · 3 min · No bots. Share only with friends.','A 11 puntos · 3 min · Sin bots. Solo con amigos.')+'</p>'+
     '<p class="identity28">'+esc(S.name)+' #'+S.av[5]+' &nbsp; / &nbsp; '+best(levels())+'</p>'+
     (code?join+'<hr>'+host:host+'<hr>'+join)+
     '<small>'+tr('Joining shares your nickname, avatar, skill levels and captain status. The captain’s club is visible.','Se comparten apodo, aspecto, nivel y capitanía. Se ve el club del capitán.')+'</small>'+button('back29',tr('← Online','← Online'));
@@ -92,7 +92,7 @@ window.CourtCrew=(()=>{
       button('house35',tr('Account & club → League','Cuenta y club → Liga'),'go play28')+button('leave28',tr('Back to online','Volver a online'));
    }
    const title=room.reason==='score'?(win?tr('Victory','Victoria'):tr('Defeat','Derrota')):room.reason==='left'?tr('A player left','Alguien ha salido'):tr('Room expired','La sala caducó');
-   return '<div class="intro28"><div><small>'+tr('FRIENDLY · FINAL','AMISTOSO · FINAL')+'</small><h2>'+title+'</h2></div><b>'+room.game.score.join(' : ')+'</b></div><p>'+tr('Friendly games do not change career results.','Los amistosos no cambian la carrera.')+'</p>'+button('leave28',tr('Back to online','Volver a online'),'go play28')+button('tour',tr('Play solo','Jugar solo'));
+   return '<div class="intro28"><div><small>'+tr('FRIENDLY · FINAL','AMISTOSO · FINAL')+'</small><h2>'+title+'</h2></div><b>'+room.game.score.join(' : ')+'</b></div><p>'+tr('Friendly games do not change career results.','Los amistosos no cambian la carrera.')+'</p>'+(room.quick?button('next29',tr('Find the next rival','Buscar otro rival'),'go play28'):button('again28',tr('Rematch','Revancha'),'go play28'))+button('leave28',tr('Back to online','Volver a online'));
   }
   function render(){
    const root=panel();if(!root)return;
@@ -102,7 +102,7 @@ window.CourtCrew=(()=>{
    render();
    if(connected!==null||checking)return;
    checking=true;
-   request(null).then(r=>connected=r.version===28&&r.quick===true).catch(()=>connected=false).finally(()=>{checking=false;render()});
+   request(null).then(r=>connected=r.version===51&&r.quick===true).catch(()=>connected=false).finally(()=>{checking=false;render()});
   }
   async function request(data){
    const cancel=new AbortController(),timer=setTimeout(()=>cancel.abort(),data?3800:15000);
@@ -116,7 +116,7 @@ window.CourtCrew=(()=>{
    const exiting=running;
    clearTimeout(loop);epoch++;busy=false;
    if(room&&token)request({code:room.code,op:'leave',token}).catch(()=>{});
-   room=null;token='';running=null;retrying=false;version=-1;notice='';code='';drawn='';serial=-1;
+   room=null;token='';running=null;retrying=false;version=-1;notice='';code='';hang();
    if(location.hash.startsWith('#crew-'))history.replaceState(null,'',location.pathname+location.search);
    if(exiting)stop();else render();
   }
@@ -128,13 +128,16 @@ window.CourtCrew=(()=>{
    $('worldCancel').hidden=false;$('worldCancel').textContent=tr('Stay','Quedarme');$('worldCancel').onclick=()=>d.close();
    $('worldAccept').textContent=tr('Leave','Salir');$('worldAccept').onclick=()=>{d.close();leave();go('tour')};d.oncancel=null;d.showModal();
   }
-  function schedule(){clearTimeout(loop);if(room&&(room.phase!=='ended'||room.saving))loop=setTimeout(()=>rpc('poll'),room.phase==='live'?55:650)}
-  async function rpc(op,value){
+  function schedule(){clearTimeout(loop);if(room&&(room.phase!=='ended'||room.saving||!room.ranked&&!room.quick))loop=setTimeout(tickle,room.phase!=='live'?650:direct()?1000:90)}
+  // While the line is down the stick travels with every question about the game.
+  function tickle(){if(running&&room?.phase==='live'&&!direct())rpc('act',{s:running.stick.map(v=>Math.round(v*100))},true);else rpc('poll')}
+  async function rpc(op,value,loops=op==='poll'){
    const ticket=epoch,n=++seq,joining=op==='join'||op==='create'||op==='quick';
    if(joining&&busy||!joining&&!room)return;
    if(joining){busy=true;notice='';render()}
-   const data=op==='quick'?{op}:joining?{op,code,lead:Leadership.claim(p),team:op==='create'?0:team,name:S.name,av:S.av.slice(0,6),levels:levels(),size:capacity}:
-     {op,code:room.code,token,value,seq:room.game?.sequence,shooter:room.game?.shooter};
+   const data=op==='quick'?{op}:joining?{op,code,lead:Leadership.claim(p),team:op==='create'?0:team,name:S.name,av:S.av.slice(0,6),levels:levels(),size:capacity,...look?.()}:
+     {op,code:room.code,token,value};
+   const asked=performance.now();
    try{
     const r=await request(data);
     if(ticket!==epoch||n<accepted){
@@ -146,14 +149,13 @@ window.CourtCrew=(()=>{
     if(joining)token=r.token;
     room=r;
     if(r.phase==='live'){
-     if(!running){
-      running={network:true,players:r.players,size:r.size,mine:r.id,mode:'match',round:2,training:false,order:r.game.order,
-       get dribbleCycle(){return this.elapsed*1.65+.5},floorImpact(dt){return dt<.15&&this.dribbleCycle%1<dt*1.65?.54:0}};
-      start(running);
-     }
-     update(r.game);stamp=performance.now();
+     if(!running)begin(r);
+     if(op!=='poll'||!direct())lag((lastOK-asked)/1000);
+     running.apply(r.game);stamp=lastOK;
     }else if(r.phase==='ended'&&running){
-     running=null;if($('worldDialog').open)$('worldDialog').close();stop();
+     // The last basket stays on the screen for a moment; the result follows.
+     const g=running,s=Math.floor(r.id/3);hang();
+     if(r.reason==='score'&&!g.done){g.score=[r.game.score[s],r.game.score[1-s]];g.done=true;g.phase='done'}else if(!g.done)finished();
     }else if(r.version!==version){version=r.version;notice='';render()}
    }catch(e){
     if(ticket!==epoch||n<accepted)return;
@@ -166,7 +168,7 @@ window.CourtCrew=(()=>{
      leave();notice=msg(e.message!=='missing'?'connection':place?'place':'missing');render();return;
     }
     if(silence>4000&&!running&&!retrying){retrying=true;notice=msg('retry');render()}
-   }finally{if(ticket===epoch&&(op==='poll'||joining))schedule()}
+   }finally{if(ticket===epoch&&(loops||joining))schedule()}
   }
   function action(a){
    if(a==='crew'){if(!room&&!busy){friends=false;go('crew')}return true}
@@ -174,6 +176,8 @@ window.CourtCrew=(()=>{
    inputCode();
    if(a==='friends29'||a==='back29'){friends=a==='friends29';notice='';render()}
    else if(a==='quick29'){if(!lost()){Beat.wake();rpc('quick')}}
+   else if(a==='next29'){leave();rpc('quick')}
+   else if(a==='again28'){Beat.wake();rpc('again')}
    else if(a==='solo29'){leave();go('tour')}
    else if(a==='check28'){connected=null;mount()}
    else if(a.startsWith('size28')){capacity=Number(a.slice(-1));render()}
@@ -192,67 +196,48 @@ window.CourtCrew=(()=>{
    else{if(room?.phase==='lobby'){confirmLeave();return true}if(room||busy||invite)leave();return false}
    return true;
   }
-  function update(data){
-   const g=running,{lastPass,shot,...rest}=data;
-   if(g.sequence!==data.sequence){
-    g.loose=g.phase==='air'&&['clear','board'].includes(data.phase)?g.flight:null;
-    g.flight=null;
-   }
-   if(data.phase==='pass'&&g.phase!=='pass')g.lastPass=lastPass;
-   if(data.phase==='live'&&g.phase==='pass')Beat.hit('catch');
-   if(data.phase!=='pass')g.lastPass=lastPass;
-   Object.assign(g,rest);
-   if(shot&&!g.flight){g.flight={...shot,ev:0,path:BallSim.courtShot(...g.pos[g.shooter],shot)}}
-   if(serial!==data.serial&&['two','one'].includes(data.notice)){
-    Beat.hit('swish',shot?.clean);bucket(data.notice==='two'?2:1,g.attack,shot?.clean);
-   }
-   serial=data.serial;
+  /* A live game: one open line to the server; plain requests take over by themselves when the line is missing. */
+  let line=null,heard=-9,opened=0,pinged=0,rtt=.12,lastStick='',stickAt=0;
+  const direct=()=>line?.readyState===1&&performance.now()-heard<1500;
+  function connect(){
+   if(!window.WebSocket||line||performance.now()-opened<2000)return;
+   opened=performance.now();let l;
+   try{l=line=new WebSocket(location.origin.replace(/^http/,'ws')+'/live51')}catch{line=null;return}
+   const gone=()=>{if(line===l)line=null};
+   l.onopen=()=>l.send(JSON.stringify({code:room?.code,token}));l.onclose=l.onerror=gone;
+   l.onmessage=e=>{
+    if(line!==l||!room||!running)return;const m=JSON.parse(e.data),t=performance.now();heard=lastOK=t;
+    if(m.pong!=null){lag((t-m.pong)/1000);return}
+    if(!m.live){if(room.phase==='live')rpc('poll');return}
+    room.hold=m.hold;stamp=t;running.apply(m.game);
+   };
   }
-  const labels={clock:['Shot clock','Tiempo'],one:['+1','+1'],two:['+2','+2'],block:['Contested','Defendido'],open:['Open','Libre'],steal:['Steal','Robo'],early:['Early','Pronto'],late:['Late','Tarde'],stop:['Miss','Fallo'],oreb:['Rebound','Rebote'],dreb:['Rebound','Rebote'],overtime:['Overtime +2','Prórroga +2']};
+  const lag=v=>{rtt+=(clamp(v,.01,.6)-rtt)*.25;if(running)running.rtt=rtt+.035};
+  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  function hang(){const l=line;line=null;heard=-9;l?.close()}
+  function say(m){
+   if(room?.phase!=='live'||room.hold)return;
+   if(direct())line.send(JSON.stringify(m));else rpc('act',m);
+  }
+  function begin(r){
+   opened=-9e9;heard=-9;lastStick='';stickAt=pinged=0;
+   running=new Versus.Mirror(r.players,r.size,r.id,say);running.rtt=rtt+.035;running.rival=sides()[r.id>2?0:1];running.place='';
+   start(running);connect();
+  }
+  /** the network part of one frame; the season screen draws the rest */
   function frame(dt){
-   const g=running;if(!g||!room?.game)return;
-   const age=performance.now()-stamp,delay=Math.min(age/1000,.13),base=room.game;
-   const hold=room.hold||age>1700;
-   if(!hold){
-    g.elapsed=base.elapsed+delay;g.time=base.time+delay;
-    if(g.phase==='live')g.posTime=base.posTime+delay;
-   }
-   World.halfCourt(g,hold?0:Math.min(.08,dt),false,null);
-   const id=room.id,side=Math.floor(id/3),slot=g.order.indexOf(id)%3,off=side===g.attack,ball=slot===g.shooter;
-   const tag=i=>'#'+room.players[g.order[g.attack*3+i]].av[5];
-   const set=(key,v)=>{if($(key).textContent!==String(v))$(key).textContent=v};
-   const stampUI=[g.sequence,g.phase,slot,g.shooter,off,g.drive,g.call,g.deny,g.read,hold].join('/');
-   if(drawn!==stampUI){
-    drawn=stampUI;
-    $('hud3').classList.toggle('def',!off);
-    const key=(a,b,c=false)=>'<button data-key="'+a+'" class="'+(c?'accent':'')+'">'+b+'</button>';
-    let keys='';
-    if(!ball)keys=off?key('call',g.call===slot?tr('Calling ✓','Pidiendo ✓'):tr('Call for pass','Pedir pase'),true):
-      key('deny',g.deny===slot?tr('Covering ✓','Cubriendo ✓'):tr('Deny pass','Cortar pase'),true);
-    else{
-     if(off&&g.recipients.length)keys='<div>'+g.recipients.map((x,j)=>key(j?'passR':'passL',(g.deny===x?'⚠ ':'')+tr('Pass ','Pase ')+tag(x),g.call===x)).join('')+'</div>';
-     const can=!g.drive&&(off||!g.read);
-     keys+='<div>'+(can?key('crossL',off?tr('← Drive','← Entrar'):tr('← Guard','← Cerrar')):'')+
-      key('shoot',off?tr('Shoot · ','Tirar · ')+g.range:tr('Contest','Saltar'))+(can?key('crossR',off?tr('Drive →','Entrar →'):tr('Guard →','Cerrar →')):'')+'</div>';
-    }
-    $('keys3').innerHTML=keys;$('keys3').classList.toggle('locked',hold||g.phase!=='live');
-    $('track3').hidden=!ball;
-    $('zone3').style.left=100*(g.center-g.window)+'%';$('zone3').style.width=200*g.window+'%';
-    for(let i=0;i<2;i++)set(i?'them3':'us3',sides()[i]+(i===side?tr(' · You',' · Tú'):''));
-    set('daily3',(room.captains[side]===id&&g.size>1?'★ ':'')+'#'+room.players[id].av[5]+' · '+g.size+'×'+g.size);
-   }
-   const seconds=Math.ceil(g.clock);
-   set('home3',g.score[0]);set('away3',g.score[1]);set('count3',Math.ceil(g.sc));
-   set('time3',g.ot?'OT':Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0'));
-   set('feed3',labels[g.notice]?tr(...labels[g.notice]):'');
-   set('play3',off?tr('Offense','Ataque'):tr('Defense','Defensa'));
-   const advice=ball?(off?tr('Shoot or drive on gold','Tira o entra en dorado'):tr('Guard a side · Contest on gold','Cubre un lado · Salta en dorado')):
-    tag(g.shooter)+tr(' has the ball',' tiene el balón');
-   set('guide3',hold?tr('Waiting for connection…','Esperando conexión…'):g.phase==='check'&&g.time<0?tr('Tip-off · ','Inicio · ')+Math.ceil(.85-g.time):g.phase==='air'?tr('Shot up','Lanzamiento'):advice);
-   $('pin3').style.left=(100*(g.posTime/g.period%1))+'%';
+   const g=running;if(!g||!room)return;const t=performance.now(),fast=direct();
+   connect();
+   if(fast&&t-pinged>600){pinged=t;line.send('{"ping":'+Math.round(t)+'}')}
+   const s=g.stick.map(v=>Math.round(v*100)),key=s.join();
+   if(fast&&key!==lastStick&&t-stickAt>48){lastStick=key;stickAt=t;say({s})}
+   const hold=room.hold||t-stamp>1700;$('live51')?.classList.toggle('hold51',!!hold);
+   const w=$('wait51');if(w){w.hidden=!hold;if(hold)w.textContent=tr('Waiting for connection…','Esperando conexión…')}
+   if(!hold)g.advance(Math.min(.1,dt));
   }
+  function finished(){running=null;if($('worldDialog').open)$('worldDialog').close();stop()}
   addEventListener('pagehide',()=>{if(token&&room)fetch('./court28',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op:'leave',code:room.code,token}),keepalive:true}).catch(()=>{})});
-  return {admit(r){epoch++;connected=true;room=r;token=r.token;version=r.version;lastOK=performance.now();busy=false;notice='';render();schedule()},selector,art,mount,duels,skillCard,action,frame,leave,confirmLeave,send:k=>{if(running?.phase==='live'&&!room.hold)rpc('act',k)}};
+  return {admit(r){epoch++;connected=true;room=r;token=r.token;version=r.version;lastOK=performance.now();busy=false;notice='';render();schedule()},selector,art,mount,duels,skillCard,action,frame,finished,leave,confirmLeave,sides(){const s=sides();return room&&room.id>2?[s[1],s[0]]:s}};
  }
  return {create,invite,bucket};
 })();

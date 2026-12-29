@@ -15,7 +15,8 @@ class Tracking {
   return {count:0,cue:'frame',tracked:false,ready:false,depth:0};
  }
  frame(t,points,w,h){
-  if(!Number.isFinite(t)||this.last===t)return {count:0,cue:'frame',tracked:false};
+  if(!Number.isFinite(t)||!Number.isFinite(w)||!Number.isFinite(h)||w<=0||h<=0){this.reset();return {count:0,cue:'frame',tracked:false}}
+  if(this.last===t)return {count:0,cue:'frame',tracked:false};
   if(w!==this.w||h!==this.h||t<this.last||this.last!==null&&t-this.last>640)this.reset();
   this.w=w;this.h=h;this.last=t;
   const kind=this.kind;
@@ -40,7 +41,7 @@ class Tracking {
   if(kind===1&&points?.length>=29){
    if(m){
     if(!this.counter.ref||Math.abs(m.ankle-this.counter.ref.ankle)<.13*this.counter.ref.span)
-     this.feet={t,joints:points.slice(27,29),knees:points.slice(25,27)};
+     this.feet={t,joints:points.slice(27,29).map(a=>a&&{...a}),knees:points.slice(25,27).map(a=>a&&{...a})};
    }else if(this.counter.ref&&this.counter.phase==='down'&&this.feet&&t-this.feet.t<=300){
     const fixed=points.slice();
     for(let i=0;i<2;i++){

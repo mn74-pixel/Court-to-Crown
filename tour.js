@@ -15,6 +15,7 @@ const J=host.Journey,clubs=J.clubs;
 const homeMax=6;
 const total=clubs.length, goal=600, prices=[8,18,12,10];
 const trainingXP=3;
+if(!host.Legend&&typeof require==='function')require('./legend.js');
 if(!host.Leadership&&typeof require==='function')require('./leadership.js');
 if(!host.RealRules&&typeof require==='function')require('./real-rules.js');
 if(!host.MatchReview&&typeof require==='function')require('./review.js');
@@ -44,7 +45,7 @@ function load(s={},day=dateId()){
   const q=s.previous;
   p.previous={day:q.day,active:clamp(Number(q.active)||0,0,86400),missed:num(q.missed),streak:num(q.streak)};
  }
- J.migrate(p,s);p.spotlight=L.load(s.spotlight);p.district=D.load(s.district,p);p.night=N.load(s.night);
+ J.migrate(p,s);p.spotlight=L.load(s.spotlight);p.district=D.load(s.district,p);p.night=N.load(s.night);p.legend=host.Legend.load(s.legend);
  p.club=host.Leadership.progress(p).earned?host.Leadership.name(s.club):'';
  calendar(p,day);return p;
 }

@@ -4,229 +4,29 @@ const T = THREE, V = (x, y, z) => new T.Vector3(x, y, z), UP = V(0, 1, 0), lerp 
 const SKIN = ['#f6cdb0', '#e2a67c', '#c4875a', '#9a5f38', '#6d4128', '#43281b'], HAIR = ['#17120f', '#43271a', '#8d5429', '#dcb25a', '#c9365c'], JERSEY = ['#ff3d14', '#2446e8', '#f2b417', '#f2efe9', '#1a1a1d', '#d42a78'];
 const RIM = V(0, 3.05, 0), DIST = [2.9, 3.8, 4.8, 7.1, 7.6], ANG = [0, .5, -.5, .32, -.2];
 let outfit=null,boardLight;
-function gearGeometry(n){
- const [coords,index]=GearMesh[n],g=new T.BufferGeometry();
- g.setAttribute('position',new T.Float32BufferAttribute(coords.map(x=>x/10000),3));
- g.setIndex(index);g.computeVertexNormals();return g;
-}
 function dress(player){
  if(!player||!outfit)return;
  const [,,,watch,chain,label]=outfit.gear;
- for(const [k,id] of [[0,watch],[1,chain]]){
-  const key=k?'chain':'watch';
-  if(!player[key]&&id>=0){
-   const o=player[key]=mesh(gearGeometry(k),new T.MeshPhongMaterial({shininess:62,specular:0xaaaaaa}),k?player.torso:player.g,false);
-   if(!k){
-    const face=mesh(new T.CylinderGeometry(.019,.019,.004,16),new T.MeshBasicMaterial({color:0x102032}),o,false);
-    face.rotation.x=Math.PI/2;face.position.z=.051;
-   }
-  }
-  if(player[key]){
-   player[key].visible=id>=0;
-   if(id>=0)player[key].material.color.set(District.items[id][3]);
-  }
- }
- if(player.label!==label){
-  player.label=label;
-  const m=player.shirt.material;
-  m.map.dispose();m.map=jersey(player.kit,false,District.items[label]?.[0]);m.map.wrapS=T.RepeatWrapping;m.map.offset.x=.5;
- }
+ player.dress(watch,chain,label,id=>District.items[id][3],District.items[label]?.[0]);
 }
 let kicks=null,customBall=null,customID=0;
-let arena, lens, future, court, dusk, view=[], viewKey='', era=false, gl, scene, cam, sun, W = 1, H = 1, me, ghost, ball, gball, trail = [], net, crowd, tubes = [], woof = [], cones = [], city, sparks, flash, hoop, skins;
+/* Which photographed place belongs to which open court. */
+const SPOTS={rounds:{0:'sunset',1:'park',2:'bridge',8:'wharf',11:'amber',15:'square',19:'pier',22:'bund'},own:['sunset','park','bridge','bund'],
+ at(practice,round,design,caption=''){return design?this.own[design[0]]:practice?'courtyard':caption.startsWith('GHOST   /')?'bund':this.rounds[round]||'courtyard'}};
+let arena, lens, places, skies, court, dusk, view=[], viewKey='', gl, scene, cam, sun, W = 1, H = 1, me, ghost, ball, gball, trail = [], net, crowd, tubes = [], woof = [], cones = [], city, sparks, flash, hoop, skins;
 const canvas = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); return c; };
 const tex = (w, h, f) => { const t = new T.CanvasTexture(canvas(w, h, f)); t.anisotropy = 8; return t; };
 let ramp; const toon = (color, map) => new T.MeshToonMaterial({ color, map: map || null, gradientMap: ramp });
 const rnd = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(77);
-/* ink outline: the same shape again, pushed out a fixed width on screen */
-const inkMat = new T.ShaderMaterial({ side: T.BackSide, vertexShader: 'void main(){vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.);vec3 n=normalize(normalMatrix*normal);p.xy+=normalize(n.xy+1e-5)*.0031*p.w*clamp(3./p.w,.5,1.);gl_Position=p;}', fragmentShader: 'void main(){gl_FragColor=vec4(.055,.045,.05,1.);}' });
-const ghostMat = new T.ShaderMaterial({ transparent: true, blending: T.AdditiveBlending, uniforms: { t: { value: 0 } }, vertexShader: 'varying vec3 n,v;varying float y;void main(){vec4 p=modelViewMatrix*vec4(position,1.);n=normalize(normalMatrix*normal);v=normalize(-p.xyz);y=(modelMatrix*vec4(position,1.)).y;gl_Position=projectionMatrix*p;}', fragmentShader: 'uniform float t;varying vec3 n,v;varying float y;void main(){float f=pow(1.-abs(dot(n,v)),1.6);float s=.75+.25*step(.5,fract(y*28.-t*2.));gl_FragColor=vec4(vec3(.55,.9,1.)*(f*1.25+.13)*s,1.);}' });
+const {Player,ghostMat,veil,ready:bodies}=CourtPlayer({THREE:T,tex,canvas,JERSEY,HAIR});
 const mesh = (g, m, parent, ink = true) => { if(m.vertexColors&&!g.attributes.color)g.setAttribute('color',new T.BufferAttribute(new Float32Array(g.attributes.position.count*3).fill(1),3));
- const o = new T.Mesh(g, m); o.layers.enable(1);if (m !== ghostMat) { o.castShadow = true; if (ink) o.add(new T.Mesh(g, inkMat)); } parent && parent.add(o); return o; };
+ const o = new T.Mesh(g, m); o.layers.enable(1);if (m !== ghostMat) o.castShadow = true; parent && parent.add(o); return o; };
 /* a limb is a unit cylinder stretched between two joints */
 const cyl = {}; const limbGeo = (a, b) => cyl[a + '_' + b] ||= new T.CylinderGeometry(a, b, 1, 14, 1);
 const sph = {}; const ballGeo = r => sph[r] ||= new T.SphereGeometry(r, 20, 14);
 const d0 = V(0, 0, 0);
 const span = (o, a, b) => { d0.subVectors(a, b); const l = d0.length() || .001; o.position.addVectors(a, b).multiplyScalar(.5); o.quaternion.setFromUnitVectors(UP, d0.divideScalar(l)); o.scale.set(1, l, 1); };
-const knee = (a, b, l1, l2, pole) => { const d = V().subVectors(b, a); let L = d.length(); d.normalize(); if (L > l1 + l2 - .002) { L = l1 + l2 - .002; b.copy(a).addScaledVector(d, L); } const k = (l1 * l1 - l2 * l2 + L * L) / (2 * L), h = Math.sqrt(Math.max(0, l1 * l1 - k * k)), p = pole.clone().addScaledVector(d, -pole.dot(d)).normalize(); return V().copy(a).addScaledVector(d, k).addScaledVector(p, h); };
-const shoe = [Athlete.trainer(false),Athlete.trainer(true),CourtCraft.laces()];
-const tank=Anatomy.garment(Athlete.torso(),false),trunks=Anatomy.garment(Athlete.part('shorts'),true);
-const R = .148;                                   // head radius, a touch larger than life so faces read
-const headGeo = (() => { const g = new T.SphereGeometry(R, 64, 42), p = g.attributes.position; for (let i = 0; i < p.count; i++) { let x = p.getX(i) / R, y = p.getY(i) / R, z = p.getZ(i) / R; if (y < 0) { const k = -y; x *= 1 - .19 * k * k - .045 * k; z = z > 0 ? z * (1 - .1 * k * k) + .1 * k : z * (1 - .4 * k); } else z *= z < 0 ? 1.08 : 1; // Defined jaw, cheekbones, brow ridge, eye sockets and nose bridge.
-    const gauss=(dx,dy,w,h)=>Math.exp(-((dx/w)**2+(dy/h)**2));
-    const front=Math.max(0,z),side=Math.abs(x);
-    const cheek=gauss(side-.47,y+.19,.26,.18),chin=gauss(x,y+.83,.44,.28);
-    x*=.925+.055*cheek-.04*chin;
-    z+=front*(.052*cheek+.104*chin+.18*gauss(x,y+.15,.132,.19)
-      +.032*gauss(side-.33,y-.15,.31,.095)-.041*gauss(side-.32,y,.20,.095));
-    p.setXYZ(i,x*R,y*(y<0?1.14:1.18)*R,z*R); } g.computeVertexNormals(); return g; })();
-const shell = (r, th, noise, sy = 1.17) => { const g = new T.SphereGeometry(r, 40, 24, 0, Math.PI * 2, 0, th), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), n = 1 + noise * (Math.sin(x * 90) * Math.sin(y * 80 + 1) * Math.sin(z * 85 + 2)); p.setXYZ(i, x * n, y * n * sy, z * n * 1.06); } g.computeVertexNormals(); return g; };
-const shade = (h, k) => '#' + new T.Color(h).multiplyScalar(k).getHexString();
-const face = (av, ex,small=false) => tex(small?512:1024, small?256:512, (c, w, h) => {
-  if(small){c.scale(.5,.5);w*=2;h*=2}
-  const sk = SKIN[av[0]], hr = HAIR[av[2]], ink = '#1b1113', dk = shade(sk, .74), brow = av[2] === 3 ? '#8a6528' : av[2] === 4 ? '#5d1c30' : hr, [ey, mo, xt] = ex;
-  c.fillStyle = sk; c.fillRect(0, 0, w, h); c.lineCap = c.lineJoin = 'round';
-  const glow=c.createRadialGradient(246,220,16,256,258,245);
-  glow.addColorStop(0,'#ffecbe28');glow.addColorStop(.52,'#d8755214');glow.addColorStop(1,'#29132d33');
-  c.fillStyle=glow;c.fillRect(0,0,w,h);
-  for(const x of [173,339]){
-   const g=c.createRadialGradient(x,297,0,x,297,53);g.addColorStop(0,'#b52e1630');g.addColorStop(1,'#b52e1600');
-   c.fillStyle=g;c.fillRect(x-54,243,108,108);
-  }
-  if (av[1] === 5) { const g = c.createLinearGradient(0, 150, 0, 262); g.addColorStop(0, hr); g.addColorStop(1, hr + '00'); c.fillStyle = g; c.fillRect(0, 0, 118, 270); c.fillRect(394, 0, 630, 270); c.fillStyle = hr; c.fillRect(0, 0, w, 150); }
-  c.fillStyle = dk; c.globalAlpha = .16; for (const s of [-1, 1]) { c.beginPath(); c.moveTo(256 + s * 118, 285); c.quadraticCurveTo(256 + s * 74, 318, 256 + s * 62, 352); c.quadraticCurveTo(256 + s * 110, 352, 256 + s * 134, 300); c.fill(); } c.globalAlpha = 1;
-  c.globalAlpha=.32;c.fillStyle = dk; c.beginPath(); c.moveTo(256, 245); c.lineTo(276, 302); c.quadraticCurveTo(262, 314, 240, 306); c.lineTo(262, 298); c.fill();c.globalAlpha=1;
-  if (xt === 3) { c.fillStyle = shade(sk, .6); for (const [x, y] of [[196, 290], [208, 300], [184, 302], [222, 292], [304, 292], [316, 302], [328, 290], [292, 300], [256, 272]]) { c.beginPath(); c.arc(x, y, 2.6, 0, 7); c.fill(); } }
-  for (const s of [-1, 1]) { const x = 256 + s * 60, y = 256;
-    if (ey === 2 || (ey === 3 && s > 0)) { c.strokeStyle = ink; c.lineWidth = 8; c.beginPath(); c.moveTo(x - 28, y + 5); c.quadraticCurveTo(x, y - 17, x + 28, y + 5); c.stroke(); }
-    else { const t = ey === 1 ? 14 : 21; c.save(); c.beginPath(); c.moveTo(x - 31, y + 3); c.quadraticCurveTo(x - 4, y - t * 1.5, x + 31, y - (s > 0 ? 5 : -3)); c.quadraticCurveTo(x + 4, y + t * 1.05, x - 31, y + 3); c.fillStyle = '#f7f2ea'; c.fill(); c.clip(); c.fillStyle = av[0] < 2 ? '#3f5a4c' : '#3a2115'; c.beginPath(); c.arc(x, y - 2, 15, 0, 7); c.fill(); c.fillStyle = '#0c0808'; c.beginPath(); c.arc(x, y - 1, 7.5, 0, 7); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.arc(x + 5, y - 6, 3.6, 0, 7); c.fill(); c.fillStyle = '#0003'; c.fillRect(x - 40, y - 30, 80, 20); c.restore();
-      c.strokeStyle = ink; c.lineWidth = 7; c.beginPath(); c.moveTo(x - 32, y + 3); c.quadraticCurveTo(x - 4, y - t * 1.5, x + 32, y - (s > 0 ? 5 : -3)); c.stroke(); c.strokeStyle = dk; c.lineWidth = 3; c.beginPath(); c.moveTo(x - 20, y + t * .95); c.lineTo(x + 20, y + t * .9); c.stroke(); }
-    const a = ey === 1 ? 11 : 1; c.fillStyle = brow; c.beginPath(); c.moveTo(x - s * 32, y - 30 + a); c.quadraticCurveTo(x + s * 6, y - 50 + a * .4, x + s * 40, y - 33 - a * .3); c.quadraticCurveTo(x + s * 6, y - 38 + a * .4, x - s * 31, y - 18 + a); c.fill(); }
-  const my = 352, lip = shade(sk, .62); c.strokeStyle = shade(sk, .34); c.lineWidth = 5;
-  if (mo === 1) { c.fillStyle = '#f7f2ea'; c.beginPath(); c.moveTo(212, my - 7); c.quadraticCurveTo(256, my + 5, 300, my - 9); c.quadraticCurveTo(284, my + 25, 256, my + 25); c.quadraticCurveTo(228, my + 25, 212, my - 7); c.fill(); c.stroke(); }
-  else { c.fillStyle = lip; c.beginPath(); c.ellipse(256, my + 9, 25, 9, 0, 0, Math.PI); c.fill(); c.beginPath(); if (mo === 0) { c.moveTo(218, my - 3); c.quadraticCurveTo(262, my + 14, 298, my - 10); } else if (mo === 2) { c.moveTo(222, my + 3); c.lineTo(290, my + 2); } else if (mo === 4) { c.moveTo(220, my + 13); c.quadraticCurveTo(256, my - 12, 292, my + 13); } else { c.moveTo(220, my + 5); c.quadraticCurveTo(268, my + 10, 300, my - 13); } c.stroke(); }
-});
-/* A masked photo or a drawing, as a solid: the outline of the drawing is blown up like a balloon, the drawing goes on the front
-   and hair on the back. img.sheet holds one photo or 3 x 2 expressions, img.meta where chin, nose and ears are. */
-const MOODS = ['neutral', 'blink', 'focus', 'flight', 'win', 'miss'];
-const drawnHead = img => { if (img.geo) return img; const m = img.meta, C = img.sheet.width / (img.photo ? 1 : 3), n = 160, G = 56, a = canvas(n, n, c => c.drawImage(img.sheet, 0, 0, C, C, 0, 0, n, n)).getContext('2d').getImageData(0, 0, n, n).data, S = .335 / m.fh, px = S / n, D = .128, flat = m.line * S * 1.3, dist = new Float32Array(n * n);
-  const out = []; for (let y = -1; y <= n; y++) for (let x = -1; x <= n; x++) if (x < 0 || y < 0 || x >= n || y >= n || a[(y * n + x) * 4 + 3] < 128) { let edge = false; for (const [u, v] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const p = x + u, q = y + v; if (p >= 0 && q >= 0 && p < n && q < n && a[(q * n + p) * 4 + 3] >= 128) edge = true; } if (edge) out.push(x, y); }
-  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (a[(y * n + x) * 4 + 3] >= 128) { let b = 1e9; for (let i = 0; i < out.length; i += 2) b = Math.min(b, (x - out[i]) ** 2 + (y - out[i + 1]) ** 2); dist[y * n + x] = Math.max(0, Math.sqrt(b) * px - flat); }
-  let z = dist.map(d => { const k = 1 - Math.min(1, d / D); return Math.sqrt(1 - k * k); }); for (let pass = 0; pass < 4; pass++) { const o = z.slice(); for (let y = 1; y < n - 1; y++) for (let x = 1; x < n - 1; x++) { const i = y * n + x; o[i] = dist[i] ? (z[i] * 2 + z[i - 1] + z[i + 1] + z[i - n] + z[i + n]) / 6 : 0; } z = o; }
-  /* the solid ends just inside the drawn ink line; its rim is snapped to that edge so both halves meet cleanly */
-  const inner = (x, y) => x >= 0 && y >= 0 && x < n && y < n && dist[y * n + x] > 0, rim = []; let below = 0; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (inner(x, y)) { if (!(inner(x - 1, y) && inner(x + 1, y) && inner(x, y - 1) && inner(x, y + 1))) rim.push(x, y); if (y / n > m.chin[1] + m.fh * .07) below++; } img.long = below > n * n * .008;
-  const snap = (u, v) => { const X = u * n - .5, Y = v * n - .5; let b = 1e9, k = 0; for (let i = 0; i < rim.length; i += 2) { const d = (X - rim[i]) ** 2 + (Y - rim[i + 1]) ** 2; if (d < b) { b = d; k = i; } } let x = 0, y = 0, w = 0; for (let i = 0; i < rim.length; i += 2) { const d = (rim[k] - rim[i]) ** 2 + (rim[k + 1] - rim[i + 1]) ** 2; if (d < 9) { const g = Math.exp(-d / 4); x += rim[i] * g; y += rim[i + 1] * g; w += g; } } return [(x / w + .5) / n, (y / w + .5) / n]; };
-  const grid = []; for (let j = 0; j <= G; j++) for (let i = 0; i <= G; i++) { const u = i / G, v = j / G; grid.push(inner(Math.round(u * n - .5), Math.round(v * n - .5)) ? [u, v, 1] : [...snap(u, v), 0]); }
-  const at = (u, v) => { const x = clamp(u * n - .5, 0, n - 1.001), y = clamp(v * n - .5, 0, n - 1.001), i = x | 0, j = y | 0, p = x - i, q = y - j; return lerp(lerp(z[j * n + i], z[j * n + i + 1], p), lerp(z[(j + 1) * n + i], z[(j + 1) * n + i + 1], p), q); };
-  const cx = (m.chin[0] + m.nose[0] + m.brow[0]) / 3, make = side => { const pos = [], uv = [], idx = []; for (let j = 0; j <= G; j++) for (let i = 0; i <= G; i++) { const [u, v, inn] = grid[j * (G + 1) + i], h = inn ? at(u, v) : 0; let d = side * h * (side > 0 ? .118 : .15); if (side > 0 && inn) { const X = (u - m.nose[0]) * S, Y = (v - m.nose[1]) * S, t = clamp((v - m.brow[1]) / (m.nose[1] - m.brow[1]), 0, 1); d += .026 * Math.exp(-(X * X) / .0004 - (Y > 0 ? Y * Y / .0002 : 0) - (Y < 0 ? (1 - t) * 2.2 : 0)); } pos.push((u - cx) * S, (m.chin[1] - v) * S, d); uv.push(u, 1 - v); } const on = (i, j) => { const p = j * (G + 1) + i; return grid[p][2] || grid[p + 1][2] || grid[p + G + 1][2] || grid[p + G + 2][2]; };
-    for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) if (on(i, j)) { const p = j * (G + 1) + i, q = p + 1, r = p + G + 1, s = r + 1; side > 0 ? idx.push(p, r, q, q, r, s) : idx.push(p, q, r, q, s, r); } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return g; };
-  /* back of the head: hair down to the nape, skin below the ears when the hair is short */
-  const rgb = c => `rgb(${c})`, back = canvas(256, 256, c => { c.drawImage(img.sheet, 0, 0, C, C, 0, 0, 256, 256); c.globalCompositeOperation = 'source-in'; c.fillStyle = rgb(m.bald ? m.skin : m.hair); c.fillRect(0, 0, 256, 256); c.globalCompositeOperation = 'source-atop'; const y = (m.ear + m.fh * .2) * 256, X = m.chin[0] * 256, w = m.fw * 256; c.fillStyle = rgb(m.skin); if (!img.long) { c.beginPath(); c.moveTo(X - w * .62, y - w * .06); c.quadraticCurveTo(X, y + w * .22, X + w * .62, y - w * .06); c.lineTo(X + w * .62, 256); c.lineTo(X - w * .62, 256); c.fill(); }
-    if (!m.bald && !img.photo) { c.strokeStyle = 'rgba(0,0,0,.22)'; c.lineWidth = 3; c.lineCap = 'round'; for (let i = -4; i <= 4; i++) { c.beginPath(); c.moveTo(X + i * w * .05, y - w * 1.0); c.quadraticCurveTo(X + i * w * .17, y - w * .7, X + i * w * .13, y - w * .12); c.stroke(); } } });
-  img.geo = [make(1), make(-1)]; img.tex = new T.CanvasTexture(img.sheet); img.tex.anisotropy = 8; if (!img.photo) img.tex.repeat.set(1 / 3, 1 / 2); img.back = new T.CanvasTexture(back); return img; };
-const jersey=(av,away,label)=>tex(1024,512,(c,w,h)=>{
- const j=JERSEY[av[3]],k=[2,3].includes(av[3])?'#111932':'#fff9e9',dark=shade(j,.49);
- const fill=c.createLinearGradient(0,0,0,h);
- fill.addColorStop(0,shade(j,1.08));fill.addColorStop(.59,j);fill.addColorStop(1,dark);
- c.fillStyle=fill;c.fillRect(0,0,w,h);
- for(let y=0;y<512;y+=8)for(let x=y%16?4:0;x<1024;x+=8){c.fillStyle='#06133529';c.fillRect(x,y,3,4)}
- // Tailored panels and tonal speed stripes behind the lettering.
- for(const x of [0,512,1024]){
-  c.save();c.translate(x,0);
-  for(const sign of [-1,1]){
-   c.save();c.scale(sign,1);
-   c.fillStyle='#10142c27';c.fill(new Path2D('M115 512 L170 212 L181 31 L235 18 L230 512Z'));
-   for(let i=0;i<5;i++){
-    c.fillStyle=i===0?'#fff5b92b':'#23132e23';
-    c.save();c.translate(0,i*35);c.fill(new Path2D('M0 266 L208 168 L208 186 L0 284 Z'));c.restore();
-   }
-   c.restore();
-  }
-  c.restore();
- }
- for(const x of [256,768]){
-  c.fillStyle=dark;c.fillRect(x-47,0,94,h);
-  c.fillStyle=k;c.fillRect(x-52,0,6,h);c.fillRect(x+46,0,6,h);
-  for(let i=0;i<10;i++){
-   c.fillStyle=i%3?'#07132a33':k+'45';
-   c.fill(new Path2D('M'+(x-46)+' '+(460-i*36)+'l46 -42 46 42v19l-46 -42 -46 42Z'));
-  }
- }
- c.textAlign='center';c.lineJoin='round';
- for(const x of [512,0,1024]){
-  c.fillStyle=dark;c.fillRect(x-160,0,320,29);c.fillStyle=k;c.fillRect(x-160,28,320,8);
-  c.save();c.translate(x,414);c.scale(.8,1);c.font='400 213px Anton,Impact,sans-serif';
-  c.strokeStyle='#10132edf';c.lineWidth=21;c.strokeText(av[5],0,6);
-  c.strokeStyle=dark;c.lineWidth=15;c.strokeText(av[5],0,0);
-  c.fillStyle=k;c.fillText(av[5],0,0);c.restore();
-  c.font='400 53px Anton,Impact,sans-serif';
-  c.strokeStyle=dark;c.lineWidth=7;c.strokeText(away?'RIVALS':label||'GHOST',x,190,325);
-  c.fillText(away?'RIVALS':label||'GHOST',x,190,325);
-  for(const d of [-1,1]){
-   c.save();c.translate(x+d*84,100);c.transform(1,0,-.24,1,0,0);
-   for(let i=0;i<3;i++)c.fillRect(-18+i*13,0,8,19-i*4);
-   c.restore();
-  }
- }
- c.fillStyle='#10162884';c.fillRect(0,474,w,38);c.fillStyle=k;c.fillRect(0,478,w,5);
-});
-
-class Player {
-  constructor(av, ex, img, isGhost, away=false,isBench=false) {
-    const g = this.g = new T.Group(), M = isGhost ? () => ghostMat : Athlete.material, tone = img && !isGhost && img.meta.tone, sk = M(tone ? `rgb(${tone.map(v => Math.round(v * .87))})` : SKIN[av[0]]), j = JERSEY[av[3]], top = M('#ffffff', isGhost ? null : jersey(av,away)), sh = M(shade(j, .67)), trim = M(av[3] === 3 ? '#1a1a1d' : '#f2efe9'), sleeve = av[4] ? M(av[3] === 4 ? '#f2efe9' : '#1d1b1e') : sk, kick = M(av[3] === 4 ? '#ff3d14' : j), hair = M(HAIR[av[2]]);
-    const shorts=isGhost?ghostMat:M('#fff',tex(512,512,(c,w,h)=>Athlete.trim(c,w,h,shade(j,.89),[2,3].includes(av[3])?'#10213b':'#fff4e7',shade(j,.45))));
-    this.kit=av.slice();this.label=-1;this.kick=kick;this.defaultKick=kick.color?.clone();
-    if (top.map) { top.map.wrapS = T.RepeatWrapping; top.map.offset.x = .5; }
-    this.thigh = []; this.short = [];  this.shin = []; this.sock = []; this.foot = []; this.arm = []; this.tape=[]; this.hand = []; this.kn = [];
-    for (let i = 0; i < 2; i++) {
-      this.thigh.push(mesh(Athlete.part('thigh'), sk, g,false)); this.short.push(mesh(trunks, shorts, g,false));  this.kn.push(mesh(ballGeo(.058), sk, g, false)); this.shin.push(mesh(Athlete.part('calf'), sk, g,false)); this.sock.push(mesh(Athlete.part('sock'), trim, g));
-      const f = new T.Group(); mesh(shoe[0], kick, f); mesh(shoe[1], trim, f);
-      if(!isGhost){
-        mesh(shoe[2],trim,f,false);
-        const patch=mesh(new T.BoxGeometry(.082,.036,.045),sleeve===sk?sh:sleeve,f,false);
-        patch.position.set(0,.081,-.073);patch.rotation.x=.2;
-        const cuff=mesh(limbGeo(.055,.055),kick,g,false);this.sock[i].add(cuff);cuff.position.y=.24;cuff.scale.y=.12;
-      }
-      g.add(f); this.foot.push(f);
-      const arm = i === 1 ? sleeve : sk; this.arm.push(mesh(Anatomy.arm(),arm,g));
-      const hd = mesh(Anatomy.hand, sk, g, false);
-      if(!isGhost){
-        const thumb=mesh(ballGeo(.023),sk,hd,false);
-        thumb.position.set(i?.036:-.036,-.006,.016);thumb.scale.set(.59,1.31,.64);thumb.rotation.z=i?.66:-.66;
-        this.tape.push(mesh(limbGeo(.038,.037),trim,g,false));
-      }
-      this.hand.push(hd); }
-    this.pelvis = mesh(Athlete.part('waist'), sh, g, false);
-    const t = this.torso = new T.Group(); g.add(t);
-    const b = this.shirt = mesh(tank, top, t,false); b.position.y = .25;
-
-    const tr = mesh(ballGeo(.1), sk, t, false); tr.scale.set(1.02, .38, .72); tr.position.y = .462; mesh(Athlete.part('neck'), sk, t).position.y = .54; t.children[t.children.length - 1].scale.y = .14;
-    const h = this.head = new T.Group(); h.position.set(0, .73, .015); t.add(h);
-    if (img && !isGhost) { this.img = drawnHead(img); for (let i = 0; i < 2; i++) { const m = img.photo ? new T.MeshLambertMaterial({map:i ? img.back : img.tex,color:0xaaaaaa,emissive:0x888888,emissiveMap:i ? img.back : img.tex}) : toon('#ffffff', i ? img.back : img.tex); const o = mesh(img.geo[i], m, h, !img.photo); o.position.set(0, -.186, -.012); } }
-    else {
-      this.skin = mesh(headGeo, isGhost ? ghostMat : M('#ffffff', face(av, ex,!!isBench)), h).material; if (!isGhost) { this.small=isBench;this.maps = { neutral: this.skin.map }; this.look = [av, ex]; }
-
-      for (const s of [-1, 1]) { const e = mesh(ballGeo(.03), sk, h); e.scale.set(.45, 1.1, .75); e.position.set(s * R * .93, -.012, -.012); }
-      const add = (geo, x, y, z, rx = 0) => { const o = mesh(geo, hair, h); o.position.set(x, y, z); o.rotation.x = rx; return o; }, k = av[1];
-      if (k === 0) add(shell(R * 1.053, 1.54, .02), 0, .008, -.008, -.42);
-      if (k === 1) add(shell(R * 1.5, 1.72, .05, 1.05), 0, .035, -.045, -.62);
-      if (k === 2) { add(shell(R * 1.06, 1.42, .008), 0, .006, -.008, -.44); add(ballGeo(.05), 0, .07, -.18); const a = add(limbGeo(.052, .02), 0, 0, 0); span(a, V(0, .08, -.2), V(0, -.2, -.27)); }
-      if (k === 3) { add(shell(R * 1.06, 1.42, .008), 0, .006, -.008, -.44); for (const s of [-1, 1]) add(shell(.075, 3.1, .05, 1), s * .1, .165, -.05); }
-      if (k === 4) { add(shell(R * 1.09, 1.45, .012), 0, .008, -.01, -.46); const o = add(shell(R, 3.1, .02, 1.7), 0, -.1, -.075); o.scale.set(1.08, 1, .62); }
-      if (k === 5) { const o = add(shell(R * .9, 1.62, .09, .95), 0, .085, -.012, -.12); o.scale.y = 1.1; }
-      if (av[4]) { const o = mesh(new T.CylinderGeometry(R * 1.067, R * 1.085, .037, 40, 1, true), isGhost ? ghostMat : M(av[3] === 3 ? '#1a1a1d' : '#f2efe9'), h); o.material.side = T.DoubleSide; o.position.set(0,.058,-.011);o.scale.z=1.107;o.rotation.x=-.114; }
-      if (ex[2] === 1) for (const s of [-1, 1]) { const o = mesh(new T.TorusGeometry(.043, .0055, 8, 24), M('#17120f'), h, false); o.position.set(s * .055, .002, R * .98); o.rotation.y = s * .3; const l = mesh(limbGeo(.005, .005), M('#17120f'), h, false); span(l, V(s * .095, .006, R * .85), V(s * .14, .006, 0)); }
-      if (ex[2] === 2) { const m = isGhost ? ghostMat : new T.MeshToonMaterial({ color: '#ff8a1e', gradientMap: ramp, transparent: true, opacity: .72, side: T.DoubleSide }); const o = new T.Mesh(new T.CylinderGeometry(R * 1.07, R * 1.06, .075, 24, 1, true, -1.05, 2.1), m); o.position.y = .003; h.add(o); for (const y of [-.036, .042]) { const e = mesh(new T.TorusGeometry(R * 1.065, .006, 6, 30, 2.1), M('#17120f'), h, false); e.rotation.set(Math.PI / 2, 0, Math.PI / 2 - 1.05); e.position.y = y; } }
-    }
-  }
-  free() { this.shared=new Set([headGeo,...shoe,...Object.values(cyl),...Object.values(sph)]); if (this.img) this.img.geo.forEach(g=>g.dispose()); for (const k in this.maps) this.maps[k].dispose(); this.g.traverse(o => { if(o.geometry&&!o.geometry.userData.kit&&!this.shared.has(o.geometry))o.geometry.dispose(); if (o.material && o.material !== inkMat && o.material !== ghostMat) { o.material.map && o.material.map.dispose(); o.material.dispose(); } }); scene.remove(this.g); }
-  /** change the expression: another cell of the drawn sheet, or another painted face */
-  mood(n) { if (this.now === n) return; this.now = n; if (this.img) { if (this.img.photo) return; const k = Math.max(0, MOODS.indexOf(n)); this.img.tex.offset.set(k % 3 / 3, k < 3 ? .5 : 0); return; } if (!this.maps) return; const [av, ex] = this.look, x = { focus: [1, 2, ex[2]], flight: [ex[0] > 1 ? 0 : ex[0], 2, ex[2]], win: [2, 1, ex[2]], miss: [1, 4, ex[2]], blink: [2, ex[1], ex[2]] }[n]; this.skin.map = this.maps[n] ||= x ? face(av, x,this.small) : this.maps.neutral; }
-  pose(p) {
-    this.g.footHeight=p.y;
-    const y = p.y, hip = V(0, .95 - p.c + y, 0), lean = p.l; this.pelvis.position.copy(hip);this.pelvis.rotation.y=(p.tw||0)*.21; this.torso.position.copy(hip); this.torso.rotation.set(lean, p.tw || 0, p.roll || 0); this.head.rotation.set(-lean * .8 + (p.nod || 0), (p.turn || 0), -.54*(p.roll||0));
-    const swish=(p.fL[2]-p.fR[2])*1.9+(p.tw||0)*1.8;
-    Anatomy.fold(this.shirt,swish+.48*(p.hR[1]-p.hL[1])+.24*y);
-    for (let i = 0; i < 2; i++) { const s = i ? -1 : 1, f = i ? p.fR : p.fL, a = V(s * .092, hip.y - .02, 0), an = V(f[0], f[1] + y * .92 + .1, f[2] - y * .25), kn = knee(a, an, .43, .43, V(s * .22, 0, 1));
-      span(this.thigh[i], V().lerpVectors(a,kn,.58), kn); const e = V().lerpVectors(a, kn, .84); span(this.short[i], V(a.x * .88, a.y + .024, -.005), e);  Anatomy.fold(this.short[i],s*swish+f[1]*2+.45*y); this.kn[i].position.copy(kn);this.kn[i].scale.set(.98,1.08,1.05); span(this.shin[i], kn, an); span(this.sock[i], V().lerpVectors(an, kn, .36), an);
-      const pitch=clamp(y*1.4+f[1]*2.1,0,.54);
-      this.foot[i].position.set(an.x,an.y-.086,an.z);
-      this.foot[i].rotation.set(pitch,s*.15,0);
-      const sh = V(s * .194, .443, 0).applyEuler(this.torso.rotation).add(hip), h = V(...(i ? p.hR : p.hL)); h.y += y - p.c * .8; const el = knee(sh,h,.297,.283,V(s*(p.tap===s?.44:.75),-.7,-.35)); Anatomy.flex(this.arm[i].geometry,sh,el,h);
-      if(this.tape[i])span(this.tape[i],V().lerpVectors(h,el,.217),V().lerpVectors(h,el,.041));
-      if(!i&&this.watch?.visible){
-        this.watch.position.copy(this.tape[i].position);this.watch.quaternion.copy(this.tape[i].quaternion);
-      }
-      this.hand[i].position.copy(h);this.hand[i].quaternion.setFromUnitVectors(UP,V().subVectors(el,h).normalize());
-      if(p.hL[0]<0&&p.hR[0]>0){
-        this.hand[i].rotateY(s*.85);this.hand[i].rotateX(-.32);
-      }
-      if(p.wrist&&i===(p.leftWrist?0:1))this.hand[i].rotateX(-p.wrist);
-      if(p.tap===s)this.hand[i].quaternion.slerp(new T.Quaternion().setFromEuler(new T.Euler(-1.22,0,-s*.13)),.78); }
-    this.g.updateMatrixWorld();
-  }
-}
-const P = { hold: { y: 0, c: .13, l: .16, hR: [-.18, 1.25, .365], hL: [.065, 1.305, .41], fL: [.17, 0, .1], fR: [-.15, 0, -.05] }, shot: { y: 0, c: 0, l: .02, hR: [-.14, 1.98, .3], hL: [.13, 1.8, .24], fL: [.13, 0, .05], fR: [-.13, 0, 0] }, win: { y: 0, c: .06, l: -.06, hR: [-.3, 1.93, .08], hL: [.3, 1.02, .16], fL: [.24, 0, .1], fR: [-.2, 0, -.05] }, nah: { y: 0, c: .03, l: .22, hR: [-.17, 1.6, .02], hL: [.17, 1.6, .02], fL: [.16, 0, 0], fR: [-.16, 0, 0], nod: .35 }, cross: { y: 0, c: .01, l: -.06, hR: [.148, 1.2, .201], hL: [-.15, 1.30, .179], fL: [.21, 0, .03], fR: [-.21, 0, .03] }, idle: { y: 0, c: .07, l: .08, hR: [-.36, 1.02, .22], hL: [.33, .95, .1], fL: [.2, 0, .14], fR: [-.17, 0, -.07] } };
+const P = { hold: { y: 0, c: .13, l: .16, hR: [-.18, 1.25, .365], hL: [.065, 1.305, .41], fL: [.17, 0, .1], fR: [-.15, 0, -.05] }, shot: { y: 0, c: 0, l: .02, hR: [-.14, 1.98, .3], hL: [.13, 1.8, .24], fL: [.13, 0, .05], fR: [-.13, 0, 0] }, win: { y: 0, c: .06, l: -.06, hR: [-.3, 1.93, .08], hL: [.3, 1.02, .16], fL: [.24, 0, .1], fR: [-.2, 0, -.05] }, nah: { y: 0, c: .03, l: .22, hR: [-.17, 1.6, .02], hL: [.17, 1.6, .02], fL: [.16, 0, 0], fR: [-.16, 0, 0], nod: .35 }, stand: { y: 0, c: .01, l: -.03, hR: [-.27, .90, .10], hL: [.29, 1.03, .05], fL: [.18, 0, .06], fR: [-.15, 0, -.02] }, cross: { y: 0, c: .01, l: -.06, hR: [.148, 1.2, .201], hL: [-.15, 1.30, .179], fL: [.21, 0, .03], fR: [-.21, 0, .03] }, idle: { y: 0, c: .07, l: .08, hR: [-.36, 1.02, .22], hL: [.33, .95, .1], fL: [.2, 0, .14], fR: [-.17, 0, -.07] } };
 const mix = (a, b, k) => { const o = {}; for (const n of ['y', 'c', 'l', 'nod', 'tw', 'turn']) o[n] = lerp(a[n] || 0, b[n] || 0, k); for (const n of ['hR', 'hL', 'fL', 'fR']) o[n] = a[n].map((v, i) => lerp(v, b[n][i], k)); return o; };
 const HELD = V(-.07, 1.29, .43);
 const place = (o, i, side = 0) => { const a = ANG[i], d = DIST[i], f = V(-Math.sin(a), 0, -Math.cos(a)), r = V(-f.z, 0, f.x), p = V(-f.x * d, 0, -f.z * d).addScaledVector(r, side * 1.35).addScaledVector(f, side * (i>=3?-.15:-.5)); o.g.position.copy(p); o.g.rotation.y = Math.atan2(RIM.x - p.x, RIM.z - p.z); o.g.updateMatrixWorld(); const F = V(RIM.x - p.x, 0, RIM.z - p.z).normalize(); return { p, f: F, r: V(-F.z, 0, F.x), i }; };
@@ -518,7 +318,7 @@ const build = () => {
   crowd = []; for (let i = 0; i < 26; i++) { const g = new T.PlaneGeometry(.68, 2.05), k = i * 5 % 6, uv = g.attributes.uv; for (let j = 0; j < 4; j++) uv.setX(j, (uv.getX(j) + k) / 6); const m = new T.Mesh(g, new T.MeshBasicMaterial({ map: crew, transparent: true, alphaTest: .4 })); const side = i % 13; if (side < 7) { m.position.set((side - 3) * 2.1 + (i > 12 ? .9 : 0), 1, 12.9 - (i > 12 ? .35 : 0)); m.rotation.y = Math.PI; } else { const s = i > 12 ? 1 : -1; m.position.set(s * 8.9, 1, 2.2 + (side - 7) * 1.75); m.rotation.y = -s * Math.PI / 2; } m.userData.k = rnd() * 6; crowd.push(m); scene.add(m); }
   /* floodlights */
   for (const [x, z] of [[-8.8, -2.2], [8.8, -2.2], [-8.8, 13.2], [8.8, 13.2]]) { const o = mesh(new T.CylinderGeometry(.08, .1, 7.5, 10), steel, scene, false); o.position.set(x, 3.75, z); const l = new T.Mesh(new T.BoxGeometry(1.1, .5, .2), new T.MeshBasicMaterial({ color: '#fff3d0' })); l.position.set(x, 7.5, z); l.lookAt(0, 0, 5); scene.add(l); const cg = new T.ConeGeometry(2.6, 9, 24, 1, true); cg.translate(0, -4.5, 0); cg.rotateX(-Math.PI / 2); const cm = new T.Mesh(cg, new T.MeshBasicMaterial({ color: '#ffdf9e', transparent: true, opacity: .05, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, fog: false })); cm.position.copy(l.position); cm.lookAt(0, 0, 5); cones.push(cm); }
-  lens=CourtLens(T,gl);future=CourtFuture({scene,gl,tex,lens});lens.polish(floor.material,future.floor);
+  lens=CourtLens(T,gl);skies=Skyfall(T,scene);places=CourtScenery({T,scene,gl,lens,sun,court:floor,tex,change:()=>{arena.outside(true);dusk.visible=false;reflectable()}});lens.polish(floor.material,places.floor);
   arena=CourtArena({scene,floor,sun,tex,street,extras:scene.children.slice(sound)});
   /* leather with pebbles and eight panels; the last ball of a match is gold */
   const leather=(...tints)=>CourtCraft.leather(tex,...tints);
@@ -528,8 +328,8 @@ const build = () => {
   for (let i = 0; i < 16; i++) { const o = new T.Mesh(ballGeo(.1), new T.MeshBasicMaterial({ color: i % 2 ? '#ff7a2a' : '#ffc64a', transparent: true, opacity: .5 * (1 - i / 16), blending: T.AdditiveBlending, depthWrite: false })); o.scale.setScalar(1 - i / 20); o.visible = false; scene.add(o); trail.push(o); }
   const sg = new T.BufferGeometry(); sg.setAttribute('position', new T.Float32BufferAttribute(new Float32Array(270), 3)); sparks = new T.Points(sg, new T.PointsMaterial({ color: '#ffd77a', size: .041, map: tex(32, 32, c => { const g = c.createRadialGradient(16, 16, 2, 16, 16, 16); g.addColorStop(0, '#fff'); g.addColorStop(.5, '#fffc'); g.addColorStop(1, '#fff0'); c.fillStyle = g; c.fillRect(0, 0, 32, 32); }), transparent: true, blending: T.AdditiveBlending, depthWrite: false })); sparks.frustumCulled = false; sparks.userData = Array.from({ length: 90 }, () => { const a = rnd() * 6.283, s = 1 + rnd() * 3.4; return [Math.cos(a) * s, rnd() * 4.4 - .4, Math.sin(a) * s]; }); scene.add(sparks); flash = new T.PointLight('#ffb35a', 0, 9); flash.position.copy(RIM); scene.add(flash);
 };
-// What the floor may mirror: everything but the floor, its soft shadows and the ink outlines.
-const reflectable=()=>lens.show(scene,o=>o===court||contacts.includes(o)||o.material===inkMat||o.userData.under);
+// What the floor may mirror: everything but the floor and its soft shadows.
+const reflectable=()=>lens.show(scene,o=>o===court||contacts.includes(o)||o.userData.under);
 /* A fast ball flattens where it lands and rings back to round. The matrix is built by hand for that
    moment only: turn first, then squeeze along the contact, whatever way the ball is spinning. */
 const dent={},pressAt=V(),presser=new T.Matrix4(),turned=new T.Matrix4();let dropSpeed=0,lastY=0;
@@ -549,7 +349,14 @@ function press(path,u,dt,calm){
  pressAt.copy(ball.position).addScaledVector(V(x,y,z),-Math.max(0,k)*BallSim.BALL);
  ball.matrixAutoUpdate=false;ball.matrix.copy(presser).multiply(turned).setPosition(pressAt);ball.matrixWorldNeedsUpdate=true;
 }
-const show=(s,g)=>lens.render(scene,cam,{t:s.t,calm:s.calm,gloss:future.open?.62:arena.shine,rough:future.open?.7:1.7,glow:future.open?.24:.3,cool:future.open?1:0});
+let shown=0,loaded=false;const faces=new Map();bodies().then(()=>loaded=true);
+/* Every picture ends here: the bodies settle on the final ball and camera, then the scene is drawn. */
+function show(s){
+ const dt=s.t-shown;shown=s.t;
+ for(const p of [me,ghost,...squad])if(p?.g.visible)p.settle(p===ghost?gball.visible?gball.position:null:ball.visible?ball.position:null,dt,s.t,s.calm);
+ film(s);
+}
+const film=s=>{skies.tick(s.t,gl.getPixelRatio());lens.render(scene,cam,{t:s.t,calm:s.calm,wet:skies.wet,gloss:Math.max(places.on?.05:arena.shine,skies.gloss),rough:1.7,glow:.3})};
 const shot = (pos, look, fov) => { cam.position.copy(pos); cam.fov = fov; cam.updateProjectionMatrix(); cam.lookAt(look); };
 /* the net: every knot is pushed out of the ball's way, dragged down with it, and whips back up after */
 const knots = (u, list) => { const data=net.userData,{rest,live:a}=data;
@@ -620,20 +427,28 @@ function setLeather(id){
     customBall=id?CourtCraft.leather(tex,...(id==='day'?['#f2743d','#b0305f','#ffe6a3']:Spotlight.items[id][4])):null;customID=id;
   }
 }
+const view_={k:0};
+let myLook=null;
 function lineup(av,round,g){
   bench();if(trophy)trophy.visible=false;me.mood('focus');
   const alt=[1,0,1,1,2,3][av[3]],numbers=[4,8,11].filter(n=>n!==+av[5]);
   if(g?.network){
-    me.g.visible=false;
-    for(const slot of g.players){
-      const p=new Player(slot?.av||av,[0,0,0],null,false,squad.length>=3,true);
-      scene.add(p.g);squad.push(p);p.g.visible=false;
+    // Real people: their own face, hair and number, in the colours of the two sides as you see them.
+    for(let i=1;i<=5;i++){
+      const s=g.players[i],a=s?.av||av,p=new Player([...a.slice(0,3),i<3?av[3]:alt,a[4],a[5],s?.look],s?.ex||[0,0,0],null,false,i>=3,true);
+      scene.add(p.g);squad.push(p);p.g.visible=!!s;
     }
   }else if(g?.exhibition){
     for(const a of g.people.slice(1)){
       const i=a.id,seed=i+round;
       const p=new Player([(seed*5+1)%6,(seed*3+i)%6,seed%5,i<4?av[3]:alt,i%2,a.no],[i%2,2,0],null,false,i>=4,true);
       scene.add(p.g);squad.push(p);p.g.visible=false;
+    }
+  }else if(g?.cast){
+    // Every man of a street match brings his own face, build and number.
+    for(let i=1;i<=5;i++){
+      const c=g.cast[i],l=c.look||Looks.of(i*17+round,i<3?av[3]:alt),p=new Player([...l.av.slice(0,3),i<3?av[3]:alt,l.av[4],l.av[5],l.look],l.ex,null,false,i>=3,true);
+      scene.add(p.g);squad.push(p);
     }
   }else for(let i=1;i<=5;i++){
     const leo=i===1&&g?.p?.journey?.choices[4]===1;
@@ -743,6 +558,13 @@ function handlePose(g,calm){
   }
 }
 
+// Who stands behind the fence: a few friends at first, a real crowd later in the career.
+let friends;
+function onlookers(spot,practice,round){
+ friends||=CourtCrowd.around(scene);const p=places.find(spot);if(practice||!p){friends.hide();return}
+ const c=new T.Color(p.sun[1]).multiplyScalar(p.sun[2]*.72).add(new T.Color(p.soft[0]).multiplyScalar(p.soft[2]*.62));
+ friends.set({count:Math.min(46,14+Math.max(0,round)*2),sun:p.sun[0],light:[c.r,c.g,c.b],shadow:p.night?.45:.85,seed:round+3});
+}
 function savePlayers(){
   const players=[me,...squad].map(p=>({pos:p.g.position.clone(),stride:p.stride,onCourt:p.onCourt}));
   return {players,lastShot,position:ball.position.clone(),rotation:ball.quaternion.clone()};
@@ -788,7 +610,14 @@ function showPath(flight){
  }
  positions.needsUpdate=flightDots.instanceMatrix.needsUpdate=flightDots.instanceColor.needsUpdate=true;
 }
-function halfCourt(g,dt,close,map){
+let street;
+const liveView=()=>street||=StreetView({T,V,RIM,lerp,clamp,ease,P,mix,HELD,act,arc,shot,markers,trail,fx,press,ground,vibeLights,show,
+  scene:()=>scene,players:()=>[me,...squad],ball:()=>ball,aspect:()=>W/H,setShot:f=>{lastShot=f},effects:()=>({debris:debris??=ImpactFX.mount(T,scene)}),
+  decor:(ui,g,ps)=>{arena.update(ui,g)}});
+let locker;
+const room=()=>locker||=LockerRoom({T,V,lerp,clamp,ease,P,mix,lens,tex,scene:()=>scene,players:()=>[me,...squad],aspect:()=>W/H,leather:()=>ball.material});
+function halfCourt(g,dt,close,map,opt){
+  if(g.live){liveView().frame(g,dt,{close,map,...opt});return}
   const pool=[me,...squad],ps=g.network?g.order.map(i=>squad[i]):g.exhibition?g.active.map(i=>pool[i]):pool;
   if(g.exhibition)for(const row of g.order){const sub=pool[row[3]];sub.g.visible=false;sub.onCourt=false}
   const off=3*g.attack,def=3-off,owner=off+g.shooter;
@@ -1192,7 +1021,7 @@ function halfCourt(g,dt,close,map){
   if(g.rimLab?.review||solo)debris.clear();
   else debris.frame(air?lastShot?.path:null,u,dt,ui.calm);
   press(air?lastShot?.path:null,u,dt,ui.calm);
-  ground(ps);arena.update(ui,g);future.update(ui,ball,ps,g,cam);show(ui);
+  ground(ps);arena.update(ui,g);show(ui);
   if(flightDots)flightDots.visible=false;
 }
 
@@ -1208,29 +1037,33 @@ return {
       hoop.material.emissive.setHex([0x681501,0x793907,0x035755][finish]);
     }
     if(!arena)return;
-    const key=JSON.stringify([era,...view]);if(key===viewKey)return;viewKey=key;
-    // Drills and home courts designed by the player keep their own look.
-    if(era&&!practice&&!design){
-      const [name,a,b]=careerCourts[round]||['Ghost Court','#5cf5d3','#14264c'];
-      arena.clear();dusk.visible=false;
-      court.material.map=future.select(a,b,Destinations.at(round,l)?.city||name,Math.max(0,round));
-      court.material.color.set('#ffffff');court.material.specular.setHex(0x1a2036);
-      sun.color.set('#dbe9ff');sun.intensity=.92;scene.fog.color.set('#060a1c');scene.fog.near=34;scene.fog.far=120;
-    }else{
-      future.hide();dusk.visible=true;arena.select(n,l,caption,practice,round,design);
-      const row=careerCourts[round];lens.studio(design||!row?'#ffd3a0':row[1],n?'#cfe4ff':'#ffb27a',n?.10:.2);
-    }
+    skies.set('clear');
+    const key=JSON.stringify(view);if(key===viewKey)return;viewKey=key;
+    places.hide();friends?.hide();dusk.visible=true;arena.outside(false);arena.select(n,l,caption,practice,round,design);
+    const row=careerCourts[round];lens.studio(design||!row?'#ffd3a0':row[1],n?'#cfe4ff':'#ffb27a',n?.10:.2);
+    // Under the open sky: a photographed place. The drawn one stays until the pictures arrive.
+    const spot=n?'':SPOTS.at(practice,round,design,caption);
+    if(spot)places.set(spot,{name:design||practice?caption:careerCourts[round]?.[0]||caption,own:!!design}).then(on=>{if(on&&places.place===spot){const k=skies.kind;skies.set('clear');skies.set(k,sun,court,true);places.weather(k);onlookers(spot,practice,round)}});
     scene.environment=lens.room;
     reflectable();
   },
+  /** the sky over an open court; call after venue(), which always clears it */
+  weather(kind){skies.set(kind,sun,court,places.on);places.weather(kind)},
   outfit(d){outfit=d;dress(me)},
-  /** the same courts today or a century on; keeps the current place */
-  era(on){on=!!on;if(era===on)return;era=on;if(view.length)this.venue(...view)},
-  /** true where both eras exist: not for drills and home courts designed by the player */
-  get travels(){return view.length>0&&!view[3]&&!view[5]},
-  get year(){return era?2126:0},get open2126(){return !!future?.open},get lens(){return lens},
+  /** the eight extra numbers of the player's own look, see looks.js */
+  look(l){myLook=l&&l.some(Boolean)?l:null},
+  /** live match: recorder, cameras and shakes, see streetview.js */
+  live:{record:g=>liveView().record(g),between:(g,t)=>liveView().between(g,t),cut:()=>liveView().cut(),bump:n=>{if(n>.5)window.CourtCrowd?.cheer(n);liveView().bump(n)},clear:()=>liveView().clear(),get tape(){return liveView().tape}},
+  /** the locker room, see locker.js */
+  get room(){return room()},
+  /** screen place of player i, h metres above the floor */
+  spot(i,h=2.1){const p=[me,...squad][i];if(!p)return null;const v=p.g.position.clone();v.y+=h;v.project(cam);return {x:(v.x+1)/2*W,y:(1-v.y)/2*H,seen:v.z<1}},
+  /** screen place of a point on the court */
+  at(x,y,z){const v=V(x,y,z).project(cam);return {x:(v.x+1)/2*W,y:(1-v.y)/2*H,seen:v.z<1}},
+  snap(){gl.render(scene,cam);return gl.domElement},
+  get lens(){return lens},
   shoes(color){kicks=color;if(me)color?me.kick.color.set(color):me.kick.color.copy(me.defaultKick)},
-  player(av, ex, img) { me && me.free(); me = new Player(av, ex, img);dress(me); if(kicks)me.kick.color.set(kicks);scene.add(me.g); },
+  player(av, ex, img) { me && me.free(); me = new Player(myLook?[...av,myLook]:av, ex, img);dress(me); if(kicks)me.kick.color.set(kicks);scene.add(me.g); },
   rival(av, ex) { ghost && ghost.free(); ghost = new Player(av, ex, null, true); scene.add(ghost.g); },
   /** s: {mode,i,u,gu,res,gres,load,beat,t,levels,calm,hot} ; returns the ball's place on screen */
   draw(s) {
@@ -1245,10 +1078,11 @@ return {
         me.pose(s.tour.champ?P.win:idle(0));me.g.updateMatrixWorld();
         ball.visible=!s.tour.champ;ball.position.set(-.39,.122+.72*bounce,.31).applyMatrix4(me.g.matrixWorld);ball.rotation.x=s.t*5;
         shot(V(-.25+sway,1.15,8.35),V(-.15,1.14,5.2),Math.max(44,2*Math.atan(.405/cam.aspect)*57.296));
-      }else if (s.mode === 'edit') { me.pose({ ...P.cross, c: .012 + .01 * Math.sin(b * 6.283) }); ball.position.set(.62, .122, 4.9); ghost.g.visible = gball.visible = false; // Keep the hair and eyes clear of the language buttons on short screens.
+      }else if (s.mode === 'edit') { me.pose({ ...P.stand, c: .012 + .01 * Math.sin(b * 6.283) }); ball.position.set(.62, .122, 4.9); ghost.g.visible = gball.visible = false; // Keep the hair and eyes clear of the language buttons on short screens.
         const target = H < 250 ? 1.65 : H < 340 ? 1.56 : 1.49;
-        shot(V(sway, 1.62, 3.35), V(0, me.img ? Math.max(target,1.60) : target, 5.2), 38); }
-      else { me.g.position.x = .42; me.pose(idle(0)); me.g.updateMatrixWorld(); ball.position.set(-.38, .122 + .72 * bounce, .28).applyMatrix4(me.g.matrixWorld); ball.rotation.set(b * 3, 0, 0); ghost.g.position.set(-.52, 0, 5.75); ghost.g.rotation.y = Math.PI - .3; ghost.pose({ ...P.cross, c: .012 + .012 * Math.sin(b * 6.283) }); gball.visible = false; if(s.preview){
+        const k = view_.k += ((s.whole ? 1 : 0) - view_.k) * .14; // the kit is chosen on the whole player, the face close up
+        shot(V(sway * (1 - k), 1.62 - .42 * k, 3.35 - 2.35 * k), V(0, (me.img ? Math.max(target,1.60) : target) * (1 - k) + 1.0 * k, 5.2), 38); }
+      else { me.g.position.x = .42; me.pose(idle(0)); me.g.updateMatrixWorld(); ball.position.set(-.38, .122 + .72 * bounce, .28).applyMatrix4(me.g.matrixWorld); ball.rotation.set(b * 3, 0, 0); ghost.g.position.set(-.52, 0, 5.75); ghost.g.rotation.y = Math.PI - .3; ghost.pose({ ...P.stand, c: .012 + .012 * Math.sin(b * 6.283) }); gball.visible = false; if(s.preview){
        const a=.38+sway*.7;
        shot(V(2.4+Math.sin(a)*3.3,2.25,10.6),V(0,2.12,2.5),F(57));
       }else shot(V(.08+sway*.6,.98,1.56),V(-.01,(me.img?1.13:1.04)+(H<275?.12:0),5.4),Math.max(H<275?46:41,32/cam.aspect)); cam.updateMatrixWorld(); const at = o => { const v = o.g.position.clone().setY(1).project(cam); return (v.x + 1) / 2 * W; }; on = { me: at(me), foe: at(ghost) }; }
@@ -1263,14 +1097,30 @@ return {
       if (c === 'rim') { const e = A.p.x > .1 ? -1 : 1; shot(V(e * (1.15 - s.k * .25), 4.0, .12), V(A.p.x * .05, 2.93, .16), F(50)); }   /* always in front of the board, across from the shooter */
       if (c === 'orbit') { const a = lerp(-1.1, 1.0, s.k); shot(A.p.clone().addScaledVector(A.f, Math.cos(a) * -2.7).addScaledVector(A.r, Math.sin(a) * 2.7).setY(lerp(.7, 1.9, s.k)), V().lerpVectors(A.p.clone().setY(1.5), ball.position, clamp(s.u * .7, 0, .6)), F(50)); }
       cam.updateMatrixWorld(); const v = ball.position.clone().project(cam); on = { x: (v.x + 1) / 2 * W, y: (1 - v.y) / 2 * H }; }
-    press(null,0,0);ground([me]);arena.update(s);future.update(s,ball,[me,null,null,ghost],null,cam);show(s); return on;
+    press(null,0,0);ground([me]);arena.update(s);show(s); return on;
   },
   /** the player's flight for shot i: { ev, through }, see ball.js */
   flight(i, res) { return flight(place(me, i >> 1), 0, res); },
   /** works out the rival's flight ahead of time, so nothing stutters at the release */
   ready(i, res) { flight(place(ghost, i >> 1, -1), -1, res); },
-  /** small round portrait for the score bar */
-  chip(cv, av, ex, img) { const c = cv.getContext('2d'); c.clearRect(0, 0, cv.width, cv.height); if (img) { const m = img.meta, C = img.sheet.width / (img.photo ? 1 : 3), w = Math.min(1, m.fh * 1.75) * C, x = clamp((m.nose[0] + m.brow[0]) / 2 * C - w / 2, 0, C - w), y = clamp((m.top + m.fh * .42) * C - w / 2, 0, C - w); c.drawImage(img.sheet, x, y, w, w, 0, 0, cv.width, cv.height); return; } c.drawImage(this.portrait(av, ex), 0, 0, cv.width, cv.height); },
-  portrait(av, ex) { const p = new Player(av, ex, null), sc = new T.Scene(), r = new T.WebGLRenderTarget(160, 160), c2 = new T.PerspectiveCamera(24, 1, .1, 9), buf = new Uint8Array(160 * 160 * 4); sc.background = new T.Color('#c8604a'); sc.add(p.g, new T.HemisphereLight('#ffffff', '#7a3a2a', .75)); const l = new T.DirectionalLight('#ffe2bd', .7); l.position.set(2, 3, 4); sc.add(l); p.pose(P.cross); c2.position.set(.28, 1.72, 1.35); c2.lookAt(0, 1.67, 0); gl.setRenderTarget(r); gl.render(sc, c2); gl.readRenderTargetPixels(r, 0, 0, 160, 160, buf); gl.setRenderTarget(null); r.dispose(); p.g.traverse(o => { if (o.material && o.material !== inkMat) { o.material.map && o.material.map.dispose(); o.material.dispose(); } }); return canvas(160, 160, c => { const d = c.createImageData(160, 160); for (let y = 0; y < 160; y++) d.data.set(buf.subarray((159 - y) * 640, (160 - y) * 640), y * 640); c.putImageData(d, 0, 0); }); }
+  /** small round portrait for the score bar; painted again once the skin and hair pictures have loaded */
+  chip(cv, av, ex, img) {
+   const c=cv.getContext('2d'),key=cv.portrait=JSON.stringify([av,ex,!!img]);c.clearRect(0,0,cv.width,cv.height);
+   if(img){const m=img.meta,C=img.sheet.width/(img.photo?1:3),w=Math.min(1,m.fh*1.75)*C,x=clamp((m.nose[0]+m.brow[0])/2*C-w/2,0,C-w),y=clamp((m.top+m.fh*.42)*C-w/2,0,C-w);c.drawImage(img.sheet,x,y,w,w,0,0,cv.width,cv.height);return}
+   const paint=()=>{if(cv.portrait===key)c.drawImage(this.portrait(av,ex),0,0,cv.width,cv.height)};
+   paint();if(!faces.get(key)?.whole)bodies().then(paint);
+  },
+  portrait(av, ex) {
+   const key=JSON.stringify([av,ex,false]),kept=faces.get(key);if(kept)return kept.picture;
+   const N=192,p=new Player(av,ex,null),sc=new T.Scene(),r=new T.WebGLRenderTarget(N,N,{samples:4}),eye=new T.PerspectiveCamera(17,1,.1,9),buf=new Uint8Array(N*N*4);
+   sc.background=new T.Color('#33507c');sc.environment=lens?.room||null;sc.add(p.g,new T.HemisphereLight('#f4f8ff','#7a4a3a',.7));
+   const l=new T.DirectionalLight('#ffe8cc',.85);l.position.set(2,3,4);sc.add(l);
+   const back=new T.DirectionalLight('#9fd0ff',.8);back.position.set(-3,2,-3);sc.add(back);
+   p.pose(P.cross);p.settle(null);eye.position.set(.3,1.68,1.35);eye.lookAt(0,1.6,.04);
+   gl.setRenderTarget(r);gl.render(sc,eye);gl.readRenderTargetPixels(r,0,0,N,N,buf);gl.setRenderTarget(null);r.dispose();p.free();
+   const picture=canvas(N,N,c=>{const d=c.createImageData(N,N);for(let y=0;y<N;y++)d.data.set(buf.subarray((N-1-y)*N*4,(N-y)*N*4),y*N*4);c.putImageData(d,0,0)});
+   if(loaded){if(faces.size>40)faces.clear();faces.set(key,{picture,whole:true})}
+   return picture;
+  }
 };
 })();

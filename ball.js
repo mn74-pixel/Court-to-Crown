@@ -175,6 +175,16 @@ function passAt(out,from,to,seconds,duration){
  out.set(from.x+(to.x-from.x)*q,from.y+(to.y-from.y)*q+4.905*t*(duration-t),from.z+(to.z-from.z)*q);
  return out;
 }
+// Linearised drag at mean speed. The analytic solution meets the moving
+// catch point exactly. Gravity remains 9.81 m/s², including on high lobs.
+function airPass(out,from,to,seconds,duration){
+ const t=clamp(seconds,0,duration),dx=to.x-from.x,dy=to.y-from.y,dz=to.z-from.z;
+ const rate=DRAG*Math.hypot(dx,dy,dz,2.4525*duration*duration)/duration;
+ if(rate<1e-5)return passAt(out,from,to,t,duration);
+ const q=Math.expm1(-rate*t)/Math.expm1(-rate*duration);
+ out.set(from.x+dx*q,from.y+dy*q+9.81*(duration*q-t)/rate,from.z+dz*q);
+ return out;
+}
 // Use the same release, spin and contact path for the renderer and rebound logic.
 function courtShot(x,z,f){
  const d=Math.hypot(x,z)||1,fx=-x/d,fz=-z/d;
@@ -217,5 +227,5 @@ function bouncePass(from,to,duration){
   return out;
  }};
 }
-root.BallSim = { squash,floorReturn,release,bouncePass,passAt,courtShot,fly, BALL, RIM_Y, RING, NET, LIFT, SEC, END };
+root.BallSim = { squash,floorReturn,release,bouncePass,passAt,airPass,courtShot,fly, BALL, RIM_Y, RING, NET, LIFT, SEC, END };
 })(typeof window === 'undefined' ? globalThis : window);

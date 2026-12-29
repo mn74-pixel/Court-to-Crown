@@ -1,6 +1,6 @@
 // One standalone copy for a cold solo start. Deliberately exclude live requests,
 // personal data and the optional computer vision models.
-const prefix='gc-solo:'+self.registration.scope+':',store=prefix+'50';
+const prefix='gc-solo:'+self.registration.scope+':',store=prefix+'51';
 const home=new URL('./',self.registration.scope).href;
 async function get(path){
  const r=await fetch(new URL(path,home),{cache:'reload'});
@@ -18,7 +18,7 @@ async function dataURL(file){
 async function install(){
  let page=await (await get(home)).text();
  const assets=[...page.matchAll(/<script src="([\w.-]+\.js\?v=[\d.]+)"><\/script>|<link rel="stylesheet" href="([\w.-]+\.css\?v=[\d.]+)">/g)];
- if(!assets.some(m=>m[1]==='future.js?v=50'))throw Error('Missing career bundle');
+ if(!assets.some(m=>m[1]==='matchui.js?v=51.1'))throw Error('Missing career bundle');
  const files=await Promise.all(assets.map(async m=>{
   const source=await (await get(m[1]||m[2])).text();
   return m[1]?'<script>'+source.replace(/<\/script/gi,'<\\/script')+'</script>':'<style>'+source+'</style>';
@@ -28,6 +28,10 @@ async function install(){
  const media=['fonts/anton.woff2','fonts/500.woff2','fonts/600.woff2','fonts/700.woff2','driveway.jpg?v=22','visitor.png?v=24'];
  const urls=await Promise.all(media.map(dataURL));
  for(const [i,key] of media.entries())page=page.split(key).join(urls[i]);
+ for(const [key,paths] of Object.entries({"CourtArt": ["models/scenes/amber-front.webp", "models/scenes/amber.webp", "models/scenes/bridge-front.webp", "models/scenes/bridge.webp", "models/scenes/bund-front.webp", "models/scenes/bund.webp", "models/scenes/courtyard-front.webp", "models/scenes/courtyard.webp", "models/scenes/fans-shirt.webp", "models/scenes/fans.webp", "models/scenes/grit.webp", "models/scenes/park-front.webp", "models/scenes/park.webp", "models/scenes/pier-front.webp", "models/scenes/pier.webp", "models/scenes/room-doors.webp", "models/scenes/room-wall.webp", "models/scenes/square-front.webp", "models/scenes/square.webp", "models/scenes/sunset-front.webp", "models/scenes/sunset.webp", "models/scenes/wharf-front.webp", "models/scenes/wharf.webp"], "BodyArt": ["models/body/brow1.webp", "models/body/brow4.webp", "models/body/eye.webp", "models/body/hair-afro01.webp", "models/body/hair-bob02.webp", "models/body/hair-braid01.webp", "models/body/hair-long01.webp", "models/body/hair-ponytail01.webp", "models/body/hair-short01.webp", "models/body/hair-short02.webp", "models/body/hair-short03.webp", "models/body/hair-short04.webp", "models/body/lashes.webp", "models/body/skin-dark.webp", "models/body/skin-light.webp"]})){
+  const images=await Promise.all(paths.map(async path=>[path.split('/').pop().split('.')[0],await dataURL(path)]));
+  page=page.replace('</head>',()=>'<script>window.'+key+'='+JSON.stringify(Object.fromEntries(images))+'</script></head>');
+ }
  const cache=await caches.open(store);
  await cache.put(home,new Response(page,{headers:{'Content-Type':'text/html; charset=utf-8'}}));
 }

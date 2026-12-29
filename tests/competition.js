@@ -94,7 +94,7 @@ async function run(){
     // Accelerate the real match clock, shooting through normal input only.
     for(let i=0;i<12000&&live.phase==='live';i++){
      const g=live.game;
-     if(g.phase==='live'&&g.dist<.012)g.input(g.order[g.attack*3+g.shooter],'shoot',g.sequence,g.shooter);
+     if(g.phase==='live'&&(!g.meter||g.meter.t>=.78*g.meter.span))g.input(g.owner,{k:g.meter?'shoot':'hold',n:g.sequence});
      live.tick(Date.now(),.02);
     }
     assert.equal(live.reason,'score');

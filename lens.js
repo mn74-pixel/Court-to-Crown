@@ -74,7 +74,7 @@ window.CourtLens=(T,gl)=>{
  }
 
  // ---- Floor mirror -----------------------------------------------------------
- const shared={mirror:{value:null},mirrorAt:{value:new T.Matrix4()},gloss:{value:0},rough:{value:1.6}};
+ const shared={mirror:{value:null},mirrorAt:{value:new T.Matrix4()},gloss:{value:0},rough:{value:1.6},wet:{value:0}};
  const twin=new T.PerspectiveCamera(),aim=new T.Vector3(),spot=new T.Vector3();
  twin.layers.set(MIRROR);
  const bias=new T.Matrix4().set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1);
@@ -83,13 +83,14 @@ window.CourtLens=(T,gl)=>{
   material.onBeforeCompile=s=>{
    Object.assign(s.uniforms,shared,extra.uniforms);
    s.vertexShader='varying vec4 vMirror;varying vec3 vCourt;uniform mat4 mirrorAt;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vec4 courtAt=modelMatrix*vec4(position,1.);vCourt=courtAt.xyz;vMirror=mirrorAt*courtAt;');
-   s.fragmentShader='varying vec4 vMirror;varying vec3 vCourt;uniform sampler2D mirror;uniform float gloss,rough;\n'+extra.head+'\n'+s.fragmentShader.replace('#include <output_fragment>',extra.body+`
+   s.fragmentShader='varying vec4 vMirror;varying vec3 vCourt;uniform sampler2D mirror;uniform float gloss,rough,wet;\n'+extra.head+'\n'+s.fragmentShader.replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n'+(extra.relief||'')).replace('#include <output_fragment>',extra.body+`
    if(gloss>0.){
     vec2 m=vMirror.xy/vMirror.w;
     m.x+=(dot(diffuseColor.rgb,vec3(.33))-.5)*.007;
-    vec3 shine=texture2D(mirror,m,rough).rgb*.5+texture2D(mirror,m+vec2(0.,.007),rough+.9).rgb*.3+texture2D(mirror,m+vec2(0.,.018),rough+1.9).rgb*.2;
+    float pool=wet*smoothstep(.05,.5,sin(vCourt.x*1.1+1.7*sin(vCourt.z*.6))*sin(vCourt.z*1.3+1.4*sin(vCourt.x*.8))+.25*sin(vCourt.x*5.1+vCourt.z*3.7)),rough2=rough*(1.-.75*pool);
+    vec3 shine=texture2D(mirror,m,rough2).rgb*.5+texture2D(mirror,m+vec2(0.,.007),rough2+.9*(1.-pool)).rgb*.3+texture2D(mirror,m+vec2(0.,.018),rough2+1.9*(1.-pool)).rgb*.2;
     float skim=1.-clamp(dot(normalize(vViewPosition),normal),0.,1.);
-    float much=gloss*(.24+.76*skim*skim*skim);
+    float much=gloss*(.24+.76*skim*skim*skim);much=min(.95,much*(1.-.35*wet)+pool*(.2+.6*skim));
     outgoingLight=outgoingLight*(1.-.55*much)+shine*much;
    }
    #include <output_fragment>`);
@@ -156,7 +157,7 @@ window.CourtLens=(T,gl)=>{
    gl.getDrawingBufferSize(size);
    if(!level){shared.gloss.value=0;gl.setRenderTarget(null);gl.render(scene,cam);return}
    resize();
-   shared.gloss.value=level>1?gloss:0;shared.rough.value=o.rough??1.6;
+   shared.gloss.value=level>1?gloss:0;shared.wet.value=o.wet||0;shared.rough.value=o.rough??1.6;
    if(level>1&&gloss)reflect(scene,cam);
    gl.setRenderTarget(film);gl.render(scene,cam);
    bloom();

@@ -17,7 +17,7 @@ window.CourtArena=({scene,floor,sun,tex,street,extras})=>{
  const T=THREE,root=new T.Group(),yard=floor.material.map;
  scene.add(root);
  let lastBasket,cheerAt=-10,volume=1;
- let terrace=null,fans=[],clockPanel,digits, last='',seed,stream,lights=[],ticker,confetti;
+ let fans=[],clockPanel,digits, last='',seed,stream,lights=[],ticker,confetti;
  const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
  const pick=a=>a[Math.floor(rnd()*a.length)];
  const put=(geo,props,y=0,z=5.5,x=0)=>{
@@ -104,41 +104,20 @@ window.CourtArena=({scene,floor,sun,tex,street,extras})=>{
  function audience(n,a,b,front){
   return tex(2048,512,(c,w,h)=>{
    c.fillStyle='#060b17';c.fillRect(0,0,w,h);
-   const shirt=[b,b,b,'#48608b','#313c59','#172447','#6c758b','#201833',a,'#eee4cd'];
-   for(let j=0;j<11;j++){
-    let y=j*46+23;
-    c.fillStyle='#2d3753';c.fillRect(0,y+23,w,2);
-    if(front&&j>=6){
-     c.fillStyle=j%2?'#0c142a':'#1b2743';c.fillRect(0,y-21,w,43);
-     continue;
-    }
-    for(let i=0;i<64;i++){
-     let x=i*32+rnd()*6,dy=y+rnd()*9;
-     if(i%16<2){c.fillStyle=j%2?a:'#778292';c.fillRect(x,dy,32,3);continue}
-     if(rnd()>[0,0,.49,.83,.99][n])continue;
-     const skin=pick(['#b68364','#714137','#f2ba8b','#9c6154']),jersey=pick(shirt);
-     const cheering=rnd()<.22,hat=rnd()<.13,flash=rnd()<.064;
-     c.save();c.translate(x,dy);c.rotate((rnd()-.5)*.24);
-     const disc=(x,y,r,h,col)=>{c.fillStyle=col;c.beginPath();c.ellipse(x,y,r,h,0,0,7);c.fill()};
-     const line=(x,y,u,v,size,col)=>{c.strokeStyle=col;c.lineWidth=size;c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.stroke()};
-     c.lineCap='round';
-     for(const side of [-1,1]){
-      const lift=cheering?-8:17,arm=cheering?-18-rnd()*12:9;
-      line(side*14,lift,side*12,arm,4,skin);disc(side*12,arm,3,4,skin);
-      line(side*7,4,side*14,lift,7,jersey);
-     }
-     c.fillStyle=jersey;c.beginPath();c.moveTo(-12,23);c.lineTo(-11,5);c.quadraticCurveTo(0,-7,11,5);c.lineTo(12,23);c.fill();
-     line(-9,18,8,19,3,'#050b293d');
-     disc(0,-1,4,5,skin);disc(0,-9,7,9,skin);
-     disc(0,-14,8,5,pick(['#332225','#160e10','#bd7333','#201925']));
-     line(-4,-9,4,-9,1.8,'#3f202075');
-     if(hat){disc(0,-14,8,5,a);line(-5,-12,9,-12,2,b)}
-     if(rnd()<.37){line(-4,7,4,7,2,'#fff8');line(-2,11,2,11,2,'#fff8')}
-     if(n>=3&&flash){disc(11,-15,6,6,'#a9cdff51');disc(11,-15,2,2,'white')}
-     c.restore();
+   const shirt=[b,b,a,'#8c93a6','#3c4356','#20242f','#e8e4da','#7d4a44'],drawn=window.CourtCrowd?.drawn;
+   for(let j=0;j<8;j++){
+    const y=j*64+64;
+    c.fillStyle='#1b2338';c.fillRect(0,y-9,w,9);c.fillStyle='#2d3753';c.fillRect(0,y-10,w,2);
+    if(front&&j>=5){c.fillStyle=j%2?'#0c142a':'#1b2743';c.fillRect(0,y-64,w,62);continue}
+    if(!drawn)continue;
+    for(let i=0;i<43;i++){
+     if(i%11<1||rnd()>[0,0,.49,.83,.99][n])continue;
+     // Standing on the step behind the next row: only the upper half is in view.
+     c.save();c.beginPath();c.rect(0,y-140,w,132);c.clip();CourtCrowd.paint(c,i*48+rnd()*14,y+66+rnd()*8,186,pick(shirt),Math.floor(rnd()*12),rnd()<.7?0:rnd()<.5?1:rnd()<.5?2:3);c.restore();
+     if(n>=3&&rnd()<.03){c.fillStyle='#a9cdff51';c.beginPath();c.arc(i*48+9,y-56,7,0,7);c.fill();c.fillStyle='#fff';c.beginPath();c.arc(i*48+9,y-56,2,0,7);c.fill()}
     }
    }
-   const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#03081ad9');g.addColorStop(1,'#0b152849');c.fillStyle=g;c.fillRect(0,0,w,h);
+   const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#03081ae0');g.addColorStop(1,'#0b152870');c.fillStyle=g;c.fillRect(0,0,w,h);
   });
  }
  // A quiet rooftop for drills. The markings share the same world coordinates
@@ -307,17 +286,16 @@ window.CourtArena=({scene,floor,sun,tex,street,extras})=>{
 let shine=0;
  function wipe(){
   root.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.material){o.material.map?.dispose();o.material.dispose();o.geometry.dispose()}});root.clear();
-  terrace=null;fans=[];lights=[];ticker=confetti=clockPanel=stream=null;last='';
+  fans=[];lights=[];ticker=confetti=clockPanel=stream=null;last='';
  }
- // Leaves the floor to another module, such as the 2126 court.
- function clear(){wipe();if(floor.material.map!==yard)floor.material.map.dispose();root.visible=false;shine=0;for(const o of street)o.visible=false;for(const o of extras)o.visible=false}
+ // A photographed place takes over everything around the court.
+ function outside(on){if(on){root.visible=false;for(const o of street)o.visible=false}last=''}
  function select(n,l,caption="",practice=false,round=-1,design){
   const profile=design?[caption,...Playbook.paint[design[1]]]:careerCourts[round],style=design?design[2]:round<0?0:round%3;
   const key=(design?design.join(''):'')+n+l+caption+'/'+round+(practice?'/practice':'');
   if(last===key)return;wipe();last=key;root.visible=true;
   // How much the floor mirrors: polished wood indoors, wet asphalt under neon, dry paint elsewhere.
   shine=n?.5:!practice&&profile&&(design?design[0]>1:style===2)?.42:0;seed=76+n+Math.max(round,0)*23;stream=null;fans=[];lights=[];ticker=confetti=clockPanel=null;digits=-1;
-  terrace=null;
   if(floor.material.map!==yard)floor.material.map.dispose();
   for(const o of street)o.visible=n===0&&!(practice&&o.userData.boundary);
   for(const o of extras)o.visible=false;
@@ -448,7 +426,8 @@ let shine=0;
     }
    }
    const section=design?[b,'#17464b','#56183e'][design[5]]:b;
-   terrace=Terrace.build(root,n,a,section,!!(profile&&style),rnd);
+   window.CourtCrowd?.stands(root,n,a,section,!!(profile&&style),rnd);
+   if(window.CourtCrowd&&!CourtCrowd.drawn){const mine=last;CourtCrowd.ready.then(ok=>{if(ok&&last===mine)fans.forEach((f,i)=>{f.crowd.material.map.dispose();f.crowd.material.map=audience(n,a,section,i===0)})})}
    let radius=11.8,y=1;
    for(let i=0;i<n-1;i++){
     const crowd=band(radius,y,3.9,radius+4,audience(n,a,section,i===0),4+i);
@@ -496,6 +475,7 @@ let shine=0;
     m.needsUpdate=true;
    }
   }
+  window.CourtCrowd?.tick(s.t,s.calm);
   if(s.calm)return;
   const path=g?.phase==='air'&&g.flight?.path;
   const time=path&&path.through!=null?g.time-path.through*path.seconds:-1;
@@ -503,10 +483,10 @@ let shine=0;
    lastBasket=g.flight;cheerAt=s.t;
    const tight=Math.abs(g.score[0]-g.score[1])<=2&&g.clock<30;
    volume=(g.attack?.62:1)+(tight?.64:0)+(path.dunk?.55:0)+(!g.attack&&!g.network?(g.p?.journey?.rep?.[2]||0)/230:0);
+   window.CourtCrowd?.cheer(volume);
   }
   if(!g||s.t<cheerAt)cheerAt=-10;
   const wave=g?.replay?time:s.t-cheerAt;
-  terrace?.(s.t,time);
   for(let i=0;i<fans.length;i++){
    const {crowd,y}=fans[i];
    const q=Math.min(1,Math.max(0,(wave-.046*(i%9))/.83));
@@ -520,5 +500,5 @@ let shine=0;
    for(let i=1;i<540;i+=3)stream[i]=11-((i*3.93+s.t*1.35)%11);
    confetti.geometry.attributes.position.needsUpdate=true}
  }
- return {select,update,clear,get shine(){return shine}};
+ return {select,update,outside,get shine(){return shine}};
 };

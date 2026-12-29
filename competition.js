@@ -77,7 +77,7 @@ window.CompetitionDesk=({tr:t,esc,act,page,api,remote,open,enterRoom,message})=>
    text(!club?t('Join a club to compete.','Únete a un club para competir.'):owner?t('Recruit more players or choose a smaller format.','Ficha jugadores o elige otro formato.'):t('Your captain can enter the club.','Tu capitán puede inscribir al club.'));
   panel(t('Club league','Liga de clubes'),hero+switcher+enter+tabs+
    (tab==='games'?agendaView():standings(tab==='players'))+
-   '<details class="rules36"><summary>'+t('Competition rules','Reglas de competición')+'</summary>'+text(t('One game per pair and format per month (UTC). Equal skills. First to 7 or ahead after 2 minutes. Leaving a live game costs your club a 0–7 loss. No individual points on forfeits.','Un partido por pareja y formato al mes (UTC). Nivel igualado. Gana quien llegue a 7 o lidere tras 2 minutos. Abandonar supone 0–7, sin puntos individuales.'))+'</details>'+
+   '<details class="rules36"><summary>'+t('Competition rules','Reglas de competición')+'</summary>'+text(t('One game per pair and format per month (UTC). Equal skills. First to 11 or ahead after 3 minutes. Leaving a live game costs your club a 0–7 loss. No individual points on forfeits.','Un partido por pareja y formato al mes (UTC). Nivel igualado. Gana quien llegue a 11 o lidere tras 3 minutos. Abandonar supone 0–7, sin puntos individuales.'))+'</details>'+
    button('month',previous?t('Current season','Temporada actual'):t('Previous season','Temporada anterior')),'reload');
  }
  function showMarket(){

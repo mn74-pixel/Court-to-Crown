@@ -169,7 +169,7 @@ function NightUI({p,S,tr,esc,button,current,lost,stage,begin,time}){
   }
   move(k==='prev'?-1:1);
  };
- return {ticket,tiles,open,finish};
+ return {ticket,tiles,open,finish,crest};
 }
 root.NightUI=NightUI;
 })(globalThis);

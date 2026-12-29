@@ -4,7 +4,7 @@ window.CourtEra=({tr,button,stage,calm})=>{
  const KEY='ghostcourt.era',HINT='ghostcourt.eraHint',FAR=2126;
  const read=(k,other)=>{try{return CourtStore.getItem(k)??other}catch{return other}};
  const write=(k,v)=>{try{CourtStore.setItem(k,v)}catch{}};
- let far=read(KEY,'far')!=='now',told=read(HINT,'')==='seen',shown=false;
+ let far=read(KEY,'now')==='far',told=read(HINT,'')==='seen',shown=false;
  const chip=document.createElement('button'),hint=document.createElement('div');
  chip.id='era50';chip.type='button';chip.hidden=true;hint.id='eraHint50';hint.hidden=true;
  chip.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><ellipse cx="12" cy="12" rx="11" ry="4" transform="rotate(-24 12 12)"/></svg><span></span>';

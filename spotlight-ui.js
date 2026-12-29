@@ -20,7 +20,10 @@ window.SpotlightUI=({p,tr,esc,S,save,current,menu,go,begin,stage,lost})=>{
   if(amount)amount.textContent='◈ '+p.coins;
  }
  function cardResult(g){
-  let out=card()+shop.report(g);
+  return card()+report(g);
+ }
+ function report(g){
+  let out=shop.report(g);
   if(g.special){
    const {i,k,won}=g.special;
    out+='<b class="gain23">'+extra(i,k)+' · '+(won?'★ +20 ◈':tr('Try again','Reintentar'))+'</b>';
@@ -165,5 +168,5 @@ window.SpotlightUI=({p,tr,esc,S,save,current,menu,go,begin,stage,lost})=>{
  };
  function makeCard(){const el=document.createElement('div');el.innerHTML=card();return el.firstChild}
  dlg.onclose=()=>{if(!document.getElementById('tour').hidden)menu();else if(!document.getElementById('recap').hidden)syncRecap()};
- return {card,open,cardResult,mission:()=>s.ticket?'<small class="gain23">★ '+extra(...s.ticket)+'</small>':''};
+ return {card,open,cardResult,report,mission:()=>s.ticket?'<small class="gain23">★ '+extra(...s.ticket)+'</small>':''};
 };

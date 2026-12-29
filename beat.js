@@ -6,7 +6,7 @@ let ac, out, rec, nz, echo, backing, duck, on = true;
 const musicKey='ghostcourt.musicAll';
 let useMusic=false, sceneLevel=.72;
 try{useMusic=localStorage.getItem(musicKey)==='on'}catch{}
-let floor='street', mix=useMusic?sceneLevel:0, bank, lastCrowd=-Infinity;
+let bed=null,floor='street', mix=useMusic?sceneLevel:0, bank, lastCrowd=-Infinity;
 const last={},takes={};
 // Unpack once on the first gesture. The browser resamples at playback and
 // every voice reads from an immutable, mono AudioBuffer.
@@ -56,12 +56,35 @@ const KIT = {
   if (L[1]) { if (L[1] > 2 || i % 2 === 0) hat(t, i % 4 === 2 ? .17 : .1, i === 14 ? .16 : .03); if (L[1] > 2 && has('x--x--x-x--x----', i)) cow(t, .05); if (L[1] > 2 && has('-------x-x------', i)) snare(t, .12); }
   if (L[2]) { const b = L[2] > 2 ? [0, , 12, , , 0, , 10, 12, , 0, , , 7, 10, 12] : [0, , , 12, , , 10, , 0, , , , 7, , , ]; if (b[i] !== undefined) osc(t, 'sawtooth', f(r + 12 + b[i]), f(r + 12 + b[i]), 0, .19, .3, b[i] > 9 ? 2200 : 1100), osc(t, 'sine', f(r + 12 + b[i]), f(r + 12 + b[i]), 0, .2, .3); }
   if (L[3] && has(L[3] > 2 ? '--x--x-x--x--x--' : '------x-------x-', i)) chord(t, c.map(k => k + 12), .11, .05, 'sawtooth', 3600);
-  if (L[4] && s && (L[4] > 2 || i < 8)) for (const d of [-8, 8]) osc(t, 'sawtooth', f(s) * .985, f(s), .04, .24, .1, 3800, true, d); } };
+  if (L[4] && s && (L[4] > 2 || i < 8)) for (const d of [-8, 8]) osc(t, 'sawtooth', f(s) * .985, f(s), .04, .24, .1, 3800, true, d); },
+3: (n, t, L, c, r, i, s) => { // lo-fi: late hats, a soft kit, chords through a warm filter
+  const late = i % 4 === 2 ? .022 : i % 2 ? .034 : 0;
+  if (L[0]) { if (has('x------x--x-----', i)) { osc(t, 'sine', 118, 46, .07, .26, .62); } if (i % 8 === 4) { hiss(t, .15, .2, 'bandpass', 1500, .8); osc(t, 'triangle', 190, 150, .05, .09, .12); } }
+  if (L[1] && i % 2 === 0) hiss(t + late, .035, i % 4 ? .07 : .045, 'highpass', 6800);
+  if (L[1] && n % 5 === 0) hiss(t + .04, .012, .02, 'bandpass', 2600, 5);
+  if (L[2] && has('x-----x---x-----', i)) osc(t, 'sine', f(r + 12 + (i === 10 ? 7 : 0)), f(r + 12), .05, .5, .36);
+  if (L[3] && (i === 0 || i === 7)) chord(t, [...c, c[1] + 12], i ? .7 : 1.5, .034, 'triangle', 1050, true);
+  if (L[4] && s && i % 3 === 0) osc(t + late, 'sine', f(s + 12), f(s + 12), 0, .5, .09, 0, true); },
+4: (n, t, L, c, r, i, s) => { // house: four on the floor
+  if (L[0]) { if (i % 4 === 0) kick(t, .88); if (i % 8 === 4) clap(t, .4); }
+  if (L[1]) { if (i % 4 === 2) hat(t, .2, .09); if (L[1] > 2 && i % 2) hat(t, .06); if (has('-----x-----x--x-', i)) rim(t, .16); }
+  if (L[2] && i % 4) osc(t, 'sawtooth', f(r + 12 + (i % 4 === 3 ? 12 : 0)), f(r + 12), .02, .13, .2, 620);
+  if (L[3] && has('x--x--x---x--x--', i)) chord(t, c.map(k => k + 12), .14, .038, 'sawtooth', 2700, i === 6);
+  if (L[4] && s && (n >> 6) % 2) osc(t, 'square', f(s), f(s), 0, .16, .06, 2300, true); },
+5: (n, t, L, c, r, i, s) => { // drill: sliding low end, broken hats
+  const two = (n >> 4) & 1;
+  if (L[0]) { if (has(two ? '---x--x-----x---' : 'x-----x---x-----', i)) kick(t, .8); if (i === 8 || (two && i === 14)) snare(t, i === 8 ? .55 : .28); }
+  if (L[1]) { if (has('x--x--x-x--x--x-', i)) hat(t, .14); if (i === 11 || (two && i === 5)) for (const d of [.035, .07]) hat(t + d, .1); if (i === 4) rim(t, .16); }
+  if (L[2] && has(two ? 'x---------x--x--' : 'x-----x-------x-', i)) osc(t, 'sine', f(r + (i > 9 ? 12 : 0)), f(r + (i > 9 ? 5 : 0)), .2, .62, .62), osc(t, 'sawtooth', f(r + 12), f(r + 5), .2, .28, .05, 430);
+  if (L[3] && (i === 0 || i === 10)) chord(t, c.slice(0, 3).map(k => k + 12), i ? .5 : 1.6, .022, 'sawtooth', 1250, true);
+  if (L[4] && s) osc(t, 'triangle', f(s + 12), f(s + 12), 0, .3, .1, 0, true); } };
 return {
   STEP, wake, get ctx() { return ac; }, get ready() { return !!ac && ac.state === 'running'; },
   mute(m) { on = !m; if (ac) out.gain.setTargetAtTime(on ? .55 : 0, ac.currentTime, .02); },
   /** step n of the track, dt seconds from now */
   step(n, dt, vibe, L, guide) { if (!this.ready || !on || !mix || dt < -.06) return; const t = ac.currentTime + Math.max(0, dt - (guide ? ac.outputLatency || 0 : 0)) + .003, bar = (n >> 4) & 3, i = n & 15; if (guide) { if (i % 8 === 0) { L[0] || kick(t, .6); rim(t, .12); } else if (i % 4 === 0) hat(t, .1); } KIT[vibe](n, t, L, CH[bar], ROOT[bar], i, LEAD[bar][i]); },
+  /** a song from the device goes through the same volume, mute and ducking as the built-in tracks */
+  song(el){if(ac)try{const g=ac.createGain();g.gain.value=1.3;ac.createMediaElementSource(el).connect(g).connect(backing)}catch{}},
   get music(){return useMusic},
   set music(value){
     useMusic=!!value;
@@ -116,6 +139,42 @@ return {
     lastCrowd=ac.currentTime;
     const at=lastCrowd+.19;
     for(let j=0;j<3;j++)hiss(at+j*.055,.47+.09*stage,.008*(stage-1),'bandpass',540+j*240,2.4,out);
+  },
+  // ---- the live match: a crowd that breathes with the score, a heartbeat, cheers and groans
+  /** 0 to 1; a loop of many voices, started once and only turned up and down */
+  bed(level){
+    if(!this.ready)return;const t=ac.currentTime;
+    if(!bed){
+      const n=ac.sampleRate,len=n*5,b=ac.createBuffer(2,len,n);
+      for(let c=0;c<2;c++){const d=b.getChannelData(c),tone=[0,0,0];let v=0;
+        // Voices: filtered noise whose loudness wanders in syllables. The ends meet, so the loop has no seam.
+        const wob=Array.from({length:14},()=>[Math.ceil(Math.random()*26),Math.random()*6.28]);
+        for(let i=0;i<len;i++){const u=i/len*6.2832;if(i%64===0){v=0;for(const [k,p] of wob)v+=Math.sin(u*k+p);v=.55+.45*v/6}
+          const w=Math.random()*2-1;tone[0]+=.09*(w-tone[0]);tone[1]+=.022*(tone[0]-tone[1]);d[i]=(tone[0]-tone[1])*v*1.9}
+        for(let i=0,m=n>>2;i<m;i++){const k=i/m;d[i]=d[i]*k+d[len-m+i]*(1-k)}}
+      const s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;s.loop=true;s.loopEnd=4.75;g.gain.value=0;s.connect(g).connect(out);s.start();bed=g;
+    }
+    bed.gain.setTargetAtTime(on?level*level*.34:0,t,level?.5:.2);
+  },
+  /** joy: yes, no, wow; force 0 to 1 */
+  cheer(joy,force=1){
+    if(!this.ready||!on)return;const t=ac.currentTime+.02,v=.05+.09*force;
+    const [a,b,dur]=joy==='no'?[620,330,.9]:joy==='wow'?[420,980,1.5]:[640,900,1.2];
+    for(let j=0;j<5;j++){const s=ac.createBufferSource(),l=ac.createBiquadFilter(),g=ac.createGain(),at=t+j*.04,d=dur*(.8+.12*j);
+      s.buffer=nz;l.type='bandpass';l.Q.value=3.2;l.frequency.setValueAtTime(a*(1+.42*j),at);l.frequency.exponentialRampToValueAtTime(b*(1+.42*j),at+d*.45);
+      g.gain.setValueAtTime(.0001,at);g.gain.linearRampToValueAtTime(v/(1+.45*j),at+.13);g.gain.exponentialRampToValueAtTime(.0008,at+d);s.connect(l).connect(g).connect(out);s.start(at,Math.random()*.4);s.stop(at+d+.05);s.loop=true}
+    if(joy!=='no'&&force>.6)for(let j=0;j<22;j++)hiss(t+.15+Math.random()*1.3,.03,.02+.03*Math.random(),'bandpass',1100+Math.random()*900,1.4,out);
+  },
+  heart(v=1){if(!this.ready||!on)return;const t=ac.currentTime+.01;for(const [d,f0,g] of [[0,62,.5],[.17,50,.34]]){const o=ac.createOscillator(),a=ac.createGain();o.frequency.setValueAtTime(f0,t+d);o.frequency.exponentialRampToValueAtTime(34,t+d+.13);a.gain.setValueAtTime(.0001,t+d);a.gain.linearRampToValueAtTime(g*v,t+d+.014);a.gain.exponentialRampToValueAtTime(.001,t+d+.2);o.connect(a).connect(out);o.start(t+d);o.stop(t+d+.24)}},
+  /** short effects: rise (takeover), whoosh (replay), squeak (shoe), horn (end) */
+  fx(name,v=1){
+    if(!this.ready||!on)return;const t=ac.currentTime+.01;
+    const tone=(type,a,b,dur,vol,at=t)=>{const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(a,at);o.frequency.exponentialRampToValueAtTime(b,at+dur);g.gain.setValueAtTime(.0001,at);g.gain.linearRampToValueAtTime(vol*v,at+.02);g.gain.exponentialRampToValueAtTime(.001,at+dur);o.connect(g).connect(out);o.start(at);o.stop(at+dur+.03)};
+    if(name==='rise'){tone('sawtooth',70,280,.7,.12);tone('sine',55,42,1,.5,t+.55);hiss(t,.75,.09,'highpass',2400,1,out);hiss(t+.55,.6,.16,'lowpass',700,1,out)}
+    else if(name==='whoosh')hiss(t,.34,.13,'bandpass',900,.8,out);
+    else if(name==='squeak'){tone('triangle',1500+Math.random()*500,2300,.07,.045);tone('triangle',2100,1500,.05,.03,t+.06)}
+    else if(name==='ding')tone('sine',1320,1300,.35,.14),tone('sine',1980,1960,.3,.07);
+    else if(name==='horn')for(const f0 of [233,277,349])tone('sawtooth',f0,f0*.995,1.1,.07);
   },
   tap() { const d = ac.createMediaStreamDestination(); rec.connect(d); return { stream: d.stream, end() { try { rec.disconnect(d); } catch (e) {} } }; }
 };

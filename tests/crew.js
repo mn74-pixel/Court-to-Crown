@@ -14,7 +14,7 @@ async function session(ranked,lobby){
  const begin=()=>{for(const id of [0,3])r.command(id,{op:'ready',value:true},time);r.game.step=()=>{}};
  if(!lobby)begin();
  const token=r.seats[0].token;
- const context={window:{},location:{hash:'',hostname:'court.example',pathname:'/',search:''},history:{replaceState(){}},navigator:{},AbortController,addEventListener(){},
+ const context={Versus,window:{},location:{hash:'',hostname:'court.example',pathname:'/',search:''},history:{replaceState(){}},navigator:{},AbortController,addEventListener(){},
   document:{getElementById:element,addEventListener(){}},performance:{now:()=>time},Leadership:{claim:()=>({}),progress:()=>({points:0})},Beat:{wake(){},hit(){}},
   setTimeout:(run,delay)=>{const t={run,at:time+delay};timers.push(t);return t},clearTimeout:t=>{timers=timers.filter(x=>x!==t)},
   fetch:async(url,{body})=>{
@@ -40,7 +40,7 @@ async function session(ranked,lobby){
 }
 (async()=>{
  const short=await session(true);
- await short.pass(1000);assert(short.sent.length>10);
+ await short.pass(1000);assert(short.sent.filter(k=>k==='act').length>=8);
  short.down(true);await short.pass(16000);short.down(false);await short.pass(2000);
  assert(!short.sent.includes('leave'),'a break of 16 s must not send a forfeit');
  assert.equal(short.r.phase,'live');assert.equal(short.stopped(),0);
