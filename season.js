@@ -450,6 +450,33 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost,resize,face
   o.team=ui.looks(o.team);
   const g=new Street.Match(p,x?x.at:i,Math.random,o);if(x)g.rival=x.rival;return g;
  }
+ // Offer rotation before the clock, boosts or a locker-room scene can start.
+ const landscape57=matchMedia('(orientation: landscape)');
+ let pending57=null;
+ const shown57=new Set();
+ function offerTurn57(wide,play){
+  if(landscape57.matches===wide||shown57.has(wide)||!matchMedia('(max-width: 540px), (max-height: 540px)').matches||
+     !(navigator.maxTouchPoints||matchMedia('(pointer:coarse)').matches)||!window.HTMLDialogElement)return false;
+  if(pending57)return true;
+  const panel=document.createElement('dialog');
+  panel.id='turn57';panel.setAttribute('aria-labelledby','turnTitle57');
+  const title=wide?tr('Turn sideways','Gira a horizontal'):tr('Hold upright','Gira a vertical');
+  const why=wide?tr('See both wings and control the game with both thumbs.','Ve las dos bandas y juega con ambos pulgares.'):tr('Follow the full arc of your shot.','Sigue todo el arco del tiro.');
+  panel.innerHTML='<div aria-hidden="true"><i></i><b>↻</b></div><strong id="turnTitle57">'+title+'</strong><p>'+why+'</p><small>'+tr('Screen stays put? Check rotation lock.','¿No gira? Revisa el bloqueo de giro.')+'</small><button></button>';
+  panel.className=wide?'wide':'tall';
+  panel.querySelector('button').textContent=wide?tr('Play in portrait','Jugar en vertical'):tr('Play in landscape','Jugar en horizontal');
+  document.body.append(panel);
+  const finish=run=>{
+   if(pending57?.panel!==panel)return;
+   pending57=null;panel.close();panel.remove();
+   if(run){shown57.add(wide);play()}
+  };
+  panel.querySelector('button').onclick=()=>finish(true);
+  panel.oncancel=e=>{e.preventDefault();finish(false)};
+  pending57={panel,wide,finish};
+  try{panel.showModal()}catch{pending57=null;panel.remove();return false}
+  return true;
+ }
  function begin(mode,i,focus){
   World.outfit(p.district);World.shoes(T.shoes[p.kicks].color);
   leather();
@@ -458,6 +485,7 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost,resize,face
   const secret=focus?.secret||0;
   if(lost()||(!watch&&i>p.round)||!current()||secret&&!p.legend.found[secret-1])return;
   if(mode==='match'&&!secret&&i===p.round&&Journey.pending(p)>=0){go('tour');return}
+  if((mode==='match'||mode==='shoot'&&!focus?.rim)&&offerTurn57(mode==='match',()=>begin(mode,i,focus)))return;
   day();const train=mode!=='match'&&!watch;
   circuit=mode==='circuit'?T.circuit():null;
   game=watch?new Courtside.Exhibition(S.name,S.av[5]):mode==='match'?live51(i,secret):new T.Game(p,circuit?T.drill[0]:mode,i);game.used=watch?[0,0,0]:train?[0,p.boosts[1],0]:p.boosts.slice();
@@ -713,7 +741,22 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost,resize,face
  }
  window.addEventListener('pointerup',e=>release(e.pointerId,true),true);
  window.addEventListener('pointercancel',e=>release(e.pointerId,false),true);
- window.addEventListener('blur',cancelCharge);
+ function interrupt57(){
+  swipe=null;cancelCharge();
+  if(!live.on||$('run').hidden)return;
+  live.release();
+  if(!game.network&&!game.done&&!paused&&!$('live51').hidden)pause(true);
+ }
+ window.addEventListener('blur',interrupt57);
+ function rotate57(){
+  interrupt57();
+  requestAnimationFrame(()=>{
+   resize();
+   if(pending57&&landscape57.matches===pending57.wide)pending57.finish(!document.hidden);
+  });
+ }
+ if(landscape57.addEventListener)landscape57.addEventListener('change',rotate57);
+ else landscape57.addListener?.(rotate57);
 
  pad.addEventListener('pointerdown',e=>{
   if(!game||game.live||game.exhibition||broadcast.showing||paused||$('run').hidden||!e.isPrimary||e.button!==0||e.target.closest('button'))return;
@@ -761,6 +804,7 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost,resize,face
  window.addEventListener('keydown',e=>{if($('run').hidden||e.repeat||e.metaKey||e.ctrlKey||e.altKey||stale)return;if(game.rimLab?.review&&e.code!=='Escape')return;if(bench.open||game.exhibition&&e.code!=='Escape'||e.target===switcher&&e.code==='Space')return;if(e.code==='Escape'){pause(!paused);return}if(game.live){if(!paused&&live.key(e,true))e.preventDefault();return}const k={KeyA:'crossL',KeyD:'crossR',KeyQ:'passL',KeyE:'passR',Space:'shoot',ArrowLeft:'crossL',ArrowRight:'crossR'}[e.code];if(k&&!paused){e.preventDefault();if(game?.touchShot&&k==='shoot')hold('Space');else act(k)}});
  window.addEventListener('keyup',e=>{if(e.code==='Space')release('Space',true);if(live.on)live.key(e,false)});
  document.addEventListener('visibilitychange',()=>{
+  if(document.hidden&&game?.network)interrupt57();
   if(tab==='crew'&&($('tour').hidden===false||game?.network))return;
   if(document.hidden){activeUntil=0;if(!$('run').hidden)pause(true);save()}
   else if(current()){day();if(!$('tour').hidden)menu()}

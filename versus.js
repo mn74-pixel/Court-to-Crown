@@ -138,6 +138,11 @@ class Versus extends Match{
    return false;
   }
   if(this.phase!=='live')return false;
+  // Only the current ball handler in this possession can stop a wind-up.
+  if(k==='cancelShot'){
+   if(id!==this.owner||m.n!==this.sequence||!this.meter&&!this.wish)return false;
+   this.meter=this.wish=null;return true;
+  }
   if(k==='hold'){if(this.windUp())return true;this.wish={until:this.elapsed+.3};return false}
   if(k==='shoot'){
    const w=this.meter;if(!w){this.wish=null;return false}
@@ -289,6 +294,10 @@ class Mirror extends Versus{
  step(){}
  // ---- the thumb: shown at once, decided by the server
  act(key){
+  if(key==='cancelShot'){
+   if(this.done||!this.holding||!this.meter||this.phase!=='live')return false;
+   this.meter=null;this.holdAt=this.now;this.send({k:key,n:this.sequence});return true;
+  }
   if(this.done||this.now-this.at>.45)return false;
   const me=this.floor[0],ball=this.holding,off=this.attack===0,live=this.phase==='live',r=Math.round(this.rtt*500),say=(k,at)=>{this.send({k,r,at,n:this.sequence});return true};
   if(!off){

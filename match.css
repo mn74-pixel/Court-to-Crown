@@ -143,3 +143,26 @@
 #camera51 input{width:min(36vw,180px);height:32px;accent-color:#ffc53d}
 #camera51 :is(button,a){display:grid;place-items:center;min-height:44px;background:#233854;color:#fff;padding:6px 15px;border-radius:9px;font:700 16px Barlow,sans-serif;text-decoration:none}
 #camera51 a{background:#ffc53d;color:#181c24}
+/* Pre-game rotation cue. Online players only see a line in the lobby. */
+#turn57{margin:auto;box-sizing:border-box;width:min(330px,90vw);max-height:90dvh;padding:22px;border-radius:22px;border:1px solid #ffffff30;color:#fff;background:linear-gradient(150deg,#1d3448,#091323);text-align:center;box-shadow:0 12px 50px #0008;font:600 17px/1.26 Barlow,sans-serif}
+#turn57::backdrop{background:#030912cf}
+#turn57 strong{font:400 28px Anton,sans-serif}
+#turn57 p{margin:8px 0 18px;color:#cbdced}
+#turn57 button{width:100%;min-height:48px;color:#101827;background:#ffc21b;font-size:17px;border-radius:14px}
+#turn57 div{height:64px;display:grid;place-items:center;position:relative;color:#69f1cf}
+#turn57 i{display:block;width:25px;height:44px;border:3px solid;border-radius:6px;transform:rotate(var(--angle));--angle:90deg}
+#turn57.tall i{--angle:0deg}
+#turn57 b{position:absolute;left:calc(50% + 33px);font-size:27px}
+@media(prefers-reduced-motion:no-preference){#turn57 i{animation:tilt57 1.65s ease-in-out 2}}
+@keyframes tilt57{0%,20%{transform:rotate(calc(var(--angle) - 90deg))}75%,100%{transform:rotate(var(--angle))}}
+@media(max-height:350px){#turn57{padding:10px}#turn57 div{height:52px}#turn57 p{margin:4px 0 10px}}
+body .wide57{display:none!important}
+@media(orientation:portrait) and (max-width:540px) and (any-pointer:coarse){body .wide57{display:block!important;color:#69f1cf}}
+@media(orientation:landscape) and (max-height:520px){
+ #keys51{right:calc(18px + env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom))}
+ #power51{right:calc(226px + env(safe-area-inset-right))}
+ #zone51{width:min(46%,calc(100% - 298px - env(safe-area-inset-right)))}
+}
+#turn57 small{display:block;color:#a8bed3;font:600 14px/1.2 Barlow,sans-serif;margin:0 0 12px}
+#turn57 p{margin-bottom:6px}
+@media(max-height:350px){#turn57 small{margin-bottom:5px}}

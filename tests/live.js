@@ -12,6 +12,20 @@ function setup(size){
  return r;
 }
 for(const size of [1,2,3]){
+ const g=setup(size).game;
+ for(let i=0;i<170;i++)g.step(.02);
+ const id=g.owner,n=g.sequence;
+ assert(g.input(id,{k:'hold',n}));
+ assert(!g.input(g.def,{k:'cancelShot',n}));
+ assert(!g.input(id,{k:'cancelShot',n:n-1}));
+ assert(g.meter);
+ const score=g.score.slice();
+ assert(g.input(id,{k:'cancelShot',n}));
+ for(let i=0;i<45;i++)g.step(.02);
+ assert(!g.meter&&!g.flight);assert.equal(g.sequence,n);assert.deepEqual(g.score,score);
+ assert(g.input(id,{k:'hold',n}));
+}
+for(const size of [1,2,3]){
  const r=setup(size),g=r.game;
  const tick=t=>{for(let i=0;i<t;i++)g.step(.02)};
  const owner=()=>g.owner,marker=()=>g.def;

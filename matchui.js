@@ -67,9 +67,17 @@ function release(k){
  if(g.meter.t<.17){tapped=true;return}
  shoot();
 }
+function cancelShot57(){
+ held=want=tapped=false;
+ if(!g||g.attack||g.phase!=='live'||!g.meter)return;
+ if(g.network)g.act('cancelShot');
+ else g.meter=null;
+ el.meter._live=false;el.meter.className='';
+}
 for(const b of el.keys.children){
  b.onpointerdown=e=>{e.preventDefault();b.classList.add('down');try{b.setPointerCapture(e.pointerId)}catch{}press(b.dataset.k)};
- b.onpointerup=b.onpointercancel=()=>{if(!b.classList.contains('down'))return;b.classList.remove('down');release(b.dataset.k)};
+ b.onpointercancel=b.onlostpointercapture=()=>{if(!b.classList.contains('down'))return;b.classList.remove('down');if(b.dataset.k==='main')cancelShot57()};
+ b.onpointerup=()=>{if(!b.classList.contains('down'))return;b.classList.remove('down');release(b.dataset.k)};
  b.onclick=e=>{if(e.detail===0){press(b.dataset.k);if(b.dataset.k==='main')held=false,tapped=!!g?.meter}};
 }
 const power=()=>{if(busy())return;pause.awake();if(g.unleash())known(5)};
@@ -87,7 +95,7 @@ el.zone.onpointermove=e=>{
  if(d>m*1.5){stick.x+=dx*(1-m*1.5/d);stick.y+=dy*(1-m*1.5/d);el.stick.style.left=stick.x-58+'px';el.stick.style.top=stick.y-58+'px';dx*=m*1.5/d;dy*=m*1.5/d}
  const q=Math.min(1,m/Math.max(1,d));knob.style.transform='translate('+dx*q+'px,'+dy*q+'px)';stick.dx=clamp(dx/m,-1,1);stick.dy=clamp(dy/m,-1,1);
 };
-el.zone.onpointerup=el.zone.onpointercancel=e=>{if(stick?.id===e.pointerId){stick=null;REST()}};
+el.zone.onlostpointercapture=el.zone.onpointerup=el.zone.onpointercancel=e=>{if(stick?.id===e.pointerId){stick=null;REST()}};
 function steer(){
  let x=stick?.dx||0,y=stick?.dy||0;
  if(!stick){x=(keys.right?1:0)-(keys.left?1:0);y=(keys.down?1:0)-(keys.up?1:0);const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}}
@@ -285,7 +293,7 @@ function photo(){
 }
 const options=()=>'<div id="opts51"><button data-opt="photo">'+tr("Photo mode","Modo foto")+' ⊙</button>'+[['replays',tr('Instant replays','Repeticiones'),replays],...(scenes?[['scenes',tr('Locker room and films','Vestuario y escenas'),scenes.on]]:[]),...(voice.can?[['speech',tr('Commentator speaks','El comentarista habla'),voice.speech]]:[])].map(([k,n,v])=>'<button type="button" data-opt="'+k+'" aria-pressed="'+v+'"><span>'+n+'</span><i>'+(v?tr('On','Sí'):'Off'.replace('Off',tr('Off','No')))+'</i></button>').join('')+'</div>';
 function option(k){if(k==='photo')return photo();if(k==='scenes'&&scenes)scenes.on=!scenes.on;else if(k==='speech')voice.speech=!voice.speech;else if(k==='replays'){replays=!replays;try{localStorage.setItem(REPLAY,replays?'on':'off')}catch{}}}
-return {start,stop,frame,draw,event,key,steer,scores,options,option,release:()=>{keys={};stick=null;REST();if(held||tapped){held=tapped=want=false}},
+return {start,stop,frame,draw,event,key,steer,scores,options,option,release:()=>{keys={};stick=null;REST();cancelShot57();root.querySelectorAll('button.down').forEach(b=>b.classList.remove('down'));if(g){g.stick=[0,0];if(g.network)g.send({s:[0,0]})}},
  get on(){return !!g},get game(){return g},get film(){return !!film},rate(){if(ankle>0&&!calm()){ankle-=1/60;return .38}return 1},
  set after(f){after=f},set scenes(s){scenes=s},
  set overlay(f){overlay=f;if(!f)greet();root.hidden=!!f||!g;document.body.classList.toggle('photo51',!!f)},voice};
