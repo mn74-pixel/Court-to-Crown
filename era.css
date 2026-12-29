@@ -1,0 +1,18 @@
+/* The time switch in the menu and in the game */
+#tour .era50{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:6px;padding:7px 7px 7px 13px;border:1px solid #3f5f8a;border-radius:14px;background:linear-gradient(100deg,#141f3c,#1b1c44 55%,#0f3a45)}
+#tour .era50 span{font:400 19px/1.15 Anton,sans-serif;text-transform:uppercase;letter-spacing:.01em;text-align:left}
+#tour .era50 small{display:block;margin-top:3px;font:500 12.5px/1.25 Barlow,sans-serif;text-transform:none;letter-spacing:0;color:#c6d6ee}
+#tour .era50 button{min-width:68px;min-height:46px;margin:0;padding:6px 10px;border-radius:10px;border:1px solid #40587f;background:#0d1830;color:#cfdcf2;font:400 18px/1 Anton,sans-serif;text-align:center}
+#tour .era50 button.on{background:linear-gradient(135deg,#7dfbe0,#48c9ff);border-color:#c5fff3;color:#04202a}
+#era50{position:absolute;z-index:2;top:62px;left:max(10px,env(safe-area-inset-left));display:flex;align-items:center;gap:7px;min-height:44px;padding:8px 11px;border:1px solid #8ffbe577;border-radius:10px;background:#071328de;box-shadow:0 2px 6px #030e2430;color:#fff;font:700 16px Barlow,sans-serif}
+#era50 svg{width:20px;height:20px;fill:none;stroke:#7dfbe0;stroke-width:1.8}
+#eraHint50{position:absolute;z-index:2;top:112px;left:max(10px,env(safe-area-inset-left));display:flex;align-items:center;max-width:min(62vw,232px);border-radius:10px;background:#e9fff9;color:#06232c;font:600 14px/1.25 Barlow,sans-serif;box-shadow:0 4px 14px #020a1c88}
+#eraHint50:before{content:'';position:absolute;top:-6px;left:20px;width:12px;height:12px;background:inherit;transform:rotate(45deg)}
+#eraHint50 span{padding:8px 0 8px 11px;position:relative}
+#eraHint50 button{min-width:44px;min-height:44px;padding:0;border:0;background:none;color:inherit;font:600 22px Barlow,sans-serif}
+#era50[hidden],#eraHint50[hidden]{display:none}
+.warp50:after{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(100deg,transparent 30%,#7dfbe055 44%,#f4ffff 50%,#5db9ff55 56%,transparent 70%);background-size:300% 100%;animation:warp50 .55s ease-out both}
+@keyframes warp50{from{background-position:130% 0;opacity:1}to{background-position:-30% 0;opacity:0}}
+@media (max-width:355px),(max-height:520px){#era50{top:58px;padding:7px;gap:4px;font-size:14px}#eraHint50{top:108px}#tour .era50 button{min-width:56px;padding:6px}}
+@media (max-height:520px) and (min-aspect-ratio:6/5){#era50{top:10px;left:132px}#eraHint50{top:60px;left:132px}}
+@media (prefers-reduced-motion:reduce){.warp50:after{display:none}}

@@ -304,12 +304,20 @@ window.CourtArena=({scene,floor,sun,tex,street,extras})=>{
    for(let i=0;i<46000;i++){c.fillStyle=rnd()>.5?'#ffffff19':'#050a1833';c.fillRect(rnd()*w,rnd()*w,1+rnd()*3,1+rnd()*2)}
   });
  }
+let shine=0;
+ function wipe(){
+  root.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.material){o.material.map?.dispose();o.material.dispose();o.geometry.dispose()}});root.clear();
+  terrace=null;fans=[];lights=[];ticker=confetti=clockPanel=stream=null;last='';
+ }
+ // Leaves the floor to another module, such as the 2126 court.
+ function clear(){wipe();if(floor.material.map!==yard)floor.material.map.dispose();root.visible=false;shine=0;for(const o of street)o.visible=false;for(const o of extras)o.visible=false}
  function select(n,l,caption="",practice=false,round=-1,design){
   const profile=design?[caption,...Playbook.paint[design[1]]]:careerCourts[round],style=design?design[2]:round<0?0:round%3;
   const key=(design?design.join(''):'')+n+l+caption+'/'+round+(practice?'/practice':'');
-  if(last===key)return;last=key;seed=76+n+Math.max(round,0)*23;stream=null;fans=[];lights=[];ticker=confetti=clockPanel=null;digits=-1;
+  if(last===key)return;wipe();last=key;root.visible=true;
+  // How much the floor mirrors: polished wood indoors, wet asphalt under neon, dry paint elsewhere.
+  shine=n?.5:!practice&&profile&&(design?design[0]>1:style===2)?.42:0;seed=76+n+Math.max(round,0)*23;stream=null;fans=[];lights=[];ticker=confetti=clockPanel=null;digits=-1;
   terrace=null;
-  root.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.material){o.material.map?.dispose();o.material.dispose();o.geometry.dispose()}});root.clear();
   if(floor.material.map!==yard)floor.material.map.dispose();
   for(const o of street)o.visible=n===0&&!(practice&&o.userData.boundary);
   for(const o of extras)o.visible=false;
@@ -358,7 +366,7 @@ window.CourtArena=({scene,floor,sun,tex,street,extras})=>{
   floor.material.map=hardwood(n,a,b,city||title,style);if(design)tag();
   // Fill the apron up to the stands beyond the textured 24 m floor.
   const apron=put(new T.PlaneGeometry(54,54),{color:b},-.025);
-  apron.rotation.x=-Math.PI/2;
+  apron.rotation.x=-Math.PI/2;apron.userData.under=true;
   const led=tex(128,80,()=>{});
   led.generateMipmaps=false;led.minFilter=T.LinearFilter;
   clockPanel=put(new T.PlaneGeometry(.76,.475),{map:led},4.25,-.34);
@@ -512,5 +520,5 @@ window.CourtArena=({scene,floor,sun,tex,street,extras})=>{
    for(let i=1;i<540;i+=3)stream[i]=11-((i*3.93+s.t*1.35)%11);
    confetti.geometry.attributes.position.needsUpdate=true}
  }
- return {select,update};
+ return {select,update,clear,get shine(){return shine}};
 };

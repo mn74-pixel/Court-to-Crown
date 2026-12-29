@@ -2,6 +2,10 @@
 
 An English and Spanish 3D basketball game. A four-stage driveway warm-up introduces World Tour, a solo 3×3 career. **Shooting duels** opens the original rhythm game. Time ten shots against a rival’s ghost and save or share a highlight video. Music is optional. Challenge links preserve the shot timings and style without overriding a friend’s audio settings.
 
+**Courts from 2126** replace the arenas and street courts in career games, Daily Court, crew games and duels. Practice keeps its rooftop. The floor is glowing glass that mirrors the players, the crowd is a hologram, and the hall floats in orbit or above a city. Switch between today and 2126 with the button on the court or under Courts in the Career menu. The choice is saved and changes looks only, never the odds. The picture lowers its own quality when a device cannot keep up.
+
+Shots now slow down in the air, backspin lifts them slightly, spin fades and the ball squeezes on contact. Your tap still decides the score, and saved plays end the way they did before.
+
 **Rim Lab** is available from Career and Practice. Alternate sides on six attempts. Tap Finish or swipe up as the marker crosses the green center for a dunk (2 points), or the gold edges for a layup (1 point). The target shrinks after each pair. The instant replay samples the same 3D flight, with a draggable timeline, three camera views and 0.4× playback. Drag across the court to orbit the finish, up or down to change height. Tap Path to show or hide the sampled flight. Front and Side restore fixed angles. The offset in milliseconds measures how far from center you tapped. Only completed sets can update the personal best. Reviewing a shot adds no practice time or rewards.
 
 **Game Night** lives in World Tour and the gym. Shot Race visits six spots twice. The second lap tightens the timing window and doubles the score. Only complete runs update your best out of 18. Game Film reconstructs the last completed solo career match from shot data, with team filters, scoring runs, a lead chart and a downloadable PNG. It does not record video. Older saves start with an empty shot history. Online matches and exhibitions are excluded.
@@ -32,7 +36,7 @@ Open **Career → After Hours** or **Practice → After Hours**. Start a chain a
 - **Break My Ghost** lets a defender match a drive or time a block. **Ghost Rival** alternates attacks and defenses against King. **My Court** has seven stages. **Basketball IQ** uses simplified defensive diagrams from practice and career decisions.
 - **Ghost DNA** estimates four style settings with optional camera access. The ball assist in **Real Court** is experimental. Set down the phone, tap the center of the hoop, match the oval to its width and lock it. The detector follows moving orange shapes through the oval. Confirm each attempt with Made or Missed. Undo reverses the last attempt at that spot. You can keep the camera active for a whole set. Manual logging works without a camera. These extras grant no advantage in league games.
 - **Ghost TV → Legends** replays local plays and selected career shots. **Save 9:16** uses the browser recorder where supported. Gallery, style, shooting map and court are device-local. **Club House** and shared defense stats require accounts on the Node server. Weekly goals reset on Monday UTC.
-- To make a portable HTML copy with embedded pose tracking, run `node pack-solo.mjs ../Ghost-Court-49.html`. It uses manual photo fitting and has no account server. Camera access depends on browser permissions and secure context. Use the full project on localhost or HTTPS for the most reliable sensor support.
+- To make a portable HTML copy with embedded pose tracking, run `node pack-solo.mjs ../Ghost-Court-50.html`. It uses manual photo fitting and has no account server. Camera access depends on browser permissions and secure context. Use the full project on localhost or HTTPS for the most reliable sensor support.
 
 ## Court motion and replay
 
@@ -273,6 +277,9 @@ An iOS release still needs a native project, device testing, privacy review, acc
 - `index.html`: rules, screens, texts, video recording
 - `world.js`: 3D court, players, cameras
 - `ball.js`: ball physics: rim, board, net and floor. The tap decides the score; this file finds a real flight that ends the same way
+- `lens.js`: picture pass: glow, colour, floor mirror and automatic quality. Based on the official three.js r149 examples (MIT)
+- `future.js`: the 2126 courts: hall, glass floor, hologram crowd and scoreboards
+- `era.js`, `era.css`: the switch between today and 2126
 - `beat.js` controls the synthesised score and the court mix.
 - `court-audio.js` contains the local sound bank.
 - `three.min.js`: three.js r149, MIT (`three-LICENSE.txt`)

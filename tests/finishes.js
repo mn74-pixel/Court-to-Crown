@@ -19,7 +19,7 @@ for(const error of ok?[3,4,5,6,7]:[8,9,10,11,12,13,14,15,16]){
  const shot={ok,dir,error};
  const a=Layup.path(x,3.25,shot),b=Layup.path(-x,3.25,shot);
  assert.equal(!!a.through,ok);assert.equal(a.through,b.through);
- assert.equal(a.ev[0].kind,'board');assert.deepEqual(a.ev,b.ev);
+ assert.equal(a.ev[0].kind,'board');assert.deepEqual(a.ev,b.ev.map(e=>({...e,n:[-e.n[0]||0,e.n[1],e.n[2]]})),'the other hand mirrors every contact');
  const t=a.ev[0].u*a.seconds;
  assert(t>1&&t<1.1);assert(point(a,t-.012)[2]>point(a,t)[2]&&point(a,t+.012)[2]>point(a,t)[2]);
  if(ok){

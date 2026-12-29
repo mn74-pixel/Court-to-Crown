@@ -11,10 +11,14 @@ const BOXES = [
   { kind: 'board', c: [0, 3.43, -.4], h: [.915, .535, .025], e: .68 },
   { kind: 'rim', c: [0, 3.04, -.31], h: [.07, .03, .08], e: .5 }];
 const WALLS = [[2, 1, -2.55], [2, -1, -13.5], [0, 1, -9.4], [0, -1, -9.4]];   // axis, inward side, side * place
+/* a size 7 ball in still air: drag slows it by .021 v^2, backspin holds it up, and the spin itself fades slowly */
+const DRAG = .0213, MAGNUS = .0052, FADE = Math.exp(-.12 * DT);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 /* one contact: n points from the obstacle to the ball, deep is how far the ball is inside it */
+let face = null;                                  // the way the last contact pushed, for the look of a squeezed ball
 const bounce = (b, nx, ny, nz, deep, e) => {
+  face = [nx, ny, nz];
   const { p, v, w } = b; p[0] += nx * deep; p[1] += ny * deep; p[2] += nz * deep;
   const vn = v[0] * nx + v[1] * ny + v[2] * nz; if (vn >= 0) return 0;
   const jn = -(1 + (vn > -.35 ? 0 : e)) * vn;
@@ -28,8 +32,13 @@ const bounce = (b, nx, ny, nz, deep, e) => {
 
 // A hard impact compresses the ball more. Small bounces die out instead of chattering.
 const floorReturn=speed=>clamp(.801-.009*speed,.66,.79)*clamp(speed/.85,0,1);
+const drift = ({ v, w }) => {
+  const [x, y, z] = v, [a, b, c] = w, k = DRAG * Math.sqrt(x * x + y * y + z * z);
+  v[0] += (MAGNUS * (b * z - c * y) - k * x) * DT; v[1] += (MAGNUS * (c * x - a * z) - k * y) * DT; v[2] += (MAGNUS * (a * y - b * x) - k * z) * DT;
+  w[0] *= FADE; w[1] *= FADE; w[2] *= FADE;
+};
 const step = (b, g, hit) => {
-  const { p, v, w } = b; for (let i = 0; i < 3; i++) p[i] += v[i] * DT;
+  const { p, v, w } = b; if (b.air) drift(b); for (let i = 0; i < 3; i++) p[i] += v[i] * DT;
   p[1]-=.5*g*DT*DT;v[1]-=g*DT;
   let d = Math.hypot(p[0], p[2]);
   if (Math.abs(p[1] - RIM_Y) < .16 && d > 1e-6) {
@@ -62,11 +71,27 @@ const step = (b, g, hit) => {
   b.y = p[1];
 };
 
+/* where a free ball is after T seconds; coarse midpoint steps are within a millimetre of the fine ones */
+const glide = (s, v, w, g, T) => {
+  const n = 24, h = T / n, m = MAGNUS * Math.exp(-.06 * T), [a, , c] = w; let [px, py, pz] = s, [x, y, z] = v;
+  for (let i = 0; i < n; i++) {
+    let k = DRAG * Math.sqrt(x * x + y * y + z * z);
+    const X = x + (-m * c * y - k * x) * h / 2, Y = y + (m * (c * x - a * z) - k * y - g) * h / 2, Z = z + (m * a * y - k * z) * h / 2;
+    k = DRAG * Math.sqrt(X * X + Y * Y + Z * Z); px += X * h; py += Y * h; pz += Z * h;
+    x += (-m * c * Y - k * X) * h; y += (m * (c * X - a * Z) - k * Y - g) * h; z += (m * a * Y - k * Z) * h;
+  }
+  return [px, py, pz];
+};
+
 /* a shot from s towards the rim, landing `along` metres long (minus = short) and `side` metres to the right */
 const throwAt = (o, along, side) => {
   const T = (1 - LIFT) * (o.seconds||SEC), g = 8 * o.h / (T * T), e = [o.f[0] * along - o.f[1] * side, RIM_Y, o.f[1] * along + o.f[0] * side];
   const spin=o.seconds?clamp(7.6+Math.hypot(o.s[0],o.s[2])*1.04,9,16):13;
-  return { g, b: { p: [...o.s], v: [(e[0] - o.s[0]) / T, (e[1] - o.s[1]) / T + g * T / 2, (e[2] - o.s[2]) / T], w: [-o.f[1] * spin, 0, o.f[0] * spin], in: false, y: o.s[1] } };
+  const v = [(e[0] - o.s[0]) / T, (e[1] - o.s[1]) / T + g * T / 2, (e[2] - o.s[2]) / T], w = [-o.f[1] * spin, 0, o.f[0] * spin];
+  /* the air bends the arc, so the hand has to throw a little harder: correct the launch until it still meets the aim */
+  const go = v.slice();
+  for (let i = 0; i < 3; i++) { const at = glide(o.s, go, w, g, T); for (let j = 0; j < 3; j++) go[j] += (e[j] - at[j]) / T; }
+  return { g, b: { p: [...o.s], v: go, w, in: false, y: o.s[1], air: true } };
 };
 
 /* does this aim end the way the score says? A perfect tap goes in clean, any other basket touches rim or board first,
@@ -75,8 +100,8 @@ const throwAt = (o, along, side) => {
 const fits = (o, along, side, touch) => {
   const SEC=o.seconds||1.2;
   const { g, b } = throwAt(o, along, side); let touched = false, felt = false; const m = Math.round((.85 - LIFT) * SEC / DT), last = o.ok ? 1.24 * SEC : o.seconds ? 1.76 : END * SEC;
-  /* nothing is in the way before u = .85: jump there in one go, landing exactly where the steps would */
-  for (let i = 0; i < 3; i++) b.p[i] += b.v[i] * m * DT; b.p[1] -= g * DT * DT * m * m / 2; b.v[1] -= g * m * DT; b.y = b.p[1];
+  /* nothing is in the way before u = .85: skip the contact checks, landing exactly where the full steps would */
+  for (let i = 0; i < m; i++) { drift(b); b.p[0] += b.v[0] * DT; b.p[1] += b.v[1] * DT; b.p[2] += b.v[2] * DT; b.p[1] -= .5 * g * DT * DT; b.v[1] -= g * DT; } b.y = b.p[1];
   for(let t=LIFT*SEC+m*DT;t<last;t+=DT){
     step(b,g,(kind,speed)=>{
       if(kind!=='floor'){touched=true;if(speed>.7)felt=true}
@@ -123,14 +148,26 @@ function integrate(o,aim,{g,b},LIFT){
   const now = () => LIFT + (i+1) * DT / SEC;
   for (let k = 0; k < n; k++) { P.set(b.p, k * 3); Q.set(q, k * 4);
     for (let m = 0; m < KEEP; m++, i++) {
-      step(b, g, (kind, speed) => { const u = now(); if (speed > .5 && !(u - seen[kind] < .05)) { seen[kind] = u; ev.push({ u, kind, speed }); } });
+      step(b, g, (kind, speed) => { const u = now(); if (speed > .5 && !(u - seen[kind] < .05)) { seen[kind] = u; ev.push({ u, kind, speed, n: face }); } });
       if (b.in && through === null) through = now();
       const [x, y, z] = b.w, l = Math.hypot(x, y, z), a = l * DT / 2; if (l > 1e-6) { const s = Math.sin(a) / l, X = x * s, Y = y * s, Z = z * s, W = Math.cos(a), [c, d, e, f] = q; q = [W * c + X * f + Y * e - Z * d, W * d + Y * f + Z * c - X * e, W * e + Z * f + X * d - Y * c, W * f - X * c - Y * d - Z * e]; const r = Math.hypot(...q); q = q.map(j => j / r); } } }
   const place = u => clamp((u - LIFT) * SEC / (DT * KEEP), 0, n - 1.001);
   return { entry:o.f, seconds:SEC, aim, ev, through, clean: !ev.some(e => e.kind !== 'floor' && e.kind !== 'wall'),
+    squeeze(u, out) { return squeeze(ev, u, SEC, out); },
     /** writes the ball's centre into pos and, when given, its turn into quat */
     at(u, pos, quat) { const a = place(u), k = a | 0, r = a - k, m = (A, w, j) => A[k * w + j] + (A[(k + 1) * w + j] - A[k * w + j]) * r; pos.set(m(P, 3, 0), m(P, 3, 1), m(P, 3, 2)); if (quat) quat.set(m(Q, 4, 0), m(Q, 4, 1), m(Q, 4, 2), m(Q, 4, 3)).normalize(); return pos; } };
 };
+/* How flat the ball is right now, as a share of its radius, and along which way. It gives for 28 ms on contact,
+   springs back past round and rings out. Purely for the eye: the path never depends on it. */
+function squash(seconds,speed){
+  if(!(seconds>=0)||seconds>.32)return 0;
+  const most=Math.min(.2,speed*.026);
+  return seconds<.028?most*Math.sin(Math.PI*seconds/.028):-most*.42*Math.exp(-(seconds-.028)*17)*Math.sin((seconds-.028)*82);
+}
+function squeeze(ev,u,SEC,out={}){
+  let last=null;for(const e of ev)if(e.u<=u&&(!last||e.u>=last.u))last=e;
+  out.n=last?.n;out.amount=last?.n?squash((u-last.u)*SEC,last.speed):0;return out;
+}
 // A two-handed pass between moving targets. The launch speed is implied by
 // the distance and duration. Time is in seconds, positions in court metres.
 function passAt(out,from,to,seconds,duration){
@@ -180,5 +217,5 @@ function bouncePass(from,to,duration){
   return out;
  }};
 }
-root.BallSim = { floorReturn,release,bouncePass,passAt,courtShot,fly, BALL, RIM_Y, RING, NET, LIFT, SEC, END };
+root.BallSim = { squash,floorReturn,release,bouncePass,passAt,courtShot,fly, BALL, RIM_Y, RING, NET, LIFT, SEC, END };
 })(typeof window === 'undefined' ? globalThis : window);

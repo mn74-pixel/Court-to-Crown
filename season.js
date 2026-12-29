@@ -189,7 +189,7 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost,resize})=>{
  const leather=()=>World.setLeather(p.night.daily?.wear?'day':p.spotlight.ball);
  const cityCourt=n=>{const r=DailyCourt.plan(n).round;World.venue(venue(r),S.lang,Destinations.at(r,S.lang).city.toUpperCase(),false,r)};
  const breath=document.createElement('div');breath.id='breath49';$('stage').append(breath);
- const quickPlay=()=>'<div class="quick47">'+night.tiles()+rimUI.card(p.night)+'</div>';
+ const quickPlay=()=>'<div class="quick47">'+night.tiles()+rimUI.card(p.night)+'</div>'+era50.row();
  function group47(label,summary,content){
   return '<details class="section47"><summary>'+label+'<small>'+summary+'</small></summary><div>'+content+'</div></details>';
  }
@@ -302,6 +302,7 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost,resize})=>{
   const controls=[['crossL','←',tr('Left','Izquierda')],['shoot','↓',tr('Legs','Piernas')],['crossR','→',tr('Right','Derecha')]];
   $('keys3').innerHTML='<div>'+controls.map(([key,icon,name])=>'<button data-key="'+key+'" class="'+(!end&&key===h.key?'lit3':'')+'"><b>'+icon+'</b>'+name+'</button>').join('')+'</div>';
  }
+ const era50=CourtEra({tr,button,stage:$('stage'),calm:()=>calm});
  const strip=document.createElement('div');strip.id='rack46';strip.hidden=true;strip.setAttribute('aria-hidden','true');
  $('run').append(strip);
  function lensUI(running){
@@ -321,6 +322,7 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost,resize})=>{
   $('dock3').classList.remove('between3');
   lens.hidden=!running||game.mode==='handle';
   map.hidden=lens.hidden||!close||game.mode==='shoot';
+  era50.sync(!lens.hidden);
   switcher.lastElementChild.textContent=close?tr('Zoom out','Alejar'):tr('Zoom in','Acercar');
   switcher.setAttribute('aria-label',close?tr('Show full court','Ver toda la pista'):tr('Follow the ball','Seguir el balón'));
  }
@@ -382,6 +384,7 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost,resize})=>{
   const b=e.target.closest('[data-do]');if(!b||b.disabled)return;
   if(!current())return;const a=b.dataset.do;
   if(a==='film46'||a==='night46')return night.open(a==='film46'?'film':'race');
+  if(a==='era-now'||a==='era-far'){era50.choose(a==='era-far');menu();$('tour').querySelector('[data-do='+a+']')?.focus({preventScroll:true});return}
   if(a==='rim47')return begin('shoot',stage(),{rim:true});
   if(a==='race46')return begin('shoot',stage(),{rack:true});
   if(a==='dailyPlay'||a==='dailyPractice')return begin('shoot',stage(),{daily:daily49.setup(a==='dailyPlay'?'run':'practice')});
@@ -476,6 +479,7 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost,resize})=>{
   if(watch)$('restHint').textContent=tr('Exhibition only. Choose the next attack or rest a player. No rewards or training minutes.','Exhibición. Elige el ataque o da descanso a un jugador. Sin premios ni minutos de entrenamiento.');
   Beat.wake();courtMix();show('run');
   if(watch)World.venue(2,S.lang,'COMETS   /   WAVES');else if(game.daily)cityCourt(game.daily.day);else court(i,train);
+  era50.sync(!lens.hidden);
   World.lineup(S.av,i,game);drawUI();
   if(!train&&!watch)broadcast.introduce(game,Destinations.at(i,S.lang).label,careerCourts[i][0],p.club||'GHOST',game.rival,game.playIn?tr('Play-in · 7','Repesca · 7'):title(i));
  }
