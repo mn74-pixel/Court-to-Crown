@@ -1,11 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="121 121 1012 1012" width="144" height="144">
 <title>Court to Crown</title>
-<!-- 144 grid, 89-wide inner crown, 5-unit seams, 13-unit finials -->
-<defs><clipPath id="ball"><circle cx="72" cy="72" r="72"/></clipPath></defs>
+<defs><clipPath id="ball"><circle cx="627" cy="627" r="506"/></clipPath></defs>
 <g clip-path="url(#ball)">
-<circle cx="72" cy="72" r="72" fill="#ffc21b"/>
-<path stroke="#090a0d" stroke-width="5" fill="none" d="M72 0V37M72 116v29M16 12Q47 29 40 62M128 12Q97 29 104 62M12 116H132"/>
-<g fill="#090a0d">
-<circle cx="17" cy="61" r="6.5"/><circle cx="127" cy="61" r="6.5"/><circle cx="72" cy="46" r="6.5"/>
-<path d="M14 62L29 105H115L130 62L124 61Q107 84 100 84Q92 84 74 46H70Q52 84 44 84Q37 84 20 61Z"/>
+<circle cx="627" cy="627" r="506" fill="#ffc51b"/>
+<g fill="#07080b">
+<path d="M610 110H644V378C644 438 736 660 843 656Q901 656 1072 529Q996 630 954 786Q627 960 299 786Q260 632 181 529Q351 656 411 656C518 660 610 438 610 378Z"/>
+<path d="M120 630C330 1026 924 1026 1134 630V639C966 1085 288 1085 120 639Z"/>
+<path d="M610 950H644V1140H610Z"/>
+<path d="M223 301Q627 61 1031 301L1030 316Q627 93 224 316Z"/>
+<path id="arc" d="M211 317C312 221 472 294 471 451C471 552 397 622 308 583C392 606 446 532 446 452C446 323 321 249 222 332Z"/>
+<path d="M1043 317C942 221 782 294 783 451C783 552 857 622 946 583C862 606 808 532 808 452C808 323 933 249 1032 332Z"/>
 </g></g></svg>
