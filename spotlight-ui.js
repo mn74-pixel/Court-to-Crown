@@ -86,13 +86,13 @@ window.SpotlightUI=({p,tr,esc,S,save,current,menu,go,begin,stage,lost})=>{
    }).join('');
  }
  function market(){
-  const j=preview,[name,cost,r,n,c]=L.items[j],ok=L.available(s,j),own=s.owned[j],active=j===s.ball||j===s.trim;
+  const j=preview,[name,cost,r,n,c]=L.items[j],ok=L.available(s,j),own=s.owned[j],worn=k=>k===s.trim||k===s.ball&&!p.night.daily?.wear,active=worn(j);
   const color=j<7?c?.[2]||'#ff8547':c||'#a3b8c5';
   const need=ok?'':lane(r)+' · '+s.paths[r].log.length+'/'+n;
   const label=active?tr('Equipped','En uso'):own?tr('Equip','Usar'):!ok?need+' ↗':p.coins<cost?tr('Missing ','Faltan ')+(cost-p.coins)+' ◈':tr('Buy & equip · ','Comprar y usar · ')+cost+' ◈';
   const grid=(from,end)=>'<div class="rack">'+L.items.slice(from,end).map(([m,price,,,t],q)=>{
    const k=q+from;
-   return btn('item-'+k,'<i class="'+(k<7?'orb':'trim')+'" style="--ink44:'+(k<7?t?.[2]||'#ff8547':t||'#9db7c7')+'"></i>'+m+'<small>'+(s.owned[k]?k===s.ball||k===s.trim?'✓':tr('Owned','Tuyo'):!L.available(s,k)?lane(L.items[k][2]):price+' ◈')+'</small>',j===k?'on':'');
+   return btn('item-'+k,'<i class="'+(k<7?'orb':'trim')+'" style="--ink44:'+(k<7?t?.[2]||'#ff8547':t||'#9db7c7')+'"></i>'+m+'<small>'+(s.owned[k]?worn(k)?'✓':tr('Owned','Tuyo'):!L.available(s,k)?lane(L.items[k][2]):price+' ◈')+'</small>',j===k?'on':'');
   }).join('')+'</div>';
   return '<div class="row">'+btn('store',tr('Store','Tienda'),store?'on':'')+btn('gear',tr('Balls & frames','Balones y marcos'),!eventsOpen&&!store?'on':'')+btn('events',tr('Events','Eventos')+' · '+s.medals.filter(m=>m>=0).length+'/3',eventsOpen?'on':'')+'</div>'+(store?shop.shelf():eventsOpen?specials():hero(name,j<7?tr('Career ball','Balón de carrera'):tr('Profile frame','Marco de perfil'),color)+
    (j>=7?'<article style="border-color:'+color+';box-shadow:inset 4px 0 '+color+'">'+esc(S.name)+' &nbsp; #'+S.av[5]+'</article>':'')+
@@ -154,7 +154,7 @@ window.SpotlightUI=({p,tr,esc,S,save,current,menu,go,begin,stage,lost})=>{
    if(cmd==='hint')s.hint=false;
    if(cmd==='cancel'){a.k=-1;a.value=0}
    if(cmd==='take')L.choose(s,route,k,a.log.length);
-   if(cmd==='wear'&&L.wear(p,preview))note='✓ '+L.items[preview][0];
+   if(cmd==='wear'&&L.wear(p,preview)){note='✓ '+L.items[preview][0];if(preview<7&&p.night.daily)p.night.daily.wear=false}
    if(cmd==='claim'){
     const x=L.offer(s,route,a.k);
     if(L.claim(p,route))note='✓ '+txt(x.name)+' +'+x.pay+' ◈';

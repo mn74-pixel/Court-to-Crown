@@ -2,9 +2,13 @@
 
 An English and Spanish 3D basketball game. A four-stage driveway warm-up introduces World Tour, a solo 3×3 career. **Shooting duels** opens the original rhythm game. Time ten shots against a rival’s ghost and save or share a highlight video. Music is optional. Challenge links preserve the shot timings and style without overriding a friend’s audio settings.
 
-**Rim Lab** is available from Career and Practice. Alternate sides on six attempts. Tap Finish or swipe up as the marker crosses the green center for a dunk (2 points), or the gold edges for a layup (1 point). The target shrinks after each pair. The instant replay samples the same 3D flight, with a draggable timeline, two camera positions and 0.4× playback. The offset in milliseconds measures how far from center you tapped. Only completed sets can update the personal best. Reviewing a shot adds no practice time or rewards.
+**Rim Lab** is available from Career and Practice. Alternate sides on six attempts. Tap Finish or swipe up as the marker crosses the green center for a dunk (2 points), or the gold edges for a layup (1 point). The target shrinks after each pair. The instant replay samples the same 3D flight, with a draggable timeline, three camera views and 0.4× playback. Drag across the court to orbit the finish, up or down to change height. Tap Path to show or hide the sampled flight. Front and Side restore fixed angles. The offset in milliseconds measures how far from center you tapped. Only completed sets can update the personal best. Reviewing a shot adds no practice time or rewards.
 
 **Game Night** lives in World Tour and the gym. Shot Race visits six spots twice. The second lap tightens the timing window and doubles the score. Only complete runs update your best out of 18. Game Film reconstructs the last completed solo career match from shot data, with team filters, scoring runs, a lead chart and a downloadable PNG. It does not record video. Older saves start with an empty shot history. Online matches and exhibitions are excluded.
+
+**Daily Court** is a scored run of five spots and three balls, the same for every player each day. A first-ball make is worth 3, then 2, then 1. Every ball is saved, so a run can be finished later that day. The result can be sent as a picture and a link that lets a friend shoot the same court. Practice repeats the court without changing the score. Sixty lifetime points unlock the Daybreak ball, which only changes looks. Days follow the device calendar and results are not verified by the server.
+
+Deciding shots slow down briefly, contacts throw sparks and dust, and Coach Reed comments on finished career games. Slow motion only scales the time passed to the simulation, so it cannot change a result. All of it follows the reduced motion setting.
 
 Plain HTML, CSS and JavaScript with no build step. To run it locally:
 
@@ -26,9 +30,9 @@ Open **Career → After Hours** or **Practice → After Hours**. Start a chain a
 
 - **Pass It On** freezes the ball halfway through each pass. Share with the next player. They choose **Receive the pass → Catch**. The third player must finish. Local files and localhost share a code to paste into **Open a play code**. Sites served to other players use links. Anyone with a code can play it. Codes contain display names, kit numbers, avatar and style settings, a court design and moves. They contain no photos or camera frames.
 - **Break My Ghost** lets a defender match a drive or time a block. **Ghost Rival** alternates attacks and defenses against King. **My Court** has seven stages. **Basketball IQ** uses simplified defensive diagrams from practice and career decisions.
-- **Ghost DNA** estimates four style settings with optional camera access. The ball assist in **Real Court** is experimental. Keep an orange ball and the hoop in view and check each suggestion manually. Manual logging works without a camera. These extras grant no advantage in league games.
+- **Ghost DNA** estimates four style settings with optional camera access. The ball assist in **Real Court** is experimental. Set down the phone, tap the center of the hoop, match the oval to its width and lock it. The detector follows moving orange shapes through the oval. Confirm each attempt with Made or Missed. Undo reverses the last attempt at that spot. You can keep the camera active for a whole set. Manual logging works without a camera. These extras grant no advantage in league games.
 - **Ghost TV → Legends** replays local plays and selected career shots. **Save 9:16** uses the browser recorder where supported. Gallery, style, shooting map and court are device-local. **Club House** and shared defense stats require accounts on the Node server. Weekly goals reset on Monday UTC.
-- To make a portable HTML copy with embedded pose tracking, run `node pack-solo.mjs ../Ghost-Court-43.html`. It opens After Hours directly, uses manual photo fitting and has no account server. Camera access depends on browser permissions and secure context. Use the full project on localhost or HTTPS for the most reliable sensor support.
+- To make a portable HTML copy with embedded pose tracking, run `node pack-solo.mjs ../Ghost-Court-49.html`. It uses manual photo fitting and has no account server. Camera access depends on browser permissions and secure context. Use the full project on localhost or HTTPS for the most reliable sensor support.
 
 ## Court motion and replay
 
@@ -100,7 +104,7 @@ Opponents vary in how often they drive, pass or shoot from distance. In 3×3 the
 
 ## Real training
 
-Open **Practice → Real training** on HTTPS or localhost. The first tip in each section can be dismissed. Select **?** to see it again. Choose a set and then **Start microphone** or **Start camera**. Permissions are optional. Ordinary practice still works without sensors.
+Open **Practice → Real training** on HTTPS or localhost. The first tip in each section can be dismissed. Select **?** to see it again. Choose a set and then **Start microphone** or **Start camera**. For video exercises, switch between the front and rear camera before starting. The joint overlay and prompts help with framing and lighting. Recalibrate after a signal break. Permissions are optional. Ordinary practice still works without sensors.
 
 | Exercise | Daily target | Game credits |
 | --- | ---: | ---: |
@@ -219,7 +223,7 @@ Choose Add your face (or Change photo), then choose a front-facing photo. Photo 
 ## Privacy
 
 - Accounts are optional. No chat or analytics.
-- The workout uses either the microphone or the front camera on request. Counter totals and game progress can sync with a signed-in account. No audio, camera frames or detected joints are stored or uploaded. Pose files are served from the game origin on demand.
+- The workout uses either the microphone or the selected camera on request. Counter totals and game progress can sync with a signed-in account. No audio, camera frames or detected joints are stored or uploaded. Pose files are served from the game origin on demand.
 - The optional photo is processed on the device. The photo is never uploaded or saved. The local photo face lasts until reload or removal. Any previously saved cartoon remains available after reload. Only an explicitly confirmed cartoon is saved in the browser.
 - A challenge link holds the nickname, built player, practice boost and ten shot timings. It never holds a photo or drawing. Local replay shows the selected face. Saved videos use the built player without any custom face.
 - Anton and Barlow are bundled locally under the SIL Open Font License. Font files, audio synthesis and face assets need no external service.
@@ -257,6 +261,10 @@ An iOS release still needs a native project, device testing, privacy review, acc
 
 - `tour.js` handles career saves, the daily goal, match simulation and drills.
 - `season.js` and `season.css` provide the career screens and controls.
+- `daily.js`, `daily-ui.js`, `daily.css`: Daily Court rules and saves, screens, and the shared picture and link
+- `moment.js`: slow motion on deciding shots
+- `impact.js`: sparks and dust at ball contacts, in one draw call
+- `reed-says.js`: Coach Reed's comment after a career game
 
 - `league.js` implements cup opponents, stats, training and roster replays.
 - `hub.js` and `club.css` implement the bilingual menus, reports and team screens.

@@ -148,13 +148,8 @@ window.CourtArena=({scene,floor,sun,tex,street,extras})=>{
    c.scale(w/24,w/24);c.translate(12,4);
    const rect=(x,z,a,b,col)=>{c.fillStyle=col;c.fillRect(x,z,a,b)};
    const arc=(z,r,start,end)=>{c.beginPath();c.arc(0,z,r,start,end);c.stroke()};
-   const blue='#1e3952',white='#eff5ed',gold='#ffd07e';
-   rect(-12,-4,24,24,blue);
-   rect(-7.5,-1.6,15,14,'#347386');
-   c.save();c.beginPath();c.rect(-7.5,-1.6,15,14);c.clip();
-   c.beginPath();c.arc(0,0,6.75,0,Math.PI);c.lineTo(-6.60,-1.6);c.lineTo(6.6,-1.6);
-   c.fillStyle='#459b9b';c.fill();c.restore();
-   rect(-2.45,-1.6,4.9,5.8,'#2a536d');
+   const white='#ecfcf9',gold='#ffd07e';
+   Rooftop.floor(c,rect);
    c.strokeStyle=gold;c.lineWidth=.07;c.strokeRect(-7.68,-1.78,15.36,14.36);
    c.strokeStyle=white;c.lineWidth=.065;
    c.strokeRect(-7.5,-1.6,15,14);c.strokeRect(-2.45,-1.6,4.9,5.8);
@@ -174,16 +169,7 @@ window.CourtArena=({scene,floor,sun,tex,street,extras})=>{
   });
   // Padded rails and wooden benches, all outside the playing area.
   for(const [w,x,z,ry] of [[19,0,-2.6,0],[19,0,13.6,Math.PI],[16.2,-9.5,5.5,Math.PI/2],[16.2,9.5,5.5,-Math.PI/2]]){
-   const map=tex(1024,64,(c,a,h)=>{
-    c.fillStyle='#18334c';c.fillRect(0,0,a,h);
-    c.fillStyle='#285068';c.fillRect(0,5,a,47);
-    for(let i=0;i<a;i+=64){
-     c.fillStyle='#112843';c.fillRect(i,4,1.5,50);
-     c.fillStyle='#527284';c.fillRect(i+2,5,1,45);
-    }
-    c.fillStyle='#65c2b9';c.fillRect(0,2,a,3);
-    c.fillStyle='#ffcb73';c.fillRect(0,55,a,2);
-   });
+   const map=tex(2048,128,Rooftop.rails);
    put(new T.PlaneGeometry(w,1.15),{map},.575,z,x).rotation.y=ry;
   }
   for(const k of [-1,1]){
@@ -332,7 +318,7 @@ window.CourtArena=({scene,floor,sun,tex,street,extras})=>{
   floor.material.specular.setHex(n?0x171924:0x040405);
   floor.material.color.set(n?'#d8dce2':'#fff4eb');
   if(practice&&!n){
-   sun.color.set('#fff0d6');floor.material.color.set('#ffffff');
+   sun.color.set('#ffdaaf');floor.material.color.set('#ffffff');floor.material.specular.setHex(0x101318);
    practiceCourt();return;
   }
   if(design){

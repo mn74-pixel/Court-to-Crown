@@ -6,6 +6,7 @@ if(!host.Finish&&typeof require==='function')require('./finish.js');
 if(!host.Journey&&typeof require==='function')require('./journey.js');
 if(!host.Spotlight&&typeof require==='function')require('./spotlight.js');
 if(!host.District&&typeof require==='function')require('./district.js');
+if(!host.DailyCourt&&typeof require==='function')require('./daily.js');
 if(!host.GameNight&&typeof require==='function')require('./gamenight.js');
 if(!host.RimSchool&&typeof require==='function')require('./rimschool.js');
 const N=host.GameNight;
@@ -167,6 +168,7 @@ class Game{
   this.pos=base.map(a=>[...a]);this.flight=null;this.posTime=0;this.lastPass=null;
   if(this.mode==='handle')this.pos[0]=[0,7.65];
   if(this.mode==='shoot')this.pos[0]=spots[this.reps%spots.length].slice();
+  if(this.daily)host.DailyCourt.place(this);
   this.cover45=!side&&!this.training&&!this.exhibition&&!this.network&&!this.studio&&this.sequence>1?this.mark45??-1:-1;
   this.plan=side&&!this.training&&!this.exhibition?Review.play(this.round,this.rng()):this.rng()<.44?'deep':this.rng()<.55?'cut':'kick';
   this.delay=this.training?2.45:2.55-this.diff*.74+this.rng()*.55;
@@ -176,12 +178,14 @@ class Game{
  }
  // The marker and the shot resolution use the same release interval.
  get center(){
+  if(this.daily)return host.DailyCourt.spot(this).center;
   if(this.training||this.exhibition||this.sequence===1&&!this.assist&&!this.drive)return .5;
   return [.48,.6,.42,.55,.44,.58,.51][(this.sequence+3*this.shooter+2*Math.abs(this.drive)+this.round)%7];
  }
  get width(){
   const p=this.p,close=this.range===1;
   if(this.rimLab)return [.162,.14,.12][Math.floor(this.rimLab.rows.length/2)]??.12;
+  if(this.daily)return host.DailyCourt.spot(this).width;
   if(this.training)return (close?.16:.108)*form(p)*(this.rack?(this.reps>=6?.51:.76):this.setGoal?.reed ? .52 : 1);
   const base=close?.075-.021*this.diff:.026-.004*this.diff;
   const space=this.open*(this.drive?.012+.002*level(p,0):.003+.00135*level(p,1));
@@ -265,7 +269,7 @@ class Game{
   const f=this.dribbleCycle%1;
   return 4*f*(1-f);
  }
- get period(){if(this.rimLab)return 1.65-.1*Math.floor(this.rimLab.rows.length/2);return this.mode==='handle'?this.handles.duration:1.55-this.diff*.29}
+ get period(){if(this.daily)return host.DailyCourt.spot(this).period;if(this.rimLab)return 1.65-.1*Math.floor(this.rimLab.rows.length/2);return this.mode==='handle'?this.handles.duration:1.55-this.diff*.29}
  get needle(){return (this.posTime/this.period)%1}
  get window(){return this.mode==='handle'?(.22+level(this.p,0)*.004)*form(this.p):this.width}
  get defenseWindow(){
@@ -289,7 +293,7 @@ class Game{
   if(this.p.practice[i]%rewards[i]===0)this.p.coins++;
  }
  act(key){
-  if(this.rack?.length>=12||this.done||this.phase!=='live'||this.cool>0)return false;
+  if(this.rack?.length>=12||this.daily&&host.DailyCourt.over(this)||this.done||this.phase!=='live'||this.cool>0)return false;
   if(this.handles){
    if(!['crossL','crossR','shoot'].includes(key))return false;
    this.rep(key);return true;
@@ -331,6 +335,7 @@ class Game{
   const z=this.stats[this.attack],points=this.range;
   z.fg++;if(points===2)z.long++;
   this.flight={ok,points,clean:ok&&clean,dir,error,scored:false,ev:0};
+  if(this.daily)host.DailyCourt.release(this);
   if(this.rimLab)this.flight.offset=Math.round(1000*(this.needle-this.center)*this.period);
   if(this.canDunk&&ok&&clean){
    this.flight.clean=false;

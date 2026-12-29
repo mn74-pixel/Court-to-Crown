@@ -110,6 +110,20 @@ const jersey=(av,away,label)=>tex(1024,512,(c,w,h)=>{
  fill.addColorStop(0,shade(j,1.08));fill.addColorStop(.59,j);fill.addColorStop(1,dark);
  c.fillStyle=fill;c.fillRect(0,0,w,h);
  for(let y=0;y<512;y+=8)for(let x=y%16?4:0;x<1024;x+=8){c.fillStyle='#06133529';c.fillRect(x,y,3,4)}
+ // Tailored panels and tonal speed stripes behind the lettering.
+ for(const x of [0,512,1024]){
+  c.save();c.translate(x,0);
+  for(const sign of [-1,1]){
+   c.save();c.scale(sign,1);
+   c.fillStyle='#10142c27';c.fill(new Path2D('M115 512 L170 212 L181 31 L235 18 L230 512Z'));
+   for(let i=0;i<5;i++){
+    c.fillStyle=i===0?'#fff5b92b':'#23132e23';
+    c.save();c.translate(0,i*35);c.fill(new Path2D('M0 266 L208 168 L208 186 L0 284 Z'));c.restore();
+   }
+   c.restore();
+  }
+  c.restore();
+ }
  for(const x of [256,768]){
   c.fillStyle=dark;c.fillRect(x-47,0,94,h);
   c.fillStyle=k;c.fillRect(x-52,0,6,h);c.fillRect(x+46,0,6,h);
@@ -122,10 +136,12 @@ const jersey=(av,away,label)=>tex(1024,512,(c,w,h)=>{
  for(const x of [512,0,1024]){
   c.fillStyle=dark;c.fillRect(x-160,0,320,29);c.fillStyle=k;c.fillRect(x-160,28,320,8);
   c.save();c.translate(x,414);c.scale(.8,1);c.font='400 213px Anton,Impact,sans-serif';
-  c.strokeStyle=dark;c.lineWidth=17;c.strokeText(av[5],0,0);
+  c.strokeStyle='#10132edf';c.lineWidth=21;c.strokeText(av[5],0,6);
+  c.strokeStyle=dark;c.lineWidth=15;c.strokeText(av[5],0,0);
   c.fillStyle=k;c.fillText(av[5],0,0);c.restore();
   c.font='400 53px Anton,Impact,sans-serif';
-  c.fillText(away?'RIVALS':label||'GHOST',x,190);
+  c.strokeStyle=dark;c.lineWidth=7;c.strokeText(away?'RIVALS':label||'GHOST',x,190,325);
+  c.fillText(away?'RIVALS':label||'GHOST',x,190,325);
   for(const d of [-1,1]){
    c.save();c.translate(x+d*84,100);c.transform(1,0,-.24,1,0,0);
    for(let i=0;i<3;i++)c.fillRect(-18+i*13,0,8,19-i*4);
@@ -262,6 +278,7 @@ function district(){
   const glow=c.createRadialGradient(sx,sy,19,sx,sy,308);
   glow.addColorStop(0,'#ffec92');glow.addColorStop(.38,'#ff923f99');glow.addColorStop(1,'#ff675600');
   rect(0,0,w,h,glow);
+  Rooftop.dusk(c,w,sx,sy);
   c.fillStyle='#fff4c4';c.beginPath();c.arc(sx,sy,36,0,7);c.fill();
   for(let i=0;i<64;i++){
    const x=rand()*w,y=200+rand()*330;
@@ -285,13 +302,15 @@ function district(){
     if(rand()>.36){
      const m=x+a*.64;
      line(m,y,m,y-38,ink,1.7);line(m-7,y-32,m+7,y-32,ink);
-     rect(m-1,y-39,2,2,'#ff8853')
+     Rooftop.shine(c,m,y-38,10,10,'#ff755c94');
+     rect(m-1,y-39,2,2,'#ffe9b5')
     }
     const size=j===2?11:7;
     for(let b=y+7;b<h;b+=size*1.35){
      if(j===2)rect(x,b+size,a,.9,'#171931');
      for(let l=x+8;l<x+a-6;l+=size){
       const on=rand();
+      if(on>.967)Rooftop.shine(c,l+2,b+3,size*1.25,size*1.32,'#ff904641');
       rect(l,b,size*.56,size*.7,on>.89?'#ffcd83':on>.79?'#fa814e':on>.54?edge:'#0f173a28');
       if(j===2)rect(l+2,b,1,8,'#25132170')
      }
@@ -306,6 +325,9 @@ function district(){
     x+=a+rand()*6;
    }
   }
+  const haze=c.createLinearGradient(0,464,0,737);
+  haze.addColorStop(0,'#ff824900');haze.addColorStop(.4,'#ff745d34');haze.addColorStop(1,'#794f9900');
+  rect(0,464,w,273,haze);
   for(const x of [1150,1722,2410,520]){
    const color='#212039';
    for(const i of [-1,1]){line(x+i*15,504,x+i*20,700,color,3);line(x+i*15,535,x-i*16,578,color,2)}
@@ -419,8 +441,8 @@ const build = () => {
   scene.fog = new T.Fog('#c8604a', 26, 95);
   const sky = new T.Mesh(new T.SphereGeometry(120, 24, 16), new T.ShaderMaterial({ side: T.BackSide, fog: false, depthWrite: false, vertexShader: 'varying vec3 p;void main(){p=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec3 p;void main(){float y=p.y;float s=max(0.,dot(p,normalize(vec3(-.32,.1,-1.))));vec3 c=mix(vec3(1.,.47,.2),vec3(.74,.25,.27),smoothstep(-.02,.2,y));c=mix(c,vec3(.13,.2,.27),smoothstep(.14,.52,y));c=mix(c,vec3(.04,.09,.13),smoothstep(.45,1.,y));c+=vec3(1.,.55,.2)*pow(s,14.)*.35;c=mix(c,vec3(1.,.87,.6),smoothstep(.9925,.9935,s));gl_FragColor=vec4(c,1.);}' })); scene.add(sky);
   scene.add(new T.HemisphereLight('#a8c4d8', '#7a3a2a', .62)); sun = new T.DirectionalLight('#ffd6a4', .82); sun.position.set(-7, 9, -13); sun.target.position.set(0, 0, 5); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 40 }); sun.shadow.bias = -.002; sun.shadow.normalBias = .02; scene.add(sun, sun.target);
-  const rim = new T.DirectionalLight('#b7ddff', .63); rim.position.set(6, 5, 14); scene.add(rim);
-  const keyLight=new T.DirectionalLight('#ffe3c3',.48);
+  const rim = new T.DirectionalLight('#b1dfff', .59); rim.position.set(6, 5, 14); scene.add(rim);
+  const keyLight=new T.DirectionalLight('#ffe5c7',.56);
   keyLight.position.set(-5.4,6,6.8);scene.add(keyLight);
   /* painted court, x -12..12, z -4..20 */
   const px = 2048 / 24, X = x => (x + 12) * px, Z = z => (z + 4) * px, ft = tex(2048, 2048, (c, w) => {
@@ -561,7 +583,7 @@ function cup(){
 function bench(){
   squad.splice(0).forEach(o=>o.free());
   markers.splice(0).forEach(o=>{scene.remove(o);o.material.dispose();o.geometry.dispose()});
-  me.g.visible=true;me.onCourt=false;lastShot=null;ball.material.emissive.setHex(0);
+  debris?.clear();me.g.visible=true;me.onCourt=false;lastShot=null;ball.material.emissive.setHex(0);
   trail.forEach((o,i)=>{o.visible=false;o.material.opacity=.5*(1-i/16)});
 }
 function setLeather(id){
@@ -569,7 +591,7 @@ function setLeather(id){
 
   if(id!==customID){
     customBall?.dispose();
-    customBall=id?CourtCraft.leather(tex,...Spotlight.items[id][4]):null;customID=id;
+    customBall=id?CourtCraft.leather(tex,...(id==='day'?['#f2743d','#b0305f','#ffe6a3']:Spotlight.items[id][4])):null;customID=id;
   }
 }
 function lineup(av,round,g){
@@ -599,7 +621,7 @@ function lineup(av,round,g){
     const o=new T.Mesh(new T.RingGeometry(.5,.57,48),new T.MeshBasicMaterial({color,side:T.DoubleSide}));
     o.rotation.x=-Math.PI/2;o.visible=false;scene.add(o);markers.push(o);
   }
-  ghost.g.visible=gball.visible=false;trail.forEach(o=>o.visible=false);const equipped=g?.p?.spotlight?.ball&&customBall;ball.material.map=equipped||skins[2];ball.material.emissive.setHex(equipped?0x0b0b10:0x291000);ball.visible=true;
+  ghost.g.visible=gball.visible=false;trail.forEach(o=>o.visible=false);const equipped=(g?.p?.spotlight?.ball||g?.p?.night?.daily?.wear)&&customBall;ball.material.map=equipped||skins[2];ball.material.emissive.setHex(equipped?0x0b0b10:0x291000);ball.visible=true;
 }
 /* Frame the ball handler and the rim, independent of the player's distance from the arc.
    The wide lens remains available for reading off-ball movement. */
@@ -710,6 +732,35 @@ function introduce(g,q){
   const view=Object.create(g);
   view.intro=ease(q);view.elapsed=q*2.25;
   halfCourt(view,0,false,null);
+}
+// Sparks and dust where the ball touches iron, glass or floor.
+let debris;
+// A single instanced mesh, evaluated once per attempt in court coordinates.
+let flightDots;
+function showPath(flight){
+ if(!flightDots||flightDots.parent!==scene){
+  flightDots=new T.InstancedMesh(new T.SphereGeometry(1,8,6),new T.MeshBasicMaterial({fog:false}),27);
+  const line=new T.BufferGeometry();
+  line.setAttribute('position',new T.BufferAttribute(new Float32Array(27*3),3));
+  const trace=new T.Line(line,new T.LineBasicMaterial({color:'#fff8ca',transparent:true,opacity:.58,depthWrite:false}));
+  trace.frustumCulled=flightDots.frustumCulled=false;flightDots.add(trace);scene.add(flightDots);
+ }
+ flightDots.visible=true;
+ const {path,at}=flight;
+ if(flightDots.userData.path===path)return;
+ flightDots.userData.path=path;
+ const pos=V(),m=new T.Matrix4(),col=new T.Color(),count=flightDots.count;
+ const end=Math.min(1.68/path.seconds,(path.through??path.ev[0]?.u??1)+.26);
+ const positions=flightDots.children[0].geometry.attributes.position;
+ const source={position:pos};
+ for(let i=0;i<count;i++){
+  const u=lerp(.08,end,i/(count-1)),radius=i%4===0?.033:.018;
+  arc(source,at,u,path,false);
+  positions.setXYZ(i,pos.x,pos.y,pos.z);
+  flightDots.setMatrixAt(i,m.makeScale(radius,radius,radius).setPosition(pos));
+  flightDots.setColorAt(i,col.set(u>(path.through??path.ev[0]?.u??1)?'#ffbb5c':i%4?'#98ffe6':'#fffbe6'));
+ }
+ positions.needsUpdate=flightDots.instanceMatrix.needsUpdate=flightDots.instanceColor.needsUpdate=true;
 }
 function halfCourt(g,dt,close,map){
   const pool=[me,...squad],ps=g.network?g.order.map(i=>squad[i]):g.exhibition?g.active.map(i=>pool[i]):pool;
@@ -963,8 +1014,8 @@ function halfCourt(g,dt,close,map){
     ring.visible=!air;ring.scale.setScalar(1.16);
     ring.position.copy(ps[0].g.position);ring.position.y=.024;
   }
-  if(g.rack){
-    const golden=g.reps-(air&&g.flight?.scored?1:0)>=6;
+  if(g.rack||g.daily){
+    const golden=!!g.rack&&g.reps-(air&&g.flight?.scored?1:0)>=6;
     if(golden)ball.material.map=skins[1];
     const ring=markers[golden?0:1];
     ring.visible=true;
@@ -990,7 +1041,7 @@ function halfCourt(g,dt,close,map){
   trail.forEach(o=>o.visible=false);
   if(solo){fx(0);handlePose(g,ui.calm)}else if(air){
     if(!g.replay)Beat.contacts(lastShot,lastShot.path,u);
-    if(!layup&&!dunk&&!ui.calm&&u>.15&&u<1)for(let i=0;i<(lastShot.clean?13:7);i++){
+    if(!g.rimLab?.review&&!layup&&!dunk&&!ui.calm&&u>.15&&u<1)for(let i=0;i<(lastShot.clean?13:7);i++){
       const q=u-.013*(i+1);
       if(q>BallSim.LIFT){
         arc(trail[i],lastShot.at,q,lastShot.path,false);
@@ -1074,7 +1125,14 @@ function halfCourt(g,dt,close,map){
     // Fixed lenses let the player scrub in either direction without camera drift.
     const side=Math.sign(g.pos[0][0])||1;
     const q=clamp((g.time-.18)/.57,0,1),k=ui.calm?0:ease(q);
-    if(g.rimLab.angle){
+    const lab=g.rimLab;
+    if(lab.trace)showPath(lastShot);
+    if(lab.angle===2){
+      focus.y=Math.max(0,who.footHeight||0);
+      if(ui.calm)focus.set(g.pos[0][0],0,g.pos[0][1]);
+      const frame=RimSchool.frame(lab,focus,ui.calm?RIM:ball.position,W/H,ui.calm?0:k);
+      shot(V(...frame.eye),V(...frame.aim),frame.fov);
+    }else if(lab.angle===1){
       shot(V(side*4.85,2.95,2.58),V(0,1.94,1.12-.73*k),Math.max(52,Math.atan(.352/(W/H))*360/Math.PI));
     }else{
       shot(V(-side*1.72,1.45,5.92),V(0,1.68+.54*k,1.16),Math.max(54,Math.atan(.315/(W/H))*360/Math.PI));
@@ -1104,7 +1162,11 @@ function halfCourt(g,dt,close,map){
     }
   }
   if(map)map(ps,clear&&g.time<.69?off+1:owner,target,ball.position);
+  debris??=ImpactFX.mount(T,scene);
+  if(g.rimLab?.review||solo)debris.clear();
+  else debris.frame(air?lastShot?.path:null,u,dt,ui.calm);
   ground(ps);arena.update(ui,g);gl.render(scene,cam);
+  if(flightDots)flightDots.visible=false;
 }
 
 return {

@@ -22,11 +22,17 @@ function UI($,tr,button){
   const s=g.rimLab,r=s.review,a=s.rows[s.rows.length-1];
   if(!$('scrub47')){
    keys.classList.remove('locked');
-   keys.innerHTML='<div class="viewer47"><input type="range" min="0" max="1760" step="1" id="scrub47" aria-label="'+tr('Replay time','Tiempo de repetición')+'"></div><div>'+cmd('slow','')+cmd('angle','')+cmd('next',s.rows.length===6?tr('Results','Resultado'):tr('Next','Siguiente')+' ▶')+'</div>';
+   keys.innerHTML='<div class="viewer47"><label class="rail48"><input type="range" min="0" max="1760" step="1" id="scrub47" aria-label="'+tr('Replay time','Tiempo de repetición')+'"></label>'+cmd('trace','⠔ '+tr('Path','Ruta'))+'</div><div>'+cmd('slow','')+cmd('angle','')+cmd('next',s.rows.length===6?tr('Results','Resultado'):tr('Next','Siguiente')+' ▶')+'</div>';
    const seek=$('scrub47');
    seek.oninput=()=>{r.playing=false;r.time=+seek.value/1000;r.drawn=null};
    keys.querySelector('[data-rim=slow]').onclick=()=>{if(!r.playing&&(r.time>=1.759||r.time===r.at))r.time=0;r.playing=!r.playing;r.drawn=null};
-   keys.querySelector('[data-rim=angle]').onclick=()=>{s.angle=1-s.angle};
+   const toggle=keys.querySelector('[data-rim=trace]');
+   const paint=()=>toggle.setAttribute('aria-pressed',String(s.trace));
+   paint();toggle.onclick=()=>{s.trace=!s.trace;r.drawn=null;paint()};
+   keys.querySelector('[data-rim=angle]').onclick=()=>{
+    s.angle=(s.angle+1)%3;r.drawn=null;
+    if(s.angle===2){s.yaw=1.13;s.pitch=.36}
+   };
    keys.querySelector('[data-rim=next]').onclick=next;
    keys.querySelector('[data-rim=slow]').id='slow47';
    keys.querySelector('[data-rim=angle]').id='angle47';
@@ -34,9 +40,9 @@ function UI($,tr,button){
   }
   $('scrub47').value=Math.round(r.time*1000);
   set('slow47',r.playing?tr('Ⅱ Pause','Ⅱ Pausa'):'▶ 0.4×');
-  set('angle47',s.angle?tr('Front','Frente'):tr('Side','Lateral'));
+  set('angle47',[tr('Side','Lateral'),tr('Orbit','Órbita'),tr('Front','Frente')][s.angle]+' ↻');
   set('guide3',label(a.points)+(a.points?' +'+a.points:'')+'   /   '+Math.abs(a.offset)+' ms '+(a.offset<0?tr('early','antes'):a.offset>0?tr('late','tarde'):tr('center','centro')));
-  set('feed3',tr('Replay','Repetición')+' · '+r.time.toFixed(2)+' s');
+  set('feed3',(!s.rotated&&s.rows.length===1?tr('Drag to rotate','Arrastra para girar'):tr('Replay','Repetición'))+' · '+r.time.toFixed(2)+' s');
  }
  function hud(g,set,next){
   const s=g.rimLab,n=s.rows.length,k=Math.min(6,n+(s.review?0:1));

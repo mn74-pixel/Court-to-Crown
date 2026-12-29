@@ -27,6 +27,10 @@ for(const [offset,want] of [[1.13,0],[.73,1],[0,2],[-.43,2],[-.83,1],[-1.09,0]])
    const path=g.flight.path;
    assert.equal(path.through!=null,want!==0);assert.equal(!!path.dunk,want===2);
    if(want===2)assert.equal(path.handed,Math.sign(g.pos[0][0]));
+   const time0=r.time;
+   R.orbit(s,1,-1);assert.equal(s.angle,2);assert.equal(s.yaw,-1.48);assert.equal(s.pitch,-.36);
+   R.orbit(s,-1,1);assert.equal(s.yaw,1.48);assert.equal(s.pitch,1.12);
+   assert.equal(time0,r.time);assert.equal(g.reps,i+1);
    const first=net.rest.slice();net.deform(path,1.08,first);
    for(const time of [1.73,0,.24,.8,.93,.12,.91]){
     r.time=time;const view=R.sample(g,0);assert.equal(view.phase,'air');assert(view.replay);

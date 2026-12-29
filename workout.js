@@ -45,7 +45,7 @@ function open({tr,T,p,menu,day,earn,shop}){
  const mic=tr('Microphone','Micrófono'),cam=tr('Camera','Cámara'),title=tr('Real training','Entreno físico');
  const dlg=document.createElement('dialog');dlg.id='workout';dlg.setAttribute('aria-label',title);
  document.body.append(dlg);
- let run=null,k=null,timer;
+ let run=null,k=null,timer,facing='user';
  const get=id=>dlg.querySelector('#'+id);
  function stop(){
   clearInterval(timer);const old=run;run=null;old?.abort();
@@ -91,7 +91,12 @@ function open({tr,T,p,menu,day,earn,shop}){
  function setup(error){
   stop();
   const [goal,cash]=T.physical[k];
-  layout(tr('All sets','Series'),'<div class="wkIntro"><small>'+tr('TODAY','HOY')+' · '+p.reps[k]+' / '+goal+unit(k)+' · +'+cash+' ◈</small><h2>'+names[k]+'</h2></div><div class="wkArt">'+icon(k)+'</div><p class="wkGuide">'+instructions[k]+'</p><p class="wkNote">'+privacy+' '+tr('Access stops when you leave or finish.','El acceso termina al salir o completar la serie.')+'</p>'+(error?'<p role="alert">'+errors[error]+'</p>':'')+'<button class="wkGo" id="wkStart">'+(k?tr('Start camera','Activar cámara'):tr('Start microphone','Activar micrófono'))+'</button>');
+  layout(tr('All sets','Series'),'<div class="wkIntro"><small>'+tr('TODAY','HOY')+' · '+p.reps[k]+' / '+goal+unit(k)+' · +'+cash+' ◈</small><h2>'+names[k]+'</h2></div><div class="wkArt">'+icon(k)+'</div><p class="wkGuide">'+instructions[k]+'</p><p class="wkNote">'+privacy+' '+tr('Access stops when you leave or finish.','El acceso termina al salir o completar la serie.')+'</p>'+(error?'<p role="alert">'+errors[error]+'</p>':'')+(k?'<button id="switch48" class="switch48"></button>':'')+'<button class="wkGo" id="wkStart">'+(k?tr('Start camera','Activar cámara'):tr('Start microphone','Activar micrófono'))+'</button>');
+  if(k){
+   const toggle=get('switch48');
+   const label=()=>{toggle.textContent='↻  '+(facing==='user'?tr('Front camera','Cámara frontal'):tr('Rear camera','Cámara trasera'))};
+   toggle.onclick=()=>{facing=facing==='user'?'environment':'user';label()};label();
+  }
   get('wkStart').onclick=start;
  }
  function finish(cash,bonus){
@@ -113,6 +118,7 @@ function open({tr,T,p,menu,day,earn,shop}){
   layout(tr('Stop','Parar'),'<div class="wkLive"><div class="wkMonitor">'+(k?'<video id="wkVideo" autoplay muted playsinline></video><canvas id="wkBones"></canvas>'+(k!==4?'<div id="wkDepth" aria-hidden="true"><i></i></div>':''):'<div class="wkBall">'+icon(0)+'</div><div id="wkLevel"></div>')+'</div><div class="wkScore"><small>'+names[k]+' · '+(k?cam:mic)+'</small><div><strong id="wkValue">'+value+'</strong> / '+goal+unit(k)+'</div><progress id="wkBar" value="'+value+'" max="'+goal+'"></progress><p id="wkCue" role="status"></p><button id="wkPause">'+tr('Pause & save','Pausa y guarda')+'</button></div></div>',true);
   const cue=get('wkCue');
   const prompts={
+   signal:tr('Video paused · waiting…','Vídeo en pausa…'),dark:tr('More light needed','Busca más luz'),waist:tr('Show your hips','Muestra la cadera'),
    shoulders:tr('Show your shoulders','Muestra los hombros'),hands:tr('Keep hands and feet in view','Muestra manos y pies'),feet:tr('Show both feet','Muestra ambos pies'),
    counted:tr('Counted ✓','Repetición ✓'),allow:tr('Allow access to start','Permite el acceso'),loading:tr('Loading movement tracker…','Cargando seguimiento…'),
    frame:tr('Show your whole body','Muestra todo el cuerpo'),start:k===1?tr('Stand tall','De pie'):k===3?tr('Feet together','Junta los pies'):tr('Arms extended','Extiende los brazos'),
@@ -166,7 +172,7 @@ function open({tr,T,p,menu,day,earn,shop}){
    const now=performance.now();
    if(now-last>90000||started&&now-lastSignal>8000)fail('paused');
   },1000);
-  WorkoutSensors.capture({kind:k,signal,video:get('wkVideo'),canvas:get('wkBones'),status,fail,update})
+  WorkoutSensors.capture({kind:k,facing,signal,video:get('wkVideo'),canvas:get('wkBones'),status,fail,update})
    .catch(err=>fail(['NotAllowedError','SecurityError'].includes(err.name)?'denied':errors[err.message]?err.message:err.name==='NotFoundError'||err.name==='NotReadableError'?'ended':k?'model':'unsupported'));
  }
  list();dlg.showModal();

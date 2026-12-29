@@ -20,7 +20,7 @@ window.StudioTraining=({$,tr,esc,book,b,page,bind,note})=>{
   const ctrl=new AbortController(),signal=ctrl.signal;
   bind(()=>ctrl.abort());const samples=[];
   const fail=()=>{if(signal.aborted)return;ctrl.abort();$('cue43').textContent=tr('Camera unavailable. Check permissions and your connection.','Cámara no disponible. Revisa los permisos y la conexión.')};
-  const cues={center:tr('Stay centered','En el centro'),frame:tr('Step into view','Entra en cuadro'),L:'←',R:'→',switch:'← →',lift:'↑',load:'↓',one:'✓',wide:'✓',V:'✓',pose:tr('Hold','Mantén')};
+  const cues={still:tr('Stand still for a moment','Quédate quieto un momento'),signal:tr('Waiting for video…','Esperando vídeo…'),dark:tr('More light needed','Busca más luz'),hands:tr('Show both hands','Muestra las manos'),feet:tr('Show both feet','Muestra los pies'),waist:tr('Keep hips in view','Muestra la cadera'),shoulders:tr('Show your shoulders','Muestra los hombros'),center:tr('Stay centered','En el centro'),frame:tr('Step into view','Entra en cuadro'),L:'←',R:'→',switch:'← →',lift:'↑',load:'↓',one:'✓',wide:'✓',V:'✓',pose:tr('Hold','Mantén')};
   WorkoutSensors.capture({kind:6,tracker:new MotionLab.Signature(types[i]),signal,video:$('dna43'),canvas:$('bones43'),fail,
    status:()=>{$('cue43').textContent=tr('Loading movement model…','Cargando el modelo…')},
    update:r=>{
@@ -45,42 +45,27 @@ window.StudioTraining=({$,tr,esc,book,b,page,bind,note})=>{
    b('undo',tr('Undo last attempt','Deshacer último tiro'),'',!undo.length)+b('rim',tr('Camera assist · Beta','Cámara · Beta'))+
    '<p>'+tr('Reed · ','Reed · ')+(weak?tr('Try five more from ','Haz cinco más desde ')+label[weak.i]:tr('Log three shots at each spot for a personal recommendation.','Registra tres tiros por zona para recibir una sugerencia.'))+'</p>');
  }
- async function rim(){
-  page('REAL COURT · '+(spot+1),'<p>'+tr('Rear camera. Align the hoop with the oval and keep the phone still. Only an orange ball is detected. Check each suggestion.','Cámara trasera. Alinea el aro con el óvalo sin mover el móvil. Solo detecta balones naranjas. Verifica cada sugerencia.')+'</p>'+
-   '<div class="s43cam rear"><video id="rim43" muted playsinline></video><i></i></div><strong id="seen43" aria-live="polite">…</strong>'+
-   '<div class="s43pair">'+b('made',tr('Made','Acierto'),'mint')+b('missed',tr('Missed','Fallo'))+'</div>'+b('range',tr('Back to map','Ver mapa')));
-  let stream,id,closed=false;
-  const video=$('rim43'),cv=document.createElement('canvas'),tracker=new MotionLab.Rim();
-  cv.width=cv.height=84;const ctx=cv.getContext('2d',{willReadFrequently:true});
-  const stop=()=>{closed=true;cancelAnimationFrame(id);stream?.getTracks().forEach(t=>t.stop());video.srcObject=null};
-  bind(stop);
-  const fail=()=>{if(!closed){stop();$('seen43').textContent=tr('No camera · log by hand','Sin cámara · anota a mano')}};
-  try{
-   stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
-   if(closed)return stop();
-   video.srcObject=stream;stream.getVideoTracks()[0].onended=fail;await video.play();
-   if(closed)return;
-   $('seen43').textContent=tr('Looking for the ball','Buscando el balón');
-   let last=-1,then=0,suggestion=0;
-   const look=()=>{$('seen43').textContent=tr('Looking for the ball','Buscando el balón');suggestion=0};
-   function sample(t){
-    if(closed)return;
-    id=requestAnimationFrame(sample);
-    if(suggestion&&t>suggestion)look();
-    if(t-then<52||video.currentTime===last||video.readyState<2){
-     if(t-then>300){tracker.reset();if(suggestion)look()}
-     return;
-    }
-    then=t;last=video.currentTime;
-    const w=video.videoWidth,h=video.videoHeight,a=Math.min(w,h)*.6;
-    ctx.drawImage(video,(w-a)/2,(h-a)/2,a,a,0,0,84,84);
-    if(tracker.sample(t,ctx.getImageData(0,0,84,84).data,84,84)){
-     suggestion=t+2600;
-     $('seen43').textContent=tr('Possible basket · confirm below','Posible canasta · confirma abajo');
-    }
-   }
-   id=requestAnimationFrame(sample);
-  }catch{fail()}
+ function log(k){
+  if(k==='undo'){if(!undo.length)return;const [i,m]=undo.pop();d.spots[i][0]-=m;d.spots[i][1]--;spot=i}
+  else{const m=+(k==='made');d.spots[spot][0]+=m;d.spots[spot][1]++;undo.push([spot,m])}
+  book.save();
+ }
+ function rim(){
+  const names=zones();
+  page('REAL COURT · '+(spot+1),'<div class="scope48">'+
+   '<div class="s43cam rear"><video id="rim43" muted playsinline></video>'+
+   '<canvas width="640" height="640" id="aim48" role="img" aria-label="'+tr('Tap the center of the hoop','Toca el centro del aro')+'"></canvas>'+
+   '<span id="focus48">…</span></div><div class="adjust48">'+
+   '<div class="s43line"><b>'+names[spot]+'</b><b id="total48"></b></div>'+
+   '<label>'+tr('Rim size','Tamaño del aro')+' <input id="diam48" type="range" min="9" max="37" value="21"></label>'+
+   '<div class="s43pair">'+b('lock48',tr('Lock hoop','Fijar aro'),'mint',true)+b('flip48','↻ '+tr('Camera','Cámara'))+'</div>'+
+   '<p id="seen43" role="status">…</p>'+
+   '<div class="s43pair">'+b('good48',tr('Made','Acierto'),'gold')+b('bad48',tr('Missed','Fallo'))+'</div>'+
+   '<div class="s43pair">'+b('undo48',tr('Undo','Deshacer'))+b('range',tr('Shot map','Mapa'))+'</div>'+
+   '<details><summary>'+tr('How to set up','Cómo empezar')+'</summary><p>'+
+   tr('Set the phone down. Tap the rim, match the oval to its width, then lock it. Orange ball only. Check each suggestion. Only your taps update the map.',
+   'Apoya el móvil. Toca el aro, ajusta el óvalo a su ancho y fíjalo. Solo balones naranjas. Verifica cada sugerencia. Solo tus pulsaciones actualizan el mapa.')+'</p></details></div></div>');
+  HoopAssist({$,tr,bind,score:()=>d.spots[spot],canUndo:()=>undo.at(-1)?.[0]===spot,log});
  }
  function action(k){
   if(k==='dna')dna();
@@ -92,9 +77,7 @@ window.StudioTraining=({$,tr,esc,book,b,page,bind,note})=>{
   else if(k==='rim')rim();
   else if(k.startsWith('spot')){spot=+k.slice(4);range()}
   else if(k==='made'||k==='missed'||k==='undo'){
-   if(k==='undo'){if(!undo.length)return;const [i,m]=undo.pop();d.spots[i][0]-=m;d.spots[i][1]--;spot=i}
-   else{const m=+(k==='made');d.spots[spot][0]+=m;d.spots[spot][1]++;undo.push([spot,m])}
-   book.save();range();
+   log(k);range();
   }else return false;
   return true;
  }

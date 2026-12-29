@@ -82,3 +82,15 @@
 #wkDepth i{display:block;height:100%;background:var(--gold);transform:scaleY(var(--progress,0));transform-origin:top}
 #wkDepth[data-phase=up] i{background:var(--green)}
 #wkDepth[data-phase=frame]{border-color:#ff9454}
+@media(max-height:740px){
+ #workout .wkShell:has(#switch48){gap:8px;padding-block:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-bottom))}
+ .wkShell:has(#switch48) .wkIntro h2{margin-block:4px;font-size:clamp(28px,5.4dvh,39px)}
+ .wkShell:has(#switch48) .wkArt{height:clamp(60px,15dvh,111px)}
+ .wkShell:has(#switch48) .wkGuide{font-size:17px}
+ .wkShell:has(#switch48) .wkNote{font-size:15px}
+ .wkShell:has(#switch48):has([role=alert]) .wkArt{display:none}
+ #workout .wkShell:has(#switch48) .wkGo{min-height:50px}
+}
+.wkMonitor.rear48 video,.wkMonitor.rear48 canvas{transform:none}
+#workout .switch48{background:#10283b;border:1px solid #335875;color:#86ffe0;min-height:44px}
+.wkMonitor:has(video):after{position:absolute;content:"";inset:0;border:1px solid #9deedf42;border-radius:inherit;pointer-events:none;box-shadow:inset 0 0 28px #08162663}

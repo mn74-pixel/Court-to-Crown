@@ -6,7 +6,7 @@ class Signature{
  constructor(kind){this.kind=kind;this.reset()}
  reset(){
   this.last=this.base=this.held=this.side=this.t0=this.candidate=this.open=null;
-  this.sideAt=0;this.next='R';this.previous=null;
+  this.sideAt=0;this.next='R';this.previous=this.origin=null;
  }
  stale(t){if(this.last!=null&&t-this.last>420){this.reset();return {tracked:false,count:0,cue:'frame'}}}
  frame(t,p,w,h){
@@ -36,7 +36,14 @@ class Signature{
   if(foot){
    const feet=mid(27,'x')*w;
    if(!this.base){
-    if(hold('C',460))this.base={cx,feet};
+    // Require one stable starting pose. A slow slide during calibration
+    // must not become the neutral position halfway across the screen.
+    if(!this.origin||Math.abs(cx-this.origin.cx)>span*.105||Math.abs(feet-this.origin.feet)>span*.14){
+     this.origin={cx,feet};this.candidate=null;
+    }
+    out.cue='still';
+    if(hold('C',460)){this.base={cx,feet};out.cue=this.next}
+
     return out;
    }
    const shift=(this.base.cx-cx)/span,step=(this.base.feet-feet)/span;
@@ -77,32 +84,77 @@ class Signature{
   return out;
  }
 }
-// A manually framed rim. Detect an orange moving ball above then below it.
-// Suggestions require confirmation. No credit, ranking or coins depend on this.
+// The preview is a center-cropped square. The draggable ellipse spans 40% of
+// the sampling area. Keep that entire area inside the actual sensor image.
+function framing(x,y,diameter,w,h){
+ const size=Math.max(.225,Math.min(.94,diameter/.4)),side=Math.min(w,h);
+ const clip=n=>Math.max(size/2,Math.min(1-size/2,n));
+ x=clip(x);y=clip(y);
+ return {x,y,diameter:size*.4,size,sx:(w-side)/2+(x-size/2)*side,sy:(h-side)/2+(y-size/2)*side,sw:size*side};
+}
 class Rim{
  constructor(){this.reset()}
- reset(){this.last=null;this.up=null;this.cool=0;this.prev=null}
+ reset(){
+  this.last=this.up=this.point=null;this.cool=0;this.ready=false;
+  this.path=[];this.prev?.fill(0);
+ }
  sample(t,pixels,w,h){
-  if(t<=this.last||t-this.last>270||this.w!==w||this.h!==h)this.reset();
-  this.last=t;this.w=w;this.h=h;
-  const prev=this.prev;this.prev=new Uint8Array(w*h);
-  let count=0,x=0,y=0;
-  for(let i=0;i<w*h;i++){
+  const n=w*h;
+  if(!Number.isFinite(t)||!pixels||pixels.length!==n*4||!(w>0&&h>0)){this.reset();return false}
+  if(this.last===t)return false;
+  if(t<this.last||t-this.last>270||this.w!==w||this.h!==h)this.reset();
+  if(this.w!==w||this.h!==h){
+   this.w=w;this.h=h;this.prev=new Uint8Array(n);this.mask=new Uint8Array(n);this.queue=new Int32Array(n);
+  }
+  this.last=t;this.point=null;
+  const {prev,mask,queue}=this;
+  let changed=0;
+  for(let i=0;i<n;i++){
    const j=i*4,r=pixels[j],g=pixels[j+1],b=pixels[j+2];
-   if(r>82&&r>g*1.27&&g>b*1.24&&g>r*.29){
-    this.prev[i]=1;
-    if(prev&&!prev[i]){count++;x+=i%w;y+=Math.floor(i/w)}
+   const orange=+(r>68&&r>g*1.22&&g>b*1.17&&g>r*.27&&r-b>42);
+   mask[i]=orange&&!prev[i]?1:0;
+   changed+=orange!==prev[i];prev[i]=orange;
+  }
+  if(!this.ready||t<this.cool||changed>n*.19){
+   this.up=null;this.path=[];this.ready=true;return false;
+  }
+  if(this.up&&t-this.up.t>410){this.up=null;this.path=[]}
+  // Keep separate objects separate. Averaging two orange sleeves can put
+  // a fictitious ball exactly in the middle of the hoop.
+  let best=0;
+  const visit=j=>{if(mask[j]){mask[j]=0;queue[tail++]=j}};
+  let tail;
+  for(let i=0;i<n;i++){
+   if(!mask[i])continue;
+   let left=w,right=0,top=h,bottom=0,cx=0,cy=0;
+   tail=0;visit(i);
+   for(let j=0;j<tail;j++){
+    const u=queue[j],x=u%w,y=(u/w)|0;
+    cx+=x;cy+=y;left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);
+    if(x>0)visit(u-1);if(x<w-1)visit(u+1);
+    if(y>0)visit(u-w);if(y<h-1)visit(u+w);
    }
+   const dx=(right-left+1)/w,dy=(bottom-top+1)/h;
+   if(tail<n*.002||tail>n*.081||dx>.335||dy>.335||dx>dy*3.4||dy>dx*2.35||tail<dx*dy*n*.24)continue;
+   const x=(cx/tail+.5)/w,y=(cy/tail+.5)/h;
+   if(Math.abs(x-.5)>.27)continue;
+   const weight=tail*(1-Math.abs(x-(this.up?.x??.5)));
+   if(weight>best){best=weight;this.point={x,y,t,area:tail}}
   }
-  if(t<this.cool||count<w*h*.002||count>w*h*.17)return false;
-  x/=count*w;y/=count*h;
-  if(x<.27||x>.73){this.up=null;return false}
-  if(y<.46)this.up={x,t};
-  else if(y>.56&&this.up&&t-this.up.t<510&&Math.abs(this.up.x-x)<.2){
-   this.up=null;this.cool=t+980;return true;
+  if(!this.point){this.up=null;this.path=[];return false}
+  const {x,y,area}=this.point,a=this.up;
+  if(a&&(Math.abs(x-a.x)>.19||y<a.y-.045||Math.max(area,a.area)>5*Math.min(area,a.area))){
+   this.path=[];this.up=null;
   }
-  return false;
+  if(y<.46){this.up=this.point;this.path.push(this.point);this.path=this.path.slice(-5);return false}
+  if(!this.up)return false;
+  this.path.push(this.point);this.path=this.path.slice(-6);
+  if(y<.56)return false;
+  this.up=null;
+  const crossing=a.x+(x-a.x)*(.5-a.y)/(y-a.y);
+  if(Math.abs(crossing-.5)>.146||Math.abs(x-.5)>.205||t-a.t>390||y-a.y>.64||y-a.y<.12)return false;
+  this.cool=t+1050;return true;
  }
 }
-root.MotionLab={Signature,Rim};
+root.MotionLab={Signature,Rim,framing};
 })(globalThis);

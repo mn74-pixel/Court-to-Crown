@@ -9,6 +9,7 @@ function load(raw){
  const last=rack(raw?.last),best=rack(raw?.best);
  const out={last,best:!best.length||points(last)>points(best)?last.slice():best,film:null};
  if(valid(raw?.rim,0,12))out.rim=raw.rim;
+ const daily=root.DailyCourt?.load(raw?.daily);if(daily)out.daily=daily;
  const f=raw?.film;
  if(!valid(f?.round,0,29)||!Array.isArray(f.rows)||!f.rows.length||f.rows.length>300)return out;
  if(!f.rows.every(a=>Array.isArray(a)&&a.length===bounds.length&&bounds.every(([l,h],i)=>valid(a[i],l,h))))return out;
@@ -21,6 +22,7 @@ function start(g){
 }
 function log(g,f){
  if(g.network||g.studio||g.exhibition)return;
+ if(g.daily){root.DailyCourt.log(g,f);return}
  if(g.rack&&g.rack.length<12){g.rack.push(+!!f.ok);return}
  if(g.mode!=='match')return;
  const [x,z]=g.pos[g.shooter];
