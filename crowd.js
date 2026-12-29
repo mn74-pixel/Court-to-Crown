@@ -54,12 +54,12 @@ const person=(rnd,x,y,z,shirt)=>({x,y,z,shirt,who:Math.floor(rnd()*COLS)%COLS,ph
 /** The first three rows of a hall. */
 function stands(root,level,accent,base,aisles,rnd){
  const palette=[base,base,accent,accent,'#e8e4da','#8c93a6','#3c4356','#20242f','#7d4a44','#c9ccd6'],people=[];
- for(let row=0;row<3;row++){
+ for(let row=0;row<(level===4?6:3);row++){
   const seats=108+row*8;
   for(let j=0;j<seats;j++){
    const v=(j+.5*row)/seats;
    if(aisles&&Math.abs((v*10)%1-.5)<.088||!aisles&&j%13===0)continue;
-   if(rnd()>[0,0,.54,.84,.97][level])continue;
+   if(rnd()>[0,0,.54,.84,1][level])continue;
    const a=v*2*Math.PI,r=11.97+row*.59;
    people.push({...person(rnd,Math.sin(a)*r,row*.575-.02,5.5+Math.cos(a)*r,palette[Math.floor(rnd()*palette.length)%palette.length]),row});
   }
@@ -67,10 +67,23 @@ function stands(root,level,accent,base,aisles,rnd){
  const rails=new T.MeshBasicMaterial({color:'#344469'});
  for(let i=1;i<=2;i++){const hoop=new T.Mesh(new T.TorusGeometry(11.64+i*.59,.033,6,112),rails);hoop.rotation.x=Math.PI/2;hoop.position.set(0,1.08+i*.575,5.5);root.add(hoop)}
  // Nearer to the floor means nearer to the light.
- for(let row=0;row<3;row++){const l=.74-.09*row;for(const m of group(people.filter(p=>p.row===row),{light:[l,l,l*1.03]}))root.add(m)}
+ for(let row=0;row<(level===4?6:3);row++){const l=.84-.065*row;for(const m of group(people.filter(p=>p.row===row),{light:[l,l,l*1.03]}))root.add(m)}
  return people.length;
 }
 /** Friends and passers-by behind the wire of an open court. */
+function bleachers(root,rows,a,b,rnd,light=[.92,.91,.94]){
+ const people=[],palette=[a,b,'#d7e5ea','#a43d26','#577aa0','#282835'];
+ const deck=new T.InstancedMesh(new T.BoxGeometry(5.85,.38,.84),new T.MeshPhongMaterial({color:0x465163}),rows*2);
+ for(let j=0;j<rows;j++)for(const side of [-1,1]){
+  const cx=side*4.25,z=-3.37-j*.84;
+  deck.setMatrixAt(j*2+(side>0?1:0),new T.Matrix4().makeScale(1,j+1,1).setPosition(cx,.19*(j+1),z));
+  for(let i=0;i<8;i++){
+   const x=cx+(i-3.5)*.705+.08*rnd();
+   people.push(person(rnd,x,.38*(j+1),z,palette[Math.floor(rnd()*palette.length)]));
+  }
+ }
+ root.add(deck,...group(people,{light}));
+}
 function around(scene){
  let mine=[];
  const hide=()=>{for(const m of mine){scene.remove(m);m.geometry.dispose();m.material.dispose();m.dispose()}mine=[]};
@@ -79,10 +92,11 @@ function around(scene){
   let s=seed*7919+13;const rnd=()=>((s=Math.imul(s,1664525)+1013904223>>>0)/4294967296),people=[],shirts=['#d8d4ca','#2b3140','#b0483a','#3b6ea8','#e0b04a','#4d5a4a','#7a7f8c','#f0eee8','#1d1f26','#8d5f8c'];
   for(let i=0;people.length<count&&i<count*8;i++){
    const k=rnd(),back=k<.6,x=back?-9.2+rnd()*18.4:(rnd()<.5?-1:1)*(10.5+rnd()*1.1),z=back?-3.95-rnd()*1.7:-2.6+rnd()*9.5;
-   if(people.some(p=>Math.hypot(p.x-x,p.z-z)<.52))continue;
+   if(back&&Math.abs(x)>1.15&&Math.abs(x)<7.4||people.some(p=>Math.hypot(p.x-x,p.z-z)<.52))continue;
    people.push(person(rnd,x,0,z,shirts[Math.floor(rnd()*shirts.length)%shirts.length]));
   }
-  mine=group(people,{light,sun,shadow,haze});for(const m of mine){m.renderOrder=m.material.transparent?-4:-3;scene.add(m)}
+  const deck=new T.Group();bleachers(deck,count<20?1:count<36?2:3,shirts[3],shirts[2],rnd,light);
+  mine=[...group(people,{light,sun,shadow,haze}),...deck.children];for(const m of mine){m.renderOrder=m.material.transparent?-4:-3;scene.add(m)}
  }
  return {set,hide,get count(){return mine[0]?.count||0}};
 }
@@ -100,5 +114,5 @@ function paint(c,x,y,h,colour,who,pose){const s=sheet(colour),w=h*40/75;c.drawIm
 function forget(){for(const k in cloth)delete cloth[k]}
 function cheer(power=1){start=now;u.power.value=Math.max(.3,Math.min(1.25,power))}
 function tick(t,calm){if(t<last)start=-99;last=now=t;u.t.value=calm?0:t;u.since.value=calm?99:t-start}
-return {stands,around,paint,forget,cheer,tick,ready,get drawn(){return !!pictures['fans-shirt']&&!!pictures.fans}};
+return {stands,bleachers,around,paint,forget,cheer,tick,ready,get drawn(){return !!pictures['fans-shirt']&&!!pictures.fans}};
 })(THREE);

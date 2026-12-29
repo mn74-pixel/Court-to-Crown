@@ -23,7 +23,7 @@ const R=host.RealRules,Review=host.MatchReview;
 const {physical,shoes,wear}=R;
 const physicalRep=(p,i,n,seconds)=>{
  const result=R.physicalRep(p,i,n,seconds,add);
- if(result?.cash)L.progress(p,'set');
+ if(result?.cash){R.cameraDay(p,i,result);L.progress(p,'set')}
  return result;
 };
 const rewards=[40,16,6,4];

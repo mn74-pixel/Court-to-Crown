@@ -44,5 +44,13 @@ function physicalRep(p,i,n,seconds,add){
  const bonus=add(p,p.day,Math.min(seconds,(sets[i].seconds||5)*n))?20:0;
  return {value:p.reps[i],cash,bonus};
 }
-host.RealRules={sets,physical,shoes,wear,loadProgress,refresh,physicalRep};
+/** Only a completed camera set can issue a stamp. Days need not be consecutive. */
+function cameraDay(p,i,result){
+ const l=p.legend;
+ if(!result?.cash||!l||i<1||i>4||p.day!==p.repDay||p.day<=l.cameraDate||p.reps[i]!==sets[i].goal)return;
+ l.cameraDate=p.day;
+ l.cameraDays++;
+ result.stamp=l.cameraDays%3===0?2:1;
+}
+host.RealRules={cameraDay,sets,physical,shoes,wear,loadProgress,refresh,physicalRep};
 })(globalThis);

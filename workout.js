@@ -70,10 +70,17 @@ function open({tr,T,p,menu,day,earn,shop}){
  }
  const privacy=window.CourtStore?.id?tr('Only workout totals sync. Camera and audio stay here.','Solo se guardan totales en la nube. El audio y vídeo quedan aquí.'):tr('Processed on this device. No recordings or uploads.','Análisis local. Sin grabaciones ni envíos.');
  const unit=i=>i===4?' s':'';
+ function stamp(){
+  const l=p.legend,done=l.cameraDate===p.day;
+  const progress=done&&l.cameraDays%3===0?3:l.cameraDays%3;
+  const title=done?tr('Today complete ✓','Hoy completado ✓'):tr('Camera challenge','Reto con cámara');
+  const tip=tr('Finish any one camera set. Three days earn a skill point. Rest days keep your progress.','Completa una serie con cámara. Tres días dan un punto de habilidad. Descansar no borra el progreso.');
+  return '<section class="stamp52"><strong>'+title+' · '+l.cameraDays+' ★</strong><span>'+[0,1,2].map(i=>'<i class="'+(i<progress?'on':'')+'"></i>').join('')+'</span><details><summary>'+progress+' / 3 ★  ·  '+tr('How to earn +1 skill point','Cómo ganar +1 punto')+'</summary>'+tip+'</details></section>';
+ }
  function list(){
   stop();k=null;day();
   const total=T.physical.reduce((a,[goal,value],i)=>a+(p.reps[i]<goal?value:0),0);
-  layout(tr('Back','Volver'),'<div class="wkIntro"><small>'+tr('TODAY','HOY')+' · '+tr('Up to ','Hasta ')+total+' ◈ '+tr('left','disponibles')+'</small><h2>'+title+'</h2><p>'+tr('Each set pays once per day.','Cada serie da créditos una vez al día.')+'</p></div><div class="wkList">'+T.physical.map(([goal,cash],i)=>{
+  layout(tr('Back','Volver'),'<div class="wkIntro"><small>'+tr('TODAY','HOY')+' · '+tr('Up to ','Hasta ')+total+' ◈ '+tr('left','disponibles')+'</small><h2>'+title+'</h2><p>'+tr('Each set pays once per day.','Cada serie da créditos una vez al día.')+'</p></div>'+stamp()+'<div class="wkList">'+T.physical.map(([goal,cash],i)=>{
    const count=p.reps[i],done=count===goal;
    return '<button data-set="'+i+'" '+(done?'disabled':'')+'><i>'+icon(i)+'</i><span>'+names[i]+'<small>'+(i?cam:mic)+' · '+count+' / '+goal+unit(i)+'</small></span><b>'+(done?'✓':'+'+cash+' ◈')+'</b><em style="width:'+100*count/goal+'%"></em></button>'
   }).join('')+'</div><p class="wkNote">'+privacy+' '+tr('Optional. You can earn credits in regular practice too.','Opcional. También puedes ganar créditos en el entreno normal.')+'</p><button id="wkShop">'+tr('Shoes & recovery','Zapatillas y cuidados')+' ↗</button>');
@@ -99,10 +106,10 @@ function open({tr,T,p,menu,day,earn,shop}){
   }
   get('wkStart').onclick=start;
  }
- function finish(cash,bonus){
+ function finish(cash,bonus,earned){
   stop();
-  layout(tr('All sets','Series'),'<div class="wkIntro"><small>'+names[k]+' · '+p.reps[k]+unit(k)+'</small><h2>'+tr('Set complete','Serie completa')+'</h2></div><div class="wkArt">+'+cash+' ◈</div><p class="wkGuide">'+(bonus?tr('Daily bonus +20 ◈ · ','Bono diario +20 ◈ · '):'')+tr('Saved. Sensors off. Take a break.','Guardado. Sensores apagados. Descansa.')+'</p><button class="wkGo" id="wkDone">'+tr('All sets','Todas las series')+'</button><button id="wkShop">'+tr('Shoes & recovery','Zapatillas y cuidados')+' ↗</button>');
-  get('wkDone').onclick=list;get('wkShop').onclick=()=>{exit();shop()};
+  layout(tr('All sets','Series'),'<div class="wkIntro"><small>'+names[k]+' · '+p.reps[k]+unit(k)+'</small><h2>'+tr('Set complete','Serie completa')+'</h2></div><div class="wkArt">+'+cash+' ◈</div><p class="wkGuide">'+(earned?(earned===2?tr('+1 ★ · Skill point unlocked! Spend it under Player. ','+1 ★ · ¡Punto desbloqueado! Úsalo en Jugador. '):tr('+1 ★ for today. ','+1 ★ por hoy. ')):'')+(bonus?tr('Daily bonus +20 ◈ · ','Bono diario +20 ◈ · '):'')+tr('Saved. Sensors off. Take a break.','Guardado. Sensores apagados. Descansa.')+'</p><button class="wkGo" id="wkDone">'+tr('All sets','Todas las series')+'</button><button id="wkShop">'+tr('Shoes & recovery','Zapatillas y cuidados')+' ↗</button>');
+  get('wkDone').insertAdjacentHTML('beforebegin',stamp());get('wkDone').onclick=list;get('wkShop').onclick=()=>{exit();shop()};
  }
  function start(){
   if(run)return;
@@ -164,7 +171,7 @@ function open({tr,T,p,menu,day,earn,shop}){
    last=now;value=result.value;bonus+=result.bonus;
    get('wkBar').value=value;get('wkValue').textContent=value;
    if(result.bonus)dlg.querySelector('.wkHead b').textContent='◈ '+p.coins;
-   if(result.cash)finish(result.cash,bonus);
+   if(result.cash)finish(result.cash,bonus,result.stamp);
   }
   status('allow');
   get('wkPause').onclick=()=>setup('paused');

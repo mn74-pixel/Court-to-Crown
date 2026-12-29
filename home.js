@@ -56,9 +56,12 @@ function quickLinks(){return '<div class="tiles51">'+
   tile('daily51','M4 5h16v15H4ZM4 9h16M8 2v4M16 2v4M10 14l2 2 3-4',tr('Court of the day','Pista del día'),Daily.today(p))+'</div>'}
 function play(){
  const i=parts.stage(),win=p.round===T.total;
+ const done=p.legend.cameraDate===T.dateId();
  let html=parts.notice()+quickLinks();
+ const daily=row('real','M3 6h12v12H3ZM15 10l6-3v10l-6-3',done?tr('Camera training ✓','Cámara ✓'):tr('Train on camera','Entrena con cámara'),
+  done&&p.legend.cameraDays%3===0?tr('Skill point earned','Punto ganado'):(p.legend.cameraDays%3)+' / 3 '+tr('days for +1 skill point','días para +1 punto de habilidad'),done?'✓':'›');
  if(Journey.pending(p)>=0)return html+parts.journal.event();
- if(win)return html+'<section class="match51 champ51"><small>★ '+p.cups+'</small><h2>'+tr('World champions','Campeones del mundo')+'</h2></section>'+parts.journal.ending()+
+ if(win)return html+daily+'<section class="match51 champ51"><small>★ '+p.cups+'</small><h2>'+tr('World champions','Campeones del mundo')+'</h2></section>'+parts.journal.ending()+
   button('plus51',tr('New Game+','Nueva partida+')+'<small>'+tr('Same player, stronger world, 2 extra skill points','Mismo jugador, mundo más duro, 2 puntos extra')+'</small>','go',p.legend.loop>=9)+
   button('again',tr('New season, same difficulty','Nueva temporada, misma dificultad'))+tiles();
  const kind=parts.weather(i),foe=p.journey.route?Journey.opponent(p,i):T.clubs[i],place=Destinations.at(i,S.lang);
@@ -68,7 +71,7 @@ function play(){
   button('match',tr('Play','Jugar')+' ▶','go',lost())+
   (kind==='clear'?'':'<p class="tip51">'+tr(...Weather.kinds[kind].tip)+'</p>')+
   scout(i,!!p.journey.route)+dots()+(p.journey.route?'':lengths())+'</section>';
- return html+parts.journal.route()+
+ return html+daily+parts.journal.route()+
   (District.pending(p.district)>=0?row('press45','M4 5h16v11H9l-5 4Z',tr('A decision is waiting','Hay una decisión pendiente'),tr('Your answer changes your career','Tu respuesta cambia tu carrera'),'●','glow51'):'')+tiles();
 }
 const nodes=n=>n+' '+tr(n===1?'skill point to spend':'skill points to spend',n===1?'punto para gastar':'puntos para gastar');

@@ -1,0 +1,33 @@
+const assert=require('node:assert/strict');
+require('../tour.js');
+let p=Tour.load({},21000);
+function set(i){
+ let r;
+ while(p.reps[i]<Tour.physical[i][0])r=Tour.physicalRep(p,i,1,1);
+ return r.stamp;
+}
+assert.equal(set(0),undefined);
+assert.equal(p.legend.cameraDays,0);
+assert.equal(set(1),1);
+p=Tour.load(JSON.parse(JSON.stringify(p)),21000);
+assert.equal(set(3),undefined);
+assert.equal(Legend.points(p.legend),0);
+Tour.calendar(p,21002);
+assert.equal(set(2),1);
+Tour.calendar(p,21003);
+assert.equal(set(4),2);
+assert.equal(Legend.points(p.legend),1);
+assert(Legend.learn(p.legend,0,0));
+p=Tour.load(JSON.parse(JSON.stringify(p)),21003);
+assert.equal(p.legend.tree[0],1);
+assert.equal(Legend.points(p.legend),0);
+Tour.calendar(p,21001);
+assert.equal(p.legend.cameraDays,3);
+assert.equal(Tour.physicalRep(p,1,1,1),null);
+require('../movement.js');require('../tracking.js');
+const tracker=new RepTracking(2);
+tracker.frame(950,null,640,480);
+assert.equal(tracker.frame(930,null,640,480).count,0);
+assert.equal(tracker.last,950);
+assert.equal(tracker.stale(1601).tracked,false);
+assert.equal(tracker.last,null);

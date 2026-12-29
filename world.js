@@ -354,7 +354,7 @@ let shown=0,loaded=false;const faces=new Map();bodies().then(()=>loaded=true);
 function show(s){
  const dt=s.t-shown;shown=s.t;
  for(const p of [me,ghost,...squad])if(p?.g.visible)p.settle(p===ghost?gball.visible?gball.position:null:ball.visible?ball.position:null,dt,s.t,s.calm);
- film(s);
+ film(s);arena?.capture(gl.domElement);
 }
 const film=s=>{skies.tick(s.t,gl.getPixelRatio());lens.render(scene,cam,{t:s.t,calm:s.calm,wet:skies.wet,gloss:Math.max(places.on?.05:arena.shine,skies.gloss),rough:1.7,glow:.3})};
 const shot = (pos, look, fov) => { cam.position.copy(pos); cam.fov = fov; cam.updateProjectionMatrix(); cam.lookAt(look); };

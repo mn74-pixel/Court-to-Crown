@@ -94,3 +94,10 @@
 .wkMonitor.rear48 video,.wkMonitor.rear48 canvas{transform:none}
 #workout .switch48{background:#10283b;border:1px solid #335875;color:#86ffe0;min-height:44px}
 .wkMonitor:has(video):after{position:absolute;content:"";inset:0;border:1px solid #9deedf42;border-radius:inherit;pointer-events:none;box-shadow:inset 0 0 28px #08162663}
+
+.stamp52{padding:13px 15px;margin:12px auto;background:linear-gradient(115deg,#182837,#102032);border:1px solid #456077;border-radius:14px;text-align:left;color:#ffda87;font:700 15px/1.4 system-ui}
+.stamp52 span{display:flex;gap:6px;margin:9px 0}
+.stamp52 i{height:6px;flex:1;background:#425468;border-radius:5px}
+.stamp52 .on{background:#ffcf61;box-shadow:0 0 9px #ffbd4538}
+.stamp52 details{color:#dae4ee;font:14px/1.45 system-ui}
+.stamp52 summary{cursor:pointer;font-weight:650;padding:5px 0}

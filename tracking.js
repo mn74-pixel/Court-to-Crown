@@ -16,8 +16,8 @@ class Tracking {
  }
  frame(t,points,w,h){
   if(!Number.isFinite(t)||!Number.isFinite(w)||!Number.isFinite(h)||w<=0||h<=0){this.reset();return {count:0,cue:'frame',tracked:false}}
-  if(this.last===t)return {count:0,cue:'frame',tracked:false};
-  if(w!==this.w||h!==this.h||t<this.last||this.last!==null&&t-this.last>640)this.reset();
+  if(this.last!==null&&t<=this.last)return {count:0,cue:'frame',tracked:false};
+  if(w!==this.w||h!==this.h||this.last!==null&&t-this.last>640)this.reset();
   this.w=w;this.h=h;this.last=t;
   const kind=this.kind;
   let m=host.Movement.posture(kind,points,w,h),assisted=false;

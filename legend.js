@@ -17,7 +17,8 @@ const nodes=[
 const TOP=3,COUNT=20,cost=(step,level)=>step===3?2:1;
 const level=xp=>{let n=1;while(xp>=need(n+1)&&n<60)n++;return n},need=n=>Math.round(45*(n-1)+7.5*(n-1)*(n-2));
 const spent=t=>t.reduce((a,l,i)=>a+l*cost(i%4),0);
-const points=l=>Math.max(0,level(l.xp)-1+l.loop*2-spent(l.tree));
+const budget=l=>level(l.xp)-1+l.loop*2+Math.floor((l.cameraDays||0)/3)-spent(l.tree);
+const points=l=>Math.max(0,budget(l));
 /** a step opens with one level in the step before it */
 const open=(l,b,s)=>s===0||l.tree[b*4+s-1]>0;
 const can=(l,b,s)=>open(l,b,s)&&l.tree[b*4+s]<TOP&&points(l)>=cost(s);
@@ -123,7 +124,7 @@ function answer(l,i,how){const row=l.feed[i];if(!row||row[5])return 0;row[5]=how
 const grid=(s,n,max)=>Array.from({length:n},(_,i)=>int(s?.[i],max));
 function load(s){
  s=s&&typeof s==='object'?s:{};
- const l={xp:int(s.xp,99999),tree:grid(s.tree,COUNT,TOP),habits:R.load(s.habits),heat:Array.from({length:6},(_,i)=>{const a=int(s.heat?.[i]?.[1],9999);return [int(s.heat?.[i]?.[0],a),a]}),
+ const l={cameraDate:int(s.cameraDate,1e8),cameraDays:int(s.cameraDays,1e8),xp:int(s.xp,99999),tree:grid(s.tree,COUNT,TOP),habits:R.load(s.habits),heat:Array.from({length:6},(_,i)=>{const a=int(s.heat?.[i]?.[1],9999);return [int(s.heat?.[i]?.[0],a),a]}),
   name:typeof s.name==='string'&&/^[\p{L}\p{N}][\p{L}\p{N} .'-]{0,14}$/u.test(s.name)?s.name:'',logo:[int(s.logo?.[0],5),int(s.logo?.[1],7,0),int(s.logo?.[2],7,6),int(s.logo?.[3],7)],
   squad:[],pair:[0,1],shuffle:int(s.shuffle,999),fans:int(s.fans,99999999,120),feed:[],unread:int(s.unread,24),dare:int(s.dare,1),hist:[],rec:grid(s.rec,records.length,99999),run:int(s.run,999),won:grid(s.won,trophies.length,99999),
   loop:int(s.loop,9),found:grid(s.found,secrets.length,2),look:grid(s.look,8,15),length:int(s.length,2),list:int(s.list,63,63),hints:int(s.hints,1023),film:int(s.film,1023)};
@@ -135,7 +136,7 @@ function load(s){
  if(!points2(l))l.tree.fill(0);
  return l;
 }
-const points2=l=>level(l.xp)-1+l.loop*2-spent(l.tree)>=0;
+const points2=l=>budget(l)>=0;
 /** what a match needs to know about you */
 const LENGTH=[11,15,21];
 function setup(p,o={}){const l=p.legend,bonus=l.dare?.25:0;
