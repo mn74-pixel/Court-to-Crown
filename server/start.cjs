@@ -134,7 +134,7 @@ function service(options={}){
    }catch(e){if(!res.headersSent)res.writeHead(400);res.end(JSON.stringify({error:['busy','missing','started','full'].includes(e.message)?e.message:'invalid'}))}
    return;
   }
-  const key=file==='/'?'index.html':file.slice(1);
+  const key=file==='/'||file==='/solo'?'index.html':file.slice(1);
   if(!['GET','HEAD'].includes(req.method)||!/^(?:index\.html|driveway\.jpg|visitor\.png|[\w-]+(?:\.min)?\.(?:js|css)|(?:fonts|face|models)\/[\w./-]+)$/.test(key)||key.includes('..'))return fail();
   const full=path.join(root,key);
   fs.stat(full,(e,s)=>{

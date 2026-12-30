@@ -1,6 +1,6 @@
 // One standalone copy for a cold solo start. Deliberately exclude live requests,
 // personal data and the optional computer vision models.
-const prefix='gc-solo:'+self.registration.scope+':',store=prefix+'64';
+const prefix='gc-solo:'+self.registration.scope+':',store=prefix+'65';
 const home=new URL('./',self.registration.scope).href;
 async function get(path){
  const r=await fetch(new URL(path,home),{cache:'reload'});
@@ -44,7 +44,7 @@ self.addEventListener('fetch',event=>{
  const req=event.request,u=new URL(req.url);
  if(req.mode!=='navigate'||req.method!=='GET'||!req.url.startsWith(home))return;
  const file=u.pathname.slice(new URL(home).pathname.length);
- if(file!==''&&file!=='index.html')return;
+ if(file!==''&&file!=='index.html'&&file!=='solo')return;
  // A sleeping or restarting host answers with 5xx. The saved solo game is more useful than an error page.
  event.respondWith(fetch(req).catch(()=>null).then(async live=>{
   if(live&&live.status<500)return live;

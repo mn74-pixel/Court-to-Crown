@@ -16,15 +16,23 @@ async function fetch(url,options){
  }
  return {ok:true,json:async()=>copy()};
 }
-function start(){
+function start(pathname='/'){
  const window={dispatchEvent(){}};
- vm.runInNewContext(src,{location:{hostname:'localhost'},addEventListener(){},window,Event,document:{addEventListener(){}},
+ vm.runInNewContext(src,{location:{hostname:'localhost',pathname},addEventListener(){},window,Event,document:{addEventListener(){}},
   localStorage:storage,fetch,AbortSignal,setTimeout:()=>1,clearTimeout(){},CareerData,Tour});
  return window.CourtStore;
 }
 (async()=>{
  const guest=start();assert(!JSON.stringify(guest.pack(profile)).includes('private'));
  guest.install(copy(),profile,true);
+ const solo=start('/solo');
+ assert(solo.solo&&solo.staticSite&&!solo.id);
+ assert.equal(solo.getItem('ghostcourt'),null);
+ solo.setItem('ghostcourt','solo player');
+ assert.equal(start('/solo').getItem('ghostcourt'),'solo player');
+ await assert.rejects(solo.request('me'),/unavailable/);
+ solo.removeItem('ghostcourt');
+ assert.equal(map.get('ghostcourt'),JSON.stringify(profile));
  let store=start();
  assert.equal(JSON.parse(store.getItem('ghostcourt')).face3,'private');
  const world=Tour.load();world.coins=38;world.reps[2]=6;

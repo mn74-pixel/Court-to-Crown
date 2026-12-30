@@ -1,16 +1,23 @@
 // One atomic record per active cloud player. Anonymous v34 keys remain untouched.
 window.CourtStore=(()=>{
  'use strict';
- const slot='ghostcourt.active35',profile='ghostcourt',career=profile+'.world1',league=profile+'.league1',yard=profile+'.driveway';
+ // The branded landing page forwards ?solo. Keep challenge links in the same mode.
+ const solo=location.pathname==='/solo'||/(?:^|[?&])solo(?:=1)?(?:&|$)/.test(location.search||'');
+ if(solo&&location.pathname!=='/solo'&&!location.hostname.endsWith('.github.io')&&location.protocol!=='file:'){
+  const url=new URL(location.href);url.searchParams.delete('solo');url.pathname='/solo';
+  history.replaceState(null,'',url.pathname+url.search+url.hash);
+ }
+ const prefix=solo?'ctc.solo.':'';
+ const slot=prefix+'ghostcourt.active35',profile='ghostcourt',career=profile+'.world1',league=profile+'.league1',yard=profile+'.driveway';
  const read=()=>JSON.parse(localStorage.getItem(slot));
  let record=null,timer,flight,status='local',retry=0,frozen=false;
  try{record=read()}catch{}
- const id=record?.id,staticSite=location.hostname.endsWith('.github.io')||location.protocol==='file:';
+ const id=record?.id,staticSite=location.hostname.endsWith('.github.io')||location.protocol==='file:'||solo;
  const write=r=>{localStorage.setItem(slot,JSON.stringify(r));record=r};
  const active=()=>!frozen&&read()?.id===id;
  const photo=uid=>'gc35.image.'+uid;
  function getItem(k){
-  if(!id)return localStorage.getItem(k);
+  if(!id)return localStorage.getItem(prefix+k);
   if(k===profile)return JSON.stringify({...JSON.parse(record.keys[k]),...JSON.parse(localStorage.getItem(photo(id)))});
   return record.keys[k]??null;
  }
@@ -22,7 +29,7 @@ window.CourtStore=(()=>{
  }
  function setItem(k,v){
   if(frozen)return;
-  if(!id){if(!read())localStorage.setItem(k,v);return}
+  if(!id){if(!read())localStorage.setItem(prefix+k,v);return}
   if(!active()||read().serial!==record.serial)return;
   if(k===profile){
    const {face3,fmeta,...rest}=JSON.parse(v);
@@ -34,7 +41,7 @@ window.CourtStore=(()=>{
   write({...record,serial:record.serial+1,dirty,keys:{...record.keys,[k]:v}});
   if(dirty){if(!['conflict','session'].includes(status))notify('pending');later(2400)}
  }
- function removeItem(k){if(id)setItem(k,null);else if(!frozen)localStorage.removeItem(k)}
+ function removeItem(k){if(id)setItem(k,null);else if(!frozen)localStorage.removeItem(prefix+k)}
  function pack(fallback){
   return CareerData.pack(JSON.parse(getItem(profile))||fallback,JSON.parse(getItem(career))||Tour.load(),JSON.parse(getItem(league)),getItem(yard)==='23');
  }
@@ -73,6 +80,7 @@ window.CourtStore=(()=>{
   return flight;
  }
  function install(r,settings,copyFace=false){
+  if(solo)throw Error('unavailable');
   const {player,world,league:l,done}=r.data;
   const keys={[profile]:JSON.stringify({...player,lang:settings.lang,snd:settings.snd}),[career]:JSON.stringify(world)};
   if(l)keys[league]=JSON.stringify(l);
@@ -111,6 +119,6 @@ window.CourtStore=(()=>{
   document.addEventListener('visibilitychange',()=>document.hidden?flush().catch(()=>{}):check());
   setTimeout(check,150);
  }
- return {getItem,setItem,removeItem,id,pack,staticSite,install,request,exit,sync,preferDevice,
+ return {getItem,setItem,removeItem,id,pack,solo,staticSite,install,request,exit,sync,preferDevice,
   get status(){return status},get rev(){return record?.rev},get dirty(){return record?.dirty}};
 })();

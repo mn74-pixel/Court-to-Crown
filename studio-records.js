@@ -2,7 +2,7 @@
 (function(root){
 'use strict';
 function records(S,p){
- const key='gc43.lab.'+(CourtStore.id||'solo'),P=root.Playbook;
+ const key='gc43.lab.'+(CourtStore.solo?'solo65':CourtStore.id||'solo'),P=root.Playbook;
  const defaults={dna:[2,2,2,0],court:[0,0,0,0],gear:[0,0,0],tag:'',slots:[],style:[],spots:Array.from({length:9},()=>[0,0]),
   wins:0,losses:0,stops:0,tries:0,runs:0,iq:0,sets:0,history:[],scout:[],tip:true,legend:[],clubLight:false,results:{},series:[]};
  let data=defaults,local=true;

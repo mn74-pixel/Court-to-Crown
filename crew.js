@@ -1,6 +1,7 @@
 /* Private rooms share the profile on join. Quick matches send only the request. */
 window.CourtCrew=(()=>{
  'use strict';
+ const offline=window.CourtStore?.staticSite??location.hostname.endsWith('.github.io');
  const invite=/^#crew-([A-Z2-9]{8})$/.exec(location.hash)?.[1];
  let fade;
  function bucket(points,side,clean){
@@ -10,7 +11,7 @@ window.CourtCrew=(()=>{
   el.hidden=false;clearTimeout(fade);fade=setTimeout(()=>el.hidden=true,830);
  }
  function create({$,S,tr,esc,p,T,button,go,lost,menu,now,start,stop,look}){
-  let room=null,token='',epoch=0,loop,running=null,version=-1,connected=location.hostname.endsWith(".github.io")?false:null,checking=false,notice='',busy=false;
+  let room=null,token='',epoch=0,loop,running=null,version=-1,connected=offline?false:null,checking=false,notice='',busy=false;
   let listings62=[],friends=!!invite,capacity=1,team=null,code=invite||'',lastOK=0,stamp=0,seq=0,accepted=0,retrying=false;
   const panel=()=>$('crew28'),levels=()=>T.drill.map((_,i)=>T.level(p,i));
   const names=()=>tr(['Handles','Passing','Shooting','Defense'],['Bote','Pase','Tiro','Defensa']);
@@ -47,7 +48,7 @@ window.CourtCrew=(()=>{
    const launch=tr('Create room','Crear sala');
    const h='<div class="intro28"><div><small>COURT TO CROWN &nbsp; / &nbsp; '+tr('FRIENDLIES','AMISTOSOS')+'</small><h2>'+tr('Play with friends','Juega con amigos')+'</h2></div><b>'+capacity+'×'+capacity+'</b></div>';
    const fallback=duels();
-   if(location.hostname.endsWith('.github.io'))return h+'<p class="sub">'+tr('Open the online court for live games. Your career stays here.','Abre la cancha online para jugar en directo. Tu carrera se queda aquí.')+'</p><a class="open29" href="https://court-to-crown.onrender.com/" rel="noreferrer">'+tr('Open online court','Abrir cancha online')+' ↗</a>'+fallback+button('tour',tr('← Play solo','← Jugar solo'));
+   if(offline)return h+'<p class="sub">'+tr('Open the online court for live games. Your career stays here.','Abre la cancha online para jugar en directo. Tu carrera se queda aquí.')+'</p><a class="open29" href="https://court-to-crown.onrender.com/" rel="noreferrer">'+tr('Open online court','Abrir cancha online')+' ↗</a>'+fallback+button('tour',tr('← Play solo','← Jugar solo'));
    if(!connected)return h+'<p class="sub">'+(connected===null?tr('Checking server…','Buscando servidor…'):tr('Live rooms need the game server. This copy supports solo games and replay challenges.','Las salas necesitan el servidor. Aquí puedes jugar solo o compartir repeticiones.'))+'</p>'+(connected===false?button('check28',tr('Retry connection','Reconectar'))+fallback:'')+button('tour',tr('← Play solo','← Jugar solo'));
    if(!friends)return '<div class="intro28"><div><small>COURT TO CROWN / ONLINE</small><h2>'+tr('Find a game','Buscar partido')+'</h2></div></div>'+
     button('quick29',tr('Quick match · 1×1','Partido rápido · 1×1')+' ↗','go play28',busy)+
@@ -109,6 +110,7 @@ window.CourtCrew=(()=>{
    request(null).then(r=>connected=r.version===51&&r.quick===true).catch(()=>connected=false).finally(()=>{checking=false;render()});
   }
   async function request(data){
+   if(offline)throw Error('unavailable');
    const cancel=new AbortController(),timer=setTimeout(()=>cancel.abort(),data?3800:15000);
    try{
     const r=await fetch('./court28',{method:data?'POST':'GET',signal:cancel.signal,cache:'no-store',credentials:'omit',

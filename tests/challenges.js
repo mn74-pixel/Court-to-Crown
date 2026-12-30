@@ -16,4 +16,4 @@ const link=DuelShare.address('https://game.example/app/?intro=1#crew-ABCDEFGH',c
 eq(link,'https://game.example/app/#'+code,'share excludes prior invitations and query');
 eq(f.dec(link).q,q,'friend sees original ten shots');
 eq(f.dec('Want to play? '+link).name,'Player','legacy pasted message');
-eq(DuelShare.address('file:///tmp/GC/index.html',code),'https://mn74-pixel.github.io/Court-to-Crown/#'+code,'offline challenge has public destination');
+eq(DuelShare.address('file:///tmp/GC/index.html',code),'https://court-to-crown.onrender.com/?solo#'+code,'offline challenge has public destination');

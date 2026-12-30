@@ -3,7 +3,7 @@
  'use strict';
  function address(base,code){
   const u=new URL(base);
-  if(!['http:','https:'].includes(u.protocol))return 'https://mn74-pixel.github.io/Court-to-Crown/#'+code;
+  if(!['http:','https:'].includes(u.protocol))return 'https://court-to-crown.onrender.com/?solo#'+code;
   return u.origin+u.pathname+'#'+code;
  }
  function create({$,S}){
