@@ -51,6 +51,7 @@ const act = (who,u,res,load) => {
  p.hL[1]-=.8*settle;p.hL[0]+=.26*settle;
  p.hR[1]-=.51*settle;p.hR[0]-=.12*settle;
  p.l+=.17*bend;
+ if(u>=BallSim.LIFT)CourtMotion.accent(p,'shot',(u-BallSim.LIFT)/(1-BallSim.LIFT));
  if(u>1.04&&res)return who.pose(mix(p,res.ok?P.win:P.nah,ease(clamp((u-1.04)/.28,0,1))));
  who.pose(p);
 };

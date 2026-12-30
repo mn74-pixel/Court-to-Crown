@@ -49,13 +49,14 @@ function frame(g,dt,opt={}){
  for(let i=0;i<6;i++){
   const p=ps[i],b=p.g,o=F[i];if(g.out(i)){b.visible=p.onCourt=false;continue}
   const guard=i>=def&&i<def+3,mine=i===owner,mark=guard&&i===g.onBall.i;b.visible=true;p.onCourt=true;
-  const pace=Math.hypot(o.vx,o.vz),run=p.blend62=lerp(p.blend62||0,clamp((pace-.16)/4.3,0,1),1-Math.exp(-dt*17)),head=Math.atan2(o.vx,o.vz)-o.a;
-  p.stride=(p.stride||0)+Math.min(.85,pace*dt)*(3.85-.84*run)*(o.leap>.032&&o.leap<.556?.16:1);
+  const track=CourtMotion.gait(tracks[i],o,t),{run,head}=track;
+  p.stride=track.phase;
   const reaction=air&&f.scored,happy=reaction&&f.ok===(i>=off&&i<off+3),blink=!calm&&(t+i*.69)%(3.3+i*.18)<.1;
   p.mood(reaction?happy?'win':'miss':air&&(mine||mark)?'flight':blink?'blink':mine||mark?'focus':'neutral');
   b.position.set(o.x,0,o.z);b.rotation.y=o.a;
   if(mine&&air&&!(o.boxed&&g.time>1.02&&f.at)){
    b.rotation.y=Math.atan2(-o.x,-o.z);b.updateMatrixWorld();
+   track.pose=null;
    if(!f.at){
     const pos=b.position.clone(),n=pos.clone().negate().normalize(),r=V(-n.z,0,n.x),hold=HELD.clone().applyMatrix4(b.matrixWorld);
     if(ballAt.distanceTo(hold)<1.5)hold.copy(ballAt);
@@ -65,6 +66,7 @@ function frame(g,dt,opt={}){
    if(layup){
     const {p:st,motion,right}=Layup.pose(g.time,o.x,o.z);b.position.set(st.x,0,st.z);b.rotation.y=st.angle;b.updateMatrixWorld();
     const step=Math.sin(Math.PI*clamp(g.time/Layup.release,0,1));
+    CourtMotion.accent(motion,f.style==='euro'?'cut':'finish',g.time/(Layup.release+.43),right?1:-1,.68);
     if(f.style==='euro'){b.position.x+=.34*Math.sin(2*Math.PI*g.time/Layup.release)*step;motion.roll=.19*step}
     if(f.style==='reverseLay'){b.rotation.y+=Math.PI*ease(clamp((g.time-.18)/.52,0,1));motion.tw=-.38*step}
     if(f.style==='float'){motion.y+=.12*step;motion.l=.04;motion.nod=-.25*step}
@@ -82,6 +84,7 @@ function frame(g,dt,opt={}){
     if(f.style==='tomahawk'){pose.tw+=.47*drive;pose.l-=.24*drive}
     if(f.style==='putback'){pose.fL[1]+=.22*drive;pose.fR[1]+=.22*drive;pose.c*=.55}
     if(f.poster){pose.roll*=.35;pose.l+=.17*drive}
+    CourtMotion.accent(pose,"finish",g.time/1.26,f.path.handed);
     if(g.time<.82){
      const c=V();f.path.at(u,c);if(u<.19)c.lerp(f.at.hold,1-ease(u/.19));
      const l=b.worldToLocal(c),s=f.path.handed,h=pose[s<0?'hL':'hR'],w=ease(clamp((.82-g.time)/.13,0,1)),at=[l.x-.05*s,l.y-pose.y+.8*pose.c-.054,l.z-.075];
@@ -96,7 +99,9 @@ function frame(g,dt,opt={}){
   let pose={...P.idle,c:(guard&&g.phase==='live'?.2:.1)+.02*Math.sin(t*4.6+i)+run*.036*Math.cos(2*p.stride)-jump*.1+leap.bend,l:(guard?.13:.12)+run*(.05+.075*Math.cos(head))+.33*leap.bend,y:leap.height,
    tw:.15*walk*Math.cos(head),roll:-.1*run*Math.sin(head),fL:CourtMotion.step(p.stride,run,head,1),fR:CourtMotion.step(p.stride,run,head,-1),
    hR:[-.36,1.08-.16*walk,.24+.2*walk],hL:[.36,1.08+.16*walk,.24-.2*walk]};
+  if(!jump&&run>0)CourtMotion.stride(pose,track,guard);
   if(guard&&g.phase==='live'){
+   if(!jump)CourtMotion.accent(pose,'guard',track.phase/Math.PI%1,Math.sin(head)<0?-1:1,run*Math.abs(Math.sin(head)));
    const near=clamp(1.6-Math.hypot(o.x-g.holder.x,o.z-g.holder.z),0,1);
    pose.hR=[-.58+.3*jump,1.2+.75*jump+.07*walk,.2+.05*walk+.12*near];pose.hL=[.58-.3*jump,1.2+.75*jump-.07*walk,.2-.05*walk+.12*near];pose.fL[0]+=.06;pose.fR[0]-=.06;
    if(winding&&mark&&!jump){pose.hR[1]=1.85;pose.hR[0]=-.2}
@@ -111,10 +116,15 @@ function frame(g,dt,opt={}){
   if(clear&&g.time<1&&!run)pose=mix(pose,REST,.7);
   if(mine&&(dribbling||has===i)){
    if(dribbling){
-    pose.c=.19+.05*(1-height)+run*.03;pose.l=.24+.05*(1-height)+run*.1;pose.tw=.11*side+.09*walk;pose.roll-=.07*run*Math.sin(head);pose.roll+=.05*side;pose.turn=-pose.tw*.68;pose.tap=side<0?1:-1;
+    pose.c=.145+.05*(1-height)+run*.04;pose.l=.17+.05*(1-height)+run*.105;pose.tw=.11*side+.09*walk;pose.roll-=.07*run*Math.sin(head);pose.roll+=.05*side;pose.turn=-pose.tw*.68;pose.tap=side<0?1:-1;
     pose[side<0?'hL':'hR']=[bx,Math.max(.94+.31*height,by+.142+pose.c*.8),.373+.12*run];
-    pose[side<0?'hR':'hL']=[side*.309,1.16+.06*height,.43];
-    if(plant){pose.c+=.09*plant;pose.l+=.17*plant;pose.tw=.34*side;pose.roll=.13*side;pose.fL[0]+=.1*plant;pose.fR[0]-=.1*plant;pose.fL[2]-=.17*split*hand;pose.fR[2]+=.17*split*hand;
+    pose[side<0?'hR':'hL']=[side*(.33+.038*run),1.1+.06*height+.07*walk*side,.36+.14*walk*side];
+    if(q>=2){
+     const control=CourtMotion.bounce(ph);
+     pose[side<0?'hL':'hR'][2]+=control;
+     pose.l-=control*.49;pose.tw+=control*side;
+    }
+    if(plant){CourtMotion.accent(pose,'cut',swing,hand);pose.c+=.09*plant;pose.l+=.17*plant;pose.tw=.34*side;pose.roll=.13*side;pose.fL[0]+=.1*plant;pose.fR[0]-=.1*plant;pose.fL[2]-=.17*split*hand;pose.fR[2]+=.17*split*hand;
      for(const s of [-1,1]){const arm=pose[s<0?'hR':'hL'];arm[0]=lerp(arm[0],s*.34,plant);arm[2]-=.35*split}}
    }
   }
@@ -123,7 +133,9 @@ function frame(g,dt,opt={}){
    const k=g.meter?clamp(g.meter.t/(g.meter.span*S().GREEN),0,1.2):g.fake>0?Math.sin(Math.PI*clamp(g.fake/.34,0,1)):1-clamp(g.wind/.5,0,1);
    const dip=Math.sin(Math.PI*clamp(k,0,1)),rise=ease(clamp((k-.35)/.65,0,1));
    const h={...P.hold,c:P.hold.c+.14*dip,hR:[-.16,1.2-.16*dip+.36*rise,.36],hL:[.08,1.25-.16*dip+.36*rise,.39]};
-   if(run){h.fL=pose.fL;h.fR=pose.fR;h.tw=pose.tw}pose=h;
+   const square=ease(clamp(k*1.7,0,1));
+   for(const foot of ['fL','fR'])h[foot]=pose[foot].map((v,j)=>lerp(v,h[foot][j],square));
+   h.tw=pose.tw*(1-square);pose=h;
   }
   if((pass&&(i===from||i===to))||(clear&&!self&&(i===from||i===to&&passTime>.2))||has===i&&!dribbling&&!winding){
    const other=i===from?to:from,target=ps[other]?.g.position;
@@ -176,7 +188,16 @@ function frame(g,dt,opt={}){
   if(air&&f.poster&&mark){const hit=Math.sin(Math.PI*clamp((g.time-.32)/.72,0,1));pose.l-=.38*hit;pose.c+=.16*hit;pose.hL[1]+=.4*hit}
   if(air&&o.boxed&&jump>0){pose.hL=[.2,1.35+.75*jump,.25];pose.hR=[-.2,1.35+.75*jump,.25]}
   const tired=clamp(1-o.gas/60,0,1);if(!calm){const br=Math.sin(t*(4+3*tired)+i);p.shirt.scale.x=1+.012*br+.02*tired*br;pose.l+=.05*tired}
-  p.pose(pose);
+  if(!g.done&&o.leap<0&&o.stun<=0&&!winding&&!air&&!calm){
+   const cycle=Math.sin(2*p.stride),shift=run*Math.cos(p.stride);
+   pose.c+=.026*run*cycle+.085*track.brake;
+   pose.roll=(pose.roll||0)+.057*shift-.16*track.bank;
+   pose.tw=(pose.tw||0)+.065*walk*Math.cos(head);
+   pose.l+=.043*run*run-.075*track.brake;
+   pose.nod=(pose.nod||0)-.018*run*cycle;
+   pose.pelvis=-.095*walk*Math.cos(head);
+  }
+  p.pose(CourtMotion.flow(track,pose,t,side<0?'hL':'hR',mine&&dribbling));
  }
  for(const p of ps)p.g.updateMatrixWorld();
  // ---- ball
@@ -210,8 +231,18 @@ function frame(g,dt,opt={}){
    ball.position.lerpVectors(grab.at,palms(g.lost??owner),ease(clamp(g.time/.24,0,1)));
   }else if(dribbling){
    ball.position.set(bx,by,.39+.13*clamp(Math.hypot(g.holder.vx,g.holder.vz)/5,0,1)-.42*split).applyMatrix4(who.matrixWorld);ball.rotation.set(t*5.2,.26*Math.sin(ph*Math.PI*2),-.78*side*plant);
+   if(q>=0&&q<.65){
+    if(trackStart!==g.handAt){trackStart=g.handAt;crossAt.copy(ballAt)}
+    ball.position.y=lerp(crossAt.y,ball.position.y,ease(q/.65));
+   }
    if(g.time<.3)ball.position.lerp(ballAt,1-ease(clamp((g.time-.16)/.14,0,1)));
-  }else{ball.position.copy(palms(owner)).addScaledVector(V(0,1,0),winding?.1:.03)}
+  }else{
+   ball.position.copy(palms(owner)).addScaledVector(V(0,1,0),winding?.1:.03);
+   if(g.meter&&g.meter.t<.15){
+    if(gatherMeter!==g.meter){gatherMeter=g.meter;gatherAt.copy(ballAt)}
+    ball.position.lerp(gatherAt,1-ease(g.meter.t/.15));
+   }
+  }
  }
  ballAt.copy(ball.position);
  // ---- eyes follow the ball
@@ -270,7 +301,8 @@ function camera(g,dt,opt,ps,ball,{air,u,dunk,layup,calm,owner}){
 }
 /* ---- recorder: the last seconds of the game, light enough to keep running ---- */
 const FIELDS=['elapsed','time','phase','attack','shooter','hand','oldHand','handAt','throughLegs','side','drive','flight','lastPass','from','loose','wind','fake','lost','pick','posTime','sequence','done','how','cool'];
-const tape=[];
+let trackStart=null,gatherMeter=null;const crossAt=V(),gatherAt=V();
+const tape=[],tracks=Array.from({length:6},()=>({}));
 function record(g){
  // A paused or disconnected match must never grow the replay buffer.
  const last=tape[tape.length-1];
@@ -287,5 +319,5 @@ function between(g,time){
  v.floor=a.floor.map((f,n)=>{const o=b.floor[n],p={...f,x:lerp(f.x,o.x,k),z:lerp(f.z,o.z,k),a:turnTo(f.a,o.a,k)};if(f.leap>=0&&o.leap>=0)p.leap=lerp(f.leap,o.leap,k);return p});
  v.replay=true;return v;
 }
-return {frame,record,between,tape,cut(){eye=null},bump(n=1){shake=Math.max(shake,n)},clear(){tape.length=0;grab=null;eye=null}};
+return {frame,record,between,tape,cut(){eye=null},bump(n=1){shake=Math.max(shake,n)},clear(){trackStart=gatherMeter=null;for(let i=0;i<6;i++)tracks[i]={};tape.length=0;grab=null;eye=null}};
 };

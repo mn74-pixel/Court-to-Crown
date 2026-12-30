@@ -115,7 +115,7 @@ class Player{
    const sh=V(s*.194,.443,0).applyQuaternion(tq).add(hip),pole=V(s*(p.tap===s?.44:.75),-.7,-.35),el=Body.knee(sh,h,.297,.283,pole).at;
    arms.push({sh,h,pole,el,wrist:p.wrist&&i===(p.leftWrist?0:1)?p.wrist:0,flat:p.tap===s?.8:0,tuck:crossed});this.hand[i].position.copy(h);
   }
-  this.joints={hip,torso:turn,pelvis:E(0,(p.tw||0)*.21,0),head:this.head.rotation,legs,arms};
+  this.joints={hip,torso:turn,pelvis:E(0,(p.tw||0)*.21+(p.pelvis||0),0),head:this.head.rotation,legs,arms};
   this.g.updateMatrixWorld();
  }
  /** last step before the picture: hands find the ball, clothes and hair follow the movement */
