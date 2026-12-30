@@ -108,7 +108,13 @@ function recovery(){
   const size=Math.max(.68,1.58*w,1.58*h);
   if(size>.92){box=null;return}
   const start=a=>Math.min(1-size,Math.max(0,a-size/2));
-  box={x:start(x+w/2),y:start(y+h/2),size,t};
+  const next={x:start(x+w/2),y:start(y+h/2),size,t};
+  // Dampen single-frame shifts in the recovery crop, never the tracked joints.
+  if(box&&t>box.t&&t-box.t<230&&Math.hypot(next.x-box.x,next.y-box.y)<.12){
+   const a=1-Math.exp(-(t-box.t)/85);
+   for(const k of ['x','y','size'])next[k]=box[k]+(next[k]-box[k])*a
+  }
+  box=next;
  }
  return {
   reset(){margin=0;since=null;box=active=lastPose=null},

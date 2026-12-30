@@ -8,8 +8,8 @@
   return {r:d+(.335-d)*k+.655*land,y:arc(t),lift:smooth((t-.18)/.57),
     bend:.12*(1-smooth(t/.34))+.095*Math.sin(Math.PI*smooth(t/.29))**2+.19*Math.sin(Math.PI*smooth((t-1.24)/.34))**2};
  }
- function path(x,z){
-  const d=Math.hypot(x,z),dx=x/d,dz=z/d,handed=x<0?-1:1;
+ function path(x,z,style){
+  const d=Math.hypot(x,z),dx=d?x/d:0,dz=d?z/d:1,handed=x<0?-1:1;
   const seconds=.88,v=2.5;
   const drop=root.BallSim.release([0,3.05,0],[.5*dx,-v,.5*dz],[2*dz,0,-2*dx],seconds,seconds);
   const ev=[{kind:'rim',speed:4,u:.825/seconds},...drop.ev];
@@ -20,6 +20,7 @@
    let dist=(r-.38+.055*lift)*(1-free),h;
    if(t<.8){const k=smooth((t-.66)/.14);h=(1.2+y+.835*lift-.8*bend)*(1-k)+(3.25+(.8-t)*v)*k}
    else h=3.05+(.88-t)*v;
+   if(style==='tomahawk')dist+=.57*Math.sin(Math.PI*clamp((t-.21)/.52))**2;
    pos.set(dx*dist+dz*hand,h,dz*dist-dx*hand);
    if(q)q.set(dz*Math.sin(t-seconds),0,-dx*Math.sin(t-seconds),Math.cos(t-seconds));
    return pos;

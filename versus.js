@@ -90,7 +90,7 @@ class Versus extends Match{
    this.score[a]+=f.points;this.buckets[f.who]+=f.points;z.made++;line.pts+=f.points;line.made++;if(f.points===2)z.two++;
    this.runs[a]+=f.points;this.runs[1-a]=0;
    if(this.assist&&this.feed!=null&&this.feed!==f.who){this.lines[this.feed].ast++;z.ast++}
-   this.event('net');this.charge(a,(f.perfect?20:10)+(f.dunk?12:0)+(this.assist?8:0));this.mood(f.dunk?'dunk':f.points===2?'two':'make',a,f.dunk?1.3:.8);
+   this.event('net');this.charge(a,(f.poster?20:0)+(f.perfect?20:10)+(f.dunk?12:0)+(this.assist?8:0));this.mood(f.dunk?'dunk':f.points===2?'two':'make',a,f.dunk?1.3:.8);
   }else if(f.blocked==null){this.charge(1-a,9);this.mood('stop',1-a,.5)}
   this.actor=null;
  }
@@ -178,7 +178,7 @@ class Versus extends Match{
   return {n:this.sequence,p:PHASES.indexOf(this.phase),t:to(this.time,1000),e:to(this.elapsed,1000),c:to(this.clock,100),sc:to(this.sc,100),q:to(this.posTime,1000),score:this.score,a:this.attack,h:this.shooter,o:this.ot?1:0,
    f:on.flatMap(f=>[c(f.x),c(f.z),c(f.vx),c(f.vz),c(f.a),f.leap<0?-1:c(f.leap),c(f.stun),f.fall?1:0,r(f.gas),c(f.reach||0)]),
    m:m?[r(m.t*1000),+(m.kind==='rim'),r(m.span*1000),r(m.green*1000)]:0,d:[r(this.mo*10),r(this.bar[0]),r(this.bar[1]),r(this.hot[0]*10),r(this.hot[1]*10)],
-   b:b?[b.who,+b.ok,b.points,+b.clean,b.dir,b.error,+b.perfect,b.when==null?-1:r(b.when*1000),c(b.contest),+(b.kind==='rim'),+!!b.dunk,+!!b.lob,+b.scored,...(b.blocked!=null?[b.blocked,...b.s.map(v=>to(v,1000)),...b.v.map(v=>to(v,1000))]:[-1,b.x,b.z,b.drive])]:0,
+   b:b?[b.who,+b.ok,b.points,+b.clean,b.dir,b.error,+b.perfect,b.when==null?-1:r(b.when*1000),c(b.contest),+(b.kind==='rim'),+!!b.dunk,+!!b.lob,+b.scored,...(b.blocked!=null?[b.blocked,...b.s.map(v=>to(v,1000)),...b.v.map(v=>to(v,1000))]:[-1,b.x,b.z,b.drive,b.style||"",+!!b.poster])]:0,
    l:a?[a.id,a.from,a.to,+a.ok,a.thief??-1,+a.bounce,r(a.duration*1000),+!!a.lob,c(a.goal.x),c(a.goal.z)]:0,
    k:[this.hand??0,this.oldHand??0,this.handAt==null?-1:to(this.handAt,1000),this.side,this.drive,+!!this.throughLegs,this.from??-1,this.phase==='lost'?this.lost??-1:-1,+this.assist],
    i:p?[p.who,p.dir,to(p.at,1000)]:0,v:this.wire};
@@ -252,8 +252,8 @@ class Mirror extends Versus{
   const [who,ok,points,clean,dir,error,perfect,when,contest,rim,dunk,lob,scored,by]=b;
   const f={who:this.L(who),ok:!!ok,points,clean:!!clean,dir,error,perfect:!!perfect,when:when<0?null:when/1000,contest:contest/100,kind:rim?'rim':'jump',dunk:!!dunk,lob:!!lob,scored:!!scored,ev:0},h=this.floor[f.who];
   if(by>=0){f.blocked=this.L(by);f.s=b.slice(14,17);f.v=b.slice(17,20);f.path=swatPath(f.s,f.v);return f}
-  const [x,z,drive]=b.slice(14);h.x=x;h.z=z;h.vx=h.vz=0;f.x=x;f.z=z;f.drive=drive;
-  if(dunk){f.clean=false;f.path=root.Finish.path(x,z)}else f.path=rim&&Math.hypot(x,z)<CLOSE+.4?root.Layup.path(x,z,f):root.BallSim.courtShot(x,z,f);
+  const [x,z,drive,style,poster]=b.slice(14);f.style=style;f.poster=!!poster;h.x=x;h.z=z;h.vx=h.vz=0;f.x=x;f.z=z;f.drive=drive;
+  if(dunk){f.clean=false;f.path=root.Finish.path(x,z,style)}else f.path=rim&&Math.hypot(x,z)<CLOSE+.4?root.Layup.path(x,z,f):root.BallSim.courtShot(x,z,f);
   return f;
  }
  tell(kind,us,who){

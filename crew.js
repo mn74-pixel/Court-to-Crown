@@ -11,7 +11,7 @@ window.CourtCrew=(()=>{
  }
  function create({$,S,tr,esc,p,T,button,go,lost,menu,now,start,stop,look}){
   let room=null,token='',epoch=0,loop,running=null,version=-1,connected=location.hostname.endsWith(".github.io")?false:null,checking=false,notice='',busy=false;
-  let friends=!!invite,capacity=1,team=null,code=invite||'',lastOK=0,stamp=0,seq=0,accepted=0,retrying=false;
+  let listings62=[],friends=!!invite,capacity=1,team=null,code=invite||'',lastOK=0,stamp=0,seq=0,accepted=0,retrying=false;
   const panel=()=>$('crew28'),levels=()=>T.drill.map((_,i)=>T.level(p,i));
   const names=()=>tr(['Handles','Passing','Shooting','Defense'],['Bote','Pase','Tiro','Defensa']);
   const best=a=>Math.max(...a)?names()[a.indexOf(Math.max(...a))]:tr('Rookie','Novato');
@@ -52,6 +52,9 @@ window.CourtCrew=(()=>{
    if(!friends)return '<div class="intro28"><div><small>COURT TO CROWN / ONLINE</small><h2>'+tr('Find a game','Buscar partido')+'</h2></div></div>'+
     button('quick29',tr('Quick match · 1×1','Partido rápido · 1×1')+' ↗','go play28',busy)+
     '<small>'+tr('Auto-start with another player. Equal skills, no nickname or chat.','Inicio automático con otro jugador. Mismo nivel, sin apodos ni chat.')+'</small>'+
+    '<h3>'+tr('Public challenges','Retos públicos')+'</h3><small>'+tr('Anonymous players · equal skills','Jugadores anónimos · mismo nivel')+'</small>'+
+    [1,3].map(n=>button('public62-'+n,tr('Challenge','Retar')+' '+n+'v'+n,'',busy)).join('')+
+    button('list62',tr('Find open challenges','Buscar retos'),'',busy)+listings62.map(r=>button('enter62-'+esc(r.code),tr('Accept','Aceptar')+' · '+r.size+'v'+r.size+' · '+r.count+'/'+(2*r.size),'',busy)).join('')+
     button('friends29',tr('Play with friends','Jugar con amigos')+' · 1×1 / 2×2 / 3×3','',busy)+
     button('house35',tr('Account & club','Cuenta y club')+' ↗','entry35',busy)+button('band',tr('Captain training','Entreno de capitán')+' · '+(esc(p.club)||Leadership.progress(p).points+'/30'),'',busy);
    const join='<div class="join28"><input id="join28" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="8" value="'+esc(code)+'" aria-label="'+tr('Room code','Código de sala')+'" placeholder="'+tr('Room code','Código de sala')+'">'+button('join28',tr('Join','Entrar'),'joinButton28',busy)+'</div><div class="pick28">'+[null,0,1].map((x,i)=>opt('team28'+i,tr(['Any side','Blue','Orange'],['Cualquiera','Azul','Naranja'])[i],team===x)).join('')+'</div>';
@@ -76,7 +79,7 @@ window.CourtCrew=(()=>{
     }
     return '<div><strong>'+esc(sides()[t])+(room.captains[t]===null?' · Reed':'')+'</strong>'+rows+'</div>';
    }).join('');
-   return (room.ranked?'<div class="intro28"><h2>'+tr('Club league','Liga de clubes')+' · '+size+'×'+size+'</h2></div>'+tr('Both teams join from League → Games. Equal skills.','Ambos equipos entran por Liga → Partidos. Nivel igualado.'):room.clubGame?'<div class="intro28"><h2>'+tr('Club scrimmage','Partido interno')+' · '+size+'×'+size+'</h2></div>'+tr('Teammates join from Account & club.','Tus compañeros entran desde Cuenta y club.'):'<div class="code28"><div><small>'+tr('Private room','Sala privada')+' · '+size+'×'+size+'</small><b>'+room.code+'</b></div>'+button('copy28',tr('Copy invite','Copiar enlace'))+'</div>')+
+   return (room.public62?'<div class="intro28"><h2>'+tr('Public challenge','Reto público')+' · '+size+'×'+size+'</h2></div>'+tr('Open until all seats fill. Anonymous lineup.','Abierto hasta completar las plazas. Equipos anónimos.'):room.ranked?'<div class="intro28"><h2>'+tr('Club league','Liga de clubes')+' · '+size+'×'+size+'</h2></div>'+tr('Both teams join from League → Games. Equal skills.','Ambos equipos entran por Liga → Partidos. Nivel igualado.'):room.clubGame?'<div class="intro28"><h2>'+tr('Club scrimmage','Partido interno')+' · '+size+'×'+size+'</h2></div>'+tr('Teammates join from Account & club.','Tus compañeros entran desde Cuenta y club.'):'<div class="code28"><div><small>'+tr('Private room','Sala privada')+' · '+size+'×'+size+'</small><b>'+room.code+'</b></div>'+button('copy28',tr('Copy invite','Copiar enlace'))+'</div>')+
     '<div class="roster28">'+roster+'</div>'+'<small>'+(voters>1?tr('Tap an eligible teammate to vote. The captain (★) leads the first attack. Ties go to the first slot.','Vota a un candidato. El capitán (★) inicia el ataque. Desempata la primera plaza.'):voters?tr('★ Captain leads the first attack.','★ El capitán inicia el ataque.'):tr('Reed is your virtual captain. Only people play.','Reed es tu capitán virtual. Solo juegan personas.'))+'</small>'+
     '<small class="wide57">↻ '+tr('Turn sideways for a wider court','Gira a horizontal para ver más cancha')+'</small>'+
     button('ready28',(me.ready?tr('Ready ✓ · Undo','Listo ✓ · Cancelar'):tr('I’m ready','Estoy listo'))+' &nbsp; '+count+'/'+2*size,'go play28')+
@@ -136,7 +139,7 @@ window.CourtCrew=(()=>{
    const ticket=epoch,n=++seq,joining=op==='join'||op==='create'||op==='quick';
    if(joining&&busy||!joining&&!room)return;
    if(joining){busy=true;notice='';render()}
-   const data=op==='quick'?{op}:joining?{op,code,lead:Leadership.claim(p),team:op==='create'?0:team,name:S.name,av:S.av.slice(0,6),levels:levels(),size:capacity,...look?.()}:
+   const data=value?.public62?{op,public62:true,size:value.size,code:value.code}:op==='quick'?{op}:joining?{op,code,lead:Leadership.claim(p),team:op==='create'?0:team,name:S.name,av:S.av.slice(0,6),levels:levels(),size:capacity,...look?.()}:
      {op,code:room.code,token,value};
    const asked=performance.now();
    try{
@@ -175,6 +178,8 @@ window.CourtCrew=(()=>{
    if(a==='crew'){if(!room&&!busy){friends=false;go('crew')}return true}
    if(!panel())return false;
    inputCode();
+   if(a==='list62'){request({op:'list62'}).then(x=>{listings62=x.rooms||[];notice=listings62.length?'':tr('No challenges yet','Sin retos');if(panel()&&!room)render()}).catch(()=>{notice=msg('connection');render()});return true}
+   if(a.startsWith('public62-')||a.startsWith('enter62-')){if(!lost()){Beat.wake();rpc(a.startsWith('enter')?'join':'create',{public62:true,size:Number(a.at(-1)),code:a.split('-')[1]})}return true}
    if(a==='friends29'||a==='back29'){friends=a==='friends29';notice='';render()}
    else if(a==='quick29'){if(!lost()){Beat.wake();rpc('quick')}}
    else if(a==='next29'){leave();rpc('quick')}

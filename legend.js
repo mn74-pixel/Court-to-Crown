@@ -124,7 +124,7 @@ function answer(l,i,how){const row=l.feed[i];if(!row||row[5])return 0;row[5]=how
 const grid=(s,n,max)=>Array.from({length:n},(_,i)=>int(s?.[i],max));
 function load(s){
  s=s&&typeof s==='object'?s:{};
- const l={cameraDate:int(s.cameraDate,1e8),cameraDays:int(s.cameraDays,1e8),xp:int(s.xp,99999),tree:grid(s.tree,COUNT,TOP),habits:R.load(s.habits),heat:Array.from({length:6},(_,i)=>{const a=int(s.heat?.[i]?.[1],9999);return [int(s.heat?.[i]?.[0],a),a]}),
+ const l={series62:grid(s.series62,120,99999),poster62:Array.isArray(s.poster62)&&s.poster62.length===6?grid(s.poster62,6,1800):null,rivals62:grid(s.rivals62,6,99999),decline62:int(s.decline62,31),auto62:s.auto62!==false,cameraDate:int(s.cameraDate,1e8),cameraDays:int(s.cameraDays,1e8),xp:int(s.xp,99999),tree:grid(s.tree,COUNT,TOP),habits:R.load(s.habits),heat:Array.from({length:6},(_,i)=>{const a=int(s.heat?.[i]?.[1],9999);return [int(s.heat?.[i]?.[0],a),a]}),
   name:typeof s.name==='string'&&/^[\p{L}\p{N}][\p{L}\p{N} .'-]{0,14}$/u.test(s.name)?s.name:'',logo:[int(s.logo?.[0],5),int(s.logo?.[1],7,0),int(s.logo?.[2],7,6),int(s.logo?.[3],7)],
   squad:[],pair:[0,1],shuffle:int(s.shuffle,999),fans:int(s.fans,99999999,120),feed:[],unread:int(s.unread,24),dare:int(s.dare,1),hist:[],rec:grid(s.rec,records.length,99999),run:int(s.run,999),won:grid(s.won,trophies.length,99999),
   loop:int(s.loop,9),found:grid(s.found,secrets.length,2),look:grid(s.look,8,15),length:int(s.length,2),list:int(s.list,63,63),hints:int(s.hints,1023),film:int(s.film,1023)};
@@ -158,7 +158,8 @@ function finish(p,g,day=0){
  for(const i of l.pair){const row=l.squad[i],a=person(row),wage=a.wage||0;row[2]=Math.min(40,row[2]+(won?2:1)*(row[3]>45?1:0));let mood=won?4:-3;
   if(wage){if(p.coins>=wage){p.coins-=wage;out.wage+=wage}else{mood-=14;out.late=true;post(l,'low',0,g.round,row[0])}}row[3]=clamp(row[3]+mood,0,100)}
  l.squad.forEach((row,i)=>{if(!l.pair.includes(i))row[3]=clamp(row[3]-1,20,100)});
- const buzz=1+.12*y.ankle+.1*y.dunk+.15*y.oop+.04*y.green+.05*y.block;l.fans=Math.min(99999999,Math.round(l.fans+(won?45:12)*(1+g.round*.55)*buzz+l.fans*(won?.055:.01)));out.fans=l.fans-out.fans;
+ if(y.posters){l.rivals62[4]+=y.posters;if(l.auto62){l.rivals62[5]+=y.posters;if(g.poster62)l.poster62=g.poster62}}
+ const buzz=1+.8*(y.posters||0)+.12*y.ankle+.1*y.dunk+.15*y.oop+.04*y.green+.05*y.block;l.fans=Math.min(99999999,Math.round(l.fans+(won?45:12)*(1+g.round*.55)*buzz+l.fans*(won?.055:.01)));out.fans=l.fans-out.fans;
  const mark=g.score[0]*100+g.score[1],seed=r[9]*7+g.score[0];post(l,won?'win':'loss',mark,g.round,seed);
  if(y.ankle)post(l,'ankle',y.ankle,g.round,seed);else if(y.oop)post(l,'oop',y.oop,g.round,seed);else if(y.block>2)post(l,'block',y.block,g.round,seed);else if(y.green>5)post(l,'green',y.green,g.round,seed);else if(Math.abs(g.score[0]-g.score[1])<=2)post(l,'close',mark,g.round,seed);
  if(g.secret){if(won&&l.found[g.secret-1]<2){l.found[g.secret-1]=2;out.beaten=g.secret-1}}

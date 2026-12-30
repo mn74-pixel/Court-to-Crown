@@ -49,12 +49,12 @@ function frame(g,dt,opt={}){
  for(let i=0;i<6;i++){
   const p=ps[i],b=p.g,o=F[i];if(g.out(i)){b.visible=p.onCourt=false;continue}
   const guard=i>=def&&i<def+3,mine=i===owner,mark=guard&&i===g.onBall.i;b.visible=true;p.onCourt=true;
-  const pace=Math.hypot(o.vx,o.vz),run=clamp((pace-.5)/3.6,0,1),head=Math.atan2(o.vx,o.vz)-o.a;
-  p.stride=(p.stride||0)+Math.min(.85,pace*dt)*3.2*(o.leap>.032&&o.leap<.556?.16:1);
+  const pace=Math.hypot(o.vx,o.vz),run=p.blend62=lerp(p.blend62||0,clamp((pace-.16)/4.3,0,1),1-Math.exp(-dt*17)),head=Math.atan2(o.vx,o.vz)-o.a;
+  p.stride=(p.stride||0)+Math.min(.85,pace*dt)*(3.85-.84*run)*(o.leap>.032&&o.leap<.556?.16:1);
   const reaction=air&&f.scored,happy=reaction&&f.ok===(i>=off&&i<off+3),blink=!calm&&(t+i*.69)%(3.3+i*.18)<.1;
   p.mood(reaction?happy?'win':'miss':air&&(mine||mark)?'flight':blink?'blink':mine||mark?'focus':'neutral');
   b.position.set(o.x,0,o.z);b.rotation.y=o.a;
-  if(mine&&air){
+  if(mine&&air&&!(o.boxed&&g.time>1.02&&f.at)){
    b.rotation.y=Math.atan2(-o.x,-o.z);b.updateMatrixWorld();
    if(!f.at){
     const pos=b.position.clone(),n=pos.clone().negate().normalize(),r=V(-n.z,0,n.x),hold=HELD.clone().applyMatrix4(b.matrixWorld);
@@ -64,6 +64,11 @@ function frame(g,dt,opt={}){
    ctx.setShot(f);
    if(layup){
     const {p:st,motion,right}=Layup.pose(g.time,o.x,o.z);b.position.set(st.x,0,st.z);b.rotation.y=st.angle;b.updateMatrixWorld();
+    const step=Math.sin(Math.PI*clamp(g.time/Layup.release,0,1));
+    if(f.style==='euro'){b.position.x+=.34*Math.sin(2*Math.PI*g.time/Layup.release)*step;motion.roll=.19*step}
+    if(f.style==='reverseLay'){b.rotation.y+=Math.PI*ease(clamp((g.time-.18)/.52,0,1));motion.tw=-.38*step}
+    if(f.style==='float'){motion.y+=.12*step;motion.l=.04;motion.nod=-.25*step}
+    b.updateMatrixWorld();
     if(g.time<Layup.release+.09){
      const c=V();f.path.at(u,c);if(u<.19)c.lerp(f.at.hold,1-ease(clamp(u/.19,0,1)));
      const l=b.worldToLocal(c),h=motion[right?'hR':'hL'],k=ease(clamp((g.time-Layup.release)/.09,0,1)),s=right?-1:1,up=ease(clamp((g.time-.22)/.34,0,1));
@@ -72,10 +77,16 @@ function frame(g,dt,opt={}){
     motion.leftWrist=!right;p.pose(motion);
    }else if(dunk){
     const d=Math.hypot(o.x,o.z)||.01,pose=Finish.pose(g.time,d,f.path.handed);b.position.set(o.x*pose.r/d,0,o.z*pose.r/d);b.updateMatrixWorld();
+    const drive=Math.sin(Math.PI*clamp(g.time/.88,0,1));
+    if(f.style==='reverse'){b.rotation.y+=Math.PI*ease(clamp((g.time-.18)/.59,0,1));b.updateMatrixWorld()}
+    if(f.style==='tomahawk'){pose.tw+=.47*drive;pose.l-=.24*drive}
+    if(f.style==='putback'){pose.fL[1]+=.22*drive;pose.fR[1]+=.22*drive;pose.c*=.55}
+    if(f.poster){pose.roll*=.35;pose.l+=.17*drive}
     if(g.time<.82){
      const c=V();f.path.at(u,c);if(u<.19)c.lerp(f.at.hold,1-ease(u/.19));
      const l=b.worldToLocal(c),s=f.path.handed,h=pose[s<0?'hL':'hR'],w=ease(clamp((.82-g.time)/.13,0,1)),at=[l.x-.05*s,l.y-pose.y+.8*pose.c-.054,l.z-.075];
      for(let n=0;n<3;n++)h[n]=lerp(h[n],at[n],w);
+     if(f.style==='two'){pose[s<0?'hR':'hL']=[h[0]+s*.2,h[1],h[2]];pose.roll=0}
     }
     p.pose(pose);
    }else act(p,u,f,0);
@@ -100,7 +111,7 @@ function frame(g,dt,opt={}){
   if(clear&&g.time<1&&!run)pose=mix(pose,REST,.7);
   if(mine&&(dribbling||has===i)){
    if(dribbling){
-    pose.c=.19+.05*(1-height)+run*.03;pose.l=.24+.05*(1-height)+run*.1;pose.tw=.11*side;pose.roll+=.05*side;pose.turn=-pose.tw*.68;pose.tap=side<0?1:-1;
+    pose.c=.19+.05*(1-height)+run*.03;pose.l=.24+.05*(1-height)+run*.1;pose.tw=.11*side+.09*walk;pose.roll-=.07*run*Math.sin(head);pose.roll+=.05*side;pose.turn=-pose.tw*.68;pose.tap=side<0?1:-1;
     pose[side<0?'hL':'hR']=[bx,Math.max(.94+.31*height,by+.142+pose.c*.8),.373+.12*run];
     pose[side<0?'hR':'hL']=[side*.309,1.16+.06*height,.43];
     if(plant){pose.c+=.09*plant;pose.l+=.17*plant;pose.tw=.34*side;pose.roll=.13*side;pose.fL[0]+=.1*plant;pose.fR[0]-=.1*plant;pose.fL[2]-=.17*split*hand;pose.fR[2]+=.17*split*hand;
@@ -162,6 +173,8 @@ function frame(g,dt,opt={}){
     pose.tw=(pose.tw||0)-.085*shuffle*Math.sin(p.stride);
    }
   }
+  if(air&&f.poster&&mark){const hit=Math.sin(Math.PI*clamp((g.time-.32)/.72,0,1));pose.l-=.38*hit;pose.c+=.16*hit;pose.hL[1]+=.4*hit}
+  if(air&&o.boxed&&jump>0){pose.hL=[.2,1.35+.75*jump,.25];pose.hR=[-.2,1.35+.75*jump,.25]}
   const tired=clamp(1-o.gas/60,0,1);if(!calm){const br=Math.sin(t*(4+3*tired)+i);p.shirt.scale.x=1+.012*br+.02*tired*br;pose.l+=.05*tired}
   p.pose(pose);
  }
@@ -234,11 +247,22 @@ function camera(g,dt,opt,ps,ball,{air,u,dunk,layup,calm,owner}){
  const high=!opt.close,n=clamp((1.15-A)/.5,0,1),E=V(fx*(high?lerp(.42,.8,n):lerp(.62,.9,n)),high?6.1:3.75,fz+(high?7.6:5.9)),L=V(fx*(high?lerp(.3,.48,n):lerp(.44,.56,n)),high?.7:1.5,fz-(high?3.6:3.4));
  // Give the wings more room above the thumb controls on wide screens.
  const wide=clamp((A-1.1)/.55,0,1);
+ const mode=globalThis.lens62||0,pass=g.phase==='pass',follow=pass?.48:air?.26:0;
+ const hero=g.floor[g.mine]||h;
+ if(mode===0){E.y+=.75;E.z+=.65;L.y+=.32}
+ if(mode===2){E.x=lerp(E.x,hero.x,.48);E.y-=.45;L.x=lerp(L.x,hero.x,.35)}
+ L.x+=follow*(b.x-L.x);L.y+=follow*clamp(b.y-1,0,2.4);
  E.z+=wide*(high?1.15:.88);L.y-=wide*.25;
  if(back)L.y+=.1;if(L.z<-.4)L.z=-.4;
+ // Fit feet below the ball and leave the top strip for the clock.
+ const feet=Math.max(h.z,hero.z),depth=Math.max(2,E.z-feet);
+ const low=Math.atan2(E.y+.28,depth),top=Math.atan2(E.y-Math.max(3.55,b.y+.16),Math.max(3,E.z-Math.min(b.z,2)));
+ const tilt=(low+top)*.5;
+ if(wide>0)L.y=lerp(L.y,E.y-(E.z-L.z)*Math.tan(tilt),.76*wide);
+ const fit=clamp((low-top)*180/Math.PI*1.41,44,67);
  const want=clamp(2*Math.atan(Math.tan((high?.4:.37))/Math.max(.3,A))*180/Math.PI,high?44:48,high?74:78);
- if(!eye||wasSeq<0){eye=E.clone();look=L.clone();fov=want}
- wasSeq=g.sequence;const k=1-Math.exp(-dt*(air?4.4:4.6));eye.lerp(E,k);look.lerp(L,k);fov=lerp(fov,want-(g.closing&&!calm?2.5:0)-(air&&!calm?3*Math.sin(Math.PI*clamp(u,0,1)):0),k);
+ if(!eye||wasSeq<0){eye=E.clone();look=L.clone();fov=Math.max(want,fit)}
+ wasSeq=g.sequence;const k=1-Math.exp(-dt*(air?4.4:4.6));eye.lerp(E,k);look.lerp(L,k);fov=lerp(fov,Math.max(want,fit)+(pass?5:air?3:0)-(g.closing&&!calm?2.5:0)-(air&&!calm?3*Math.sin(Math.PI*clamp(u,0,1)):0),k);
  shake=Math.max(0,shake-dt*2.6);const s=calm?0:shake*shake*.09,q=g.elapsed*61;
  shot(eye.clone().add(V(Math.sin(q)*s,Math.cos(q*1.3)*s,0)),look,fov);
  // Nobody may stand in front of the lens.
@@ -253,7 +277,7 @@ function record(g){
  if(last&&g.elapsed-last.elapsed<1/32&&g.phase===last.phase&&g.sequence===last.sequence)return;
  if(tape.length>=360)tape.shift();
  const s={};for(const k of FIELDS)s[k]=g[k];if(g.meter)s.meter={...g.meter};
- s.floor=g.floor.map(f=>({i:f.i,x:f.x,z:f.z,vx:f.vx,vz:f.vz,a:f.a,stun:f.stun,fall:f.fall,leap:f.leap,reach:f.reach,gas:f.gas}));s.ball=ballAt.clone();s.man=g.man.slice();tape.push(s);
+ s.floor=g.floor.map(f=>({i:f.i,x:f.x,z:f.z,vx:f.vx,vz:f.vz,a:f.a,stun:f.stun,fall:f.fall,boxed:f.boxed,leap:f.leap,reach:f.reach,gas:f.gas}));s.ball=ballAt.clone();s.man=g.man.slice();tape.push(s);
  while(tape.length&&g.elapsed-tape[0].elapsed>8)tape.shift();
 }
 function between(g,time){

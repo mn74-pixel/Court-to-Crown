@@ -1,6 +1,6 @@
 /* The live match: everyone on the floor moves, thinks and gets tired. Pure rules on top of Tour.Game.
    Metres and seconds; the rim stands over 0,0 and the court opens toward +z. Players 0-2 are ours, 3-5 theirs.
-   Drills and saved plays keep the older rules in tour.js; games between people build on this file in versus.js. */
+   Practice uses Session below. Archived plays retain tour.js; games between people build on this file in versus.js. */
 (function(root){
 'use strict';
 if(!root.Rival&&typeof require==='function')require('./rival.js');
@@ -152,7 +152,7 @@ class Match extends Tour.Game{
  windUp(){
   const h=this.holder;if(this.meter||h.stun>0||this.cool>.12)return false;
   const d=Math.hypot(h.x,h.z),kind=d<CLOSE&&h.z>-.2?'rim':'jump';
-  this.meter={t:0,kind,span:(kind==='rim'?.52:.66)+(d>6.6?.05:0),green:this.greenFor(h,kind),from:[h.x,h.z]};
+  this.meter={approach:Math.hypot(h.vx,h.vz),t:0,kind,span:(kind==='rim'?.52:.66)+(d>6.6?.05:0),green:this.greenFor(h,kind),from:[h.x,h.z]};
   return true;
  }
  letGo(late=false){
@@ -166,8 +166,18 @@ class Match extends Tour.Game{
   root.MatchReview.mark(this.book,2,perfect?null:dir<0?'early':'late',[h.x,h.z]);
   this.drive=m.kind==='rim'?this.drive||Math.sign(h.x)||1:0;this.open=contest<.35?1:0;this.meter=null;
   const g=this.onBall;
+  const approach=m.approach||0,traits=this.cast[h.i],stop=this.cast[g.i];
+  const contact=m.kind==='rim'&&g.stun<=0&&far(h,g)<1.32&&contest>.34&&h.gas>16&&approach>1.8&&Math.hypot(h.x,h.z)<2.65;
+  if(contact&&miss<.09){
+   const lift=traits.speed*.55+traits.board*.45,strength=traits.board*.65+traits.guard*.35;
+   const odds=clamp(.17+.25*lift+.24*strength+.055*approach+.17*h.gas/100-.31*stop.guard-.2*contest-2*miss+(perfect?.14:0),.08,.91);
+   const roll=this.rng();
+   if(roll>odds&&(g.leap>=0||roll>.85)){this.swat(g.i,{at,contest});return true}
+   const made=roll<=odds;
+   this.release(made,false,dir,made?0:14,{kind:'rim',perfect:perfect&&made,at,contest,dunk:made,poster:made,approach});return true
+  }
   if(this.stuffs(g,far(h,g),m,perfect,contest)){this.swat(g.i,{at,perfect,contest});return true}
-  this.release(ok,perfect,dir,error,{kind:m.kind,perfect,at,contest});return true;
+  this.release(ok,perfect,dir,error,{kind:m.kind,perfect,at,contest,approach});return true;
  }
  slam(){
   const a=this.lastPass;if(a.tap!=null||!a.ok)return false;
@@ -266,7 +276,7 @@ class Match extends Tour.Game{
   }
   return false;
  }
- box(f){if(f.leap>=0||f.boxed)return false;f.boxed=true;f.leap=0;return true}
+ box(f){if(f.leap>=0||f.boxed||f.stun>0)return false;f.gas=Math.max(0,f.gas-4);f.boxed=true;f.leap=0;return true}
  rob(i){
   const side=i<3?0:1;this.lines[i].stl++;this.outlet=i;this.meter=null;this.lost=i;
   if(side===0){this.tally.steal++;this.charge(0,25);this.mood('steal',0,1);this.p.skills[3]++;this.brag=this.elapsed}
@@ -279,8 +289,10 @@ class Match extends Tour.Game{
   h.gas=Math.max(0,h.gas-4);z.fg++;this.lines[h.i].fg++;if(points===2)z.long++;
   const f=this.flight={ok,points,clean:ok&&clean,dir,error,scored:false,ev:0,who:h.i,perfect:!!how.perfect,when:how.at,contest:how.contest??0,zone:zone(x,zz),kind:how.kind};
   if(how.dunk||how.kind==='rim'&&ok&&(how.perfect||how.slam)&&this.canDunk){
-   f.clean=false;f.path=root.Finish.path(x,zz);f.dunk=true;
-  }else if(how.kind==='rim'&&Math.hypot(x,zz)<CLOSE+.4)f.path=root.Layup.path(x,zz,f);
+   f.poster=!!how.poster;
+   f.style=this.how==='board'&&this.posTime<1?'putback':zz<.85?'reverse':how.approach>3.7?'tomahawk':f.poster||this.cast[h.i].board>.62?'two':'one';
+   f.clean=false;f.path=root.Finish.path(x,zz,f.style);f.dunk=true;
+  }else if(how.kind==='rim'&&Math.hypot(x,zz)<CLOSE+.4){f.style=zz<.92?'reverseLay':Math.abs(h.vx)>1.25?'euro':'float';f.path=root.Layup.path(x,zz,f)}
   else f.path=B.courtShot(x,zz,f);
   h.vx=h.vz=0;h.x=x;h.z=zz;this.sync();
   this.floor.forEach(o=>o.boxed=false);
@@ -307,7 +319,9 @@ class Match extends Tour.Game{
   if(f.ok){
    line.pts+=f.points;line.made++;this.streak=us?this.streak+1:0;this.tally.best=Math.max(this.tally.best,this.streak);
    this.runs[this.attack]+=f.points;this.runs[1-this.attack]=0;
-   if(us){this.charge(0,(f.perfect?20:9)+(f.dunk?12:0)+(this.assist?8:0));this.mood(f.dunk?'dunk':f.points===2?'two':'make',0,f.dunk?1.3:.8);
+   if(us){if(f.poster){
+     // Store only the release geometry for the in-game replay.
+     this.poster62=[this.round,Math.round(this.holder.x*100)+800,Math.round(this.holder.z*100)+200,Math.round(this.onBall.x*100)+800,Math.round(this.onBall.z*100)+200,Math.max(0,['one','two','tomahawk','reverse','putback'].indexOf(f.style))];this.tally.posters=(this.tally.posters||0)+1;this.charge(0,20)}this.charge(0,(f.perfect?20:9)+(f.dunk?12:0)+(this.assist?8:0));this.mood(f.dunk?'dunk':f.points===2?'two':'make',0,f.dunk?1.3:.8);
     if(f.dunk){this.tally.dunk++;this.brag=this.elapsed}if(f.lob&&f.dunk)this.tally.oop++;if(f.points===2){this.tally.deep++;this.brag=this.elapsed}if(this.tight)this.tally.clutch++}
    else{this.charge(1,16);this.mood('against',1,.9)}
    if(this.assist&&this.feed!=null&&this.feed!==f.who)this.lines[this.feed].ast++;
@@ -324,7 +338,7 @@ class Match extends Tour.Game{
   if(f.ok){this.outlet=this.crashers(3-this.off,f.path.drop)[0].i;this.newPoss(1-this.attack,'clear');return}
   // The closest hands win the ball most of the time; strength and a timely jump help.
   const d=f.path.drop,spot={x:clamp(d.x,-WIDE,WIDE),z:clamp(d.z,.2,DEEP)};let sum=0;
-  const w=this.floor.map(o=>{if(o.stun>0)return 0;const v=(.35+this.cast[o.i].board+(o.i<3?this.fx.board:0)+(o.boxed&&far(o,spot)<2.4?.55:0))/(.25+far(o,spot)**2);sum+=v;return v});
+  const w=this.floor.map(o=>{if(this.out(o.i)||o.stun>0)return 0;const v=(.35+this.cast[o.i].board+(o.i<3?this.fx.board:0)+(o.boxed&&o.leap>=0&&far(o,spot)<2.4?(1.1+this.cast[o.i].board)*clamp(1-Math.abs(o.leap-.38)/.38,0,1):0))/(.25+far(o,spot)**2);sum+=v;return v});
   let pick=this.rng()*sum,i=0;while(i<5&&(pick-=w[i])>0)i++;
   const side=i<3?0:1,keep=side===this.attack;
   this.stats[side].reb++;this.lines[i].reb++;this.outlet=i;
@@ -387,7 +401,7 @@ class Match extends Tour.Game{
  // ---- talk ----------------------------------------------------------------------------------------------------------
  /** two lines to choose from after a big play; the game does not wait */
  greet(){
-  if(this.brag==null||this.elapsed-this.brag>3||this.elapsed-this.chatAt<24||this.done)return;
+  if(this.session||this.brag==null||this.elapsed-this.brag>3||this.elapsed-this.chatAt<24||this.done)return;
   this.brag=null;this.chatAt=this.elapsed;const to=3+Math.floor(this.rng()*3);
   this.chat={to,until:this.elapsed+4.6,line:Math.floor(this.rng()*4)};this.event('chat');
  }
@@ -448,7 +462,11 @@ class Match extends Tour.Game{
   if(this.phase==='lost'){this.push(f,0,0,dt,8);return}
   if(this.phase==='board'){if(f===h)this.push(f,0,0,dt,22);else this.space(f,h,top,dt);return}
   if(air){
-   if(f===h){f.vx=f.vz=0;return}
+   if(f===h){
+    const stick=this.stickOf(f.i);
+    if(stick&&this.time>.76&&!this.flight.dunk&&!this.flight.path.layup)this.push(f,stick[0]*top,stick[1]*top,dt,13);
+    else f.vx=f.vz=0;return
+   }
    const p=this.flight.path.drop,near=this.crash(f,p);
    if(near<2)this.seek(f,clamp(p.x,-6,6)+(near?.7:0),clamp(p.z,.4,7)+.5,top,dt);else this.seek(f,TOP[0][0],6.6,top*.7,dt);return;
   }
@@ -502,7 +520,7 @@ class Match extends Tour.Game{
   }
   const [x,z]=SPOTS[f.spot-1];this.seek(f,x+.12*Math.sin(this.elapsed*1.7+f.i),z+.12*Math.cos(this.elapsed*1.4+f.i),top*.86,dt);
  }
- crashers(s,p){return [0,1,2].map(j=>this.floor[s+j]).sort((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)-Math.hypot(b.x-p.x,b.z-p.z))}
+ crashers(s,p){return [0,1,2].map(j=>this.floor[s+j]).filter(o=>!this.out(o.i)).sort((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)-Math.hypot(b.x-p.x,b.z-p.z))}
  crash(f,p){return this.crashers(f.i<3?0:3,p).indexOf(f)}
  // One weak-side helper per drive. Prefer leaving the least dangerous
  // shooter, keep a cutter covered, and avoid swapping jobs every frame.
@@ -684,5 +702,52 @@ function swatPath(s,v){
 }
 const off=g=>g.off,form=p=>1-Math.min(p.missed||0,12)*.0025;
 const mixAngle=(a,b,k)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*k;
-root.Street={Match,swatPath,zone,zones,SPOTS,TOP,GREEN,CLOSE,starters,mate,plain};
+// Keep match-only skill effects on a scratch roster. Only completed reps pay out.
+class Session extends Match{
+ constructor(profile,round,kind,rng=Math.random){
+  super(JSON.parse(JSON.stringify(profile)),round,rng,root.Legend.setup(profile));
+  this.mode=kind==="finish"?"shoot":kind;this.account=profile;this.session=kind;this.duel=kind.startsWith('duel');
+  this.size=['duel3','pass','guard'].includes(kind)?3:1;
+  this.alone=['free','shoot','finish','handle'].includes(kind);
+  this.training=!this.duel;this.playIn=false;this.targetScore=this.duel?7:kind==='one'?11:9999;
+  this.resetRep();
+ }
+ out(i){return this.size===1&&(i%3!==0||this.alone&&i===3)}
+ get recipients(){return this.size===1?[]:super.recipients}
+ free(any){return this.size===1?null:super.free(any)}
+ think(again){super.think(again);if(this.size===1){this.brain.pick=false;if(this.brain.kind==='pass')this.brain.kind='rim'}}
+ act(k){if(this.size===1&&/^(pass|switch|pick)/.test(k))return false;return super.act(k)}
+ resetRep(){
+  this.newPoss(+(this.session==='guard'),'check');
+  this.floor.forEach(f=>{f.leap=-1;f.boxed=false});
+  for(const f of this.floor)if(this.out(f.i)){f.x=30+f.i;f.z=30}
+  const h=this.holder;
+  if(this.session==='finish'){h.x=this.reps%2?-1.6:1.6;h.z=2}
+  if(this.session==='shoot'){const a=[-1.3,-.65,0,.65,1.3][this.reps%5];h.x=5.8*Math.sin(a);h.z=5.8*Math.cos(a)}
+  this.sync();this.phaseTo('live');
+ }
+ train(i,yes){
+  if(this.duel||this.session==="poster")return;
+  if(i===2&&(this.session==='finish'&&this.flight.kind!=='rim'||this.session==='shoot'&&this.flight.kind==='rim'))yes=false;
+  if(!['one','free'].includes(this.session)&&i!==({shoot:2,finish:2,handle:0,guard:3,pass:1})[this.session])return;
+  const scratch=this.p;this.p=this.account;
+  try{super.train(i,yes)}finally{this.p=scratch}
+ }
+ shake(side){const prev=this.hand,ok=super.shake(side);if(ok)this.train(0,this.phase==='live'&&this.hand!==prev);return ok}
+ arrive(){const mine=!this.attack;super.arrive();if(mine&&this.phase!=='pass')this.train(1,!this.attack&&['live','air'].includes(this.phase))}
+ scoreBall(){if(this.flight.scored)return;super.scoreBall();if(this.attack)this.train(3,!this.flight.ok)}
+ endFlight(){
+  if(this.alone||['pass','guard'].includes(this.session))this.resetRep();else super.endFlight()
+ }
+ step(dt){
+  const drill=!this.duel&&this.session!=='one';
+  if(drill){this.clock=300;if(this.alone)this.sc=12}
+  super.step(dt);
+  if(drill&&this.attack!==+(this.session==='guard')){
+   if(this.session==='guard'&&this.how==='clear')this.train(3,true);
+   this.resetRep()
+  }
+ }
+}
+root.Street={Session,Match,swatPath,zone,zones,SPOTS,TOP,GREEN,CLOSE,starters,mate,plain};
 })(globalThis);

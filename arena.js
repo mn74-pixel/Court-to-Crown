@@ -16,6 +16,36 @@ const careerCourts=[
 window.CourtArena=({scene,floor,sun,tex,street,extras})=>{
  const T=THREE,root=new T.Group(),yard=floor.material.map;
  scene.add(root);
+ // Independent of the backdrop so signs remain on photographed courts.
+ const signs=new T.Group();scene.add(signs);
+ let campaigns={},refresh=null;
+ if(typeof location!=='undefined'&&/^https?:$/.test(location.protocol)&&typeof fetch==='function'){
+  fetch('./models/sponsors.json',{cache:'no-store'}).then(r=>r.ok?r.json():{}).then(c=>{campaigns=c||{};refresh?.()}).catch(()=>{});
+ }
+ function sponsors(round,indoor){
+  signs.clear();refresh=null;
+  if(round<0)return;
+  const canvas=document.createElement('canvas');canvas.width=768;canvas.height=144;
+  const c=canvas.getContext('2d'),texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;
+  const mat=new T.MeshBasicMaterial({map:texture,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+  const geo=new T.PlaneGeometry(1,1);
+  function panel(x,y,z,w,flat=false){
+   const m=new T.Mesh(geo,mat);m.position.set(x,y,z);m.scale.set(w,w*.1875,1);
+   if(flat)m.rotation.x=-Math.PI/2;signs.add(m)
+  }
+  for(const s of [-1,1])panel(s*4.45,indoor?.52:.51,-2.36,indoor?5.4:4.85);
+  panel(3.9,.012,2.1,2.12,true);panel(0,.66,-1.69,1.14);
+  refresh=()=>{
+   const cfg=campaigns[round]||campaigns.default||{};
+   c.fillStyle='#101629';c.fillRect(0,0,768,144);
+   c.fillStyle=/^#[0-9a-f]{6}$/i.test(cfg.tint)?cfg.tint:'#ffc53d';
+   c.fillRect(0,0,14,144);c.fillRect(754,0,14,144);c.textAlign='center';c.font='900 82px sans-serif';
+   c.fillText(String(cfg.label||'COURT TO CROWN').slice(0,30),384,102,696);texture.needsUpdate=true;
+   if(/^models\/[a-z0-9_-]+\.(png|webp)$/i.test(cfg.image)){
+    const img=new Image();img.onload=()=>{if(mat===signs.children[0]?.material){c.drawImage(img,0,0,768,144);texture.needsUpdate=true}};img.src=cfg.image;
+   }
+  };refresh()
+ }
  let lastBasket,cheerAt=-10,volume=1;
  let fans=[],clockPanel,digits, last='',seed,stream,lights=[],ticker,confetti;
  const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
@@ -382,6 +412,7 @@ window.CourtArena=({scene,floor,sun,tex,street,extras})=>{
  }
 let board,waveFlags,shine=0;
  function wipe(){
+  const ad=signs.children[0];if(ad){ad.geometry.dispose();ad.material.map.dispose();ad.material.dispose()}signs.clear();refresh=null;
   waveFlags=board=null;cheerAt=-10;lastBasket=null;
   root.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.material){o.material.map?.dispose();o.material.dispose();o.geometry.dispose()}});root.clear();
   fans=[];lights=[];ticker=confetti=clockPanel=stream=null;last='';
@@ -391,7 +422,7 @@ let board,waveFlags,shine=0;
  function select(n,l,caption="",practice=false,round=-1,design){
   const profile=design?[caption,...Playbook.paint[design[1]]]:careerCourts[round],style=design?design[2]:round<0?0:round%3;
   const key=(design?design.join(''):'')+n+l+caption+'/'+round+(practice?'/practice':'');
-  if(last===key)return;wipe();last=key;root.visible=true;
+  if(last===key)return;wipe();sponsors(practice||design?-1:round,!!n);last=key;root.visible=true;
   // How much the floor mirrors: polished wood indoors, wet asphalt under neon, dry paint elsewhere.
   shine=n?.5:!practice&&profile&&(design?design[0]>1:style===2)?.42:0;seed=76+n+Math.max(round,0)*23;stream=null;fans=[];lights=[];ticker=confetti=clockPanel=null;digits=-1;
   if(floor.material.map!==yard)floor.material.map.dispose();

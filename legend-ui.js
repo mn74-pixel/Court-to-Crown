@@ -104,12 +104,23 @@ function market(){
 const tone={fan:'#ffc241',paper:'#f4f1ea',foe:'#ff7a45',mate:'#5cf5d3',coach:'#7fb0ff',mum:'#ff9fc6',odd:'#c79bff'};
 function feed(){
  const o=l(),me=S.name||'Ghost',team=L.team(o);o.unread=0;
+ const stage=Math.min(29,p.round),r=o.rivals62,player=esc(Rival.team(stage,0,p.journey.route?1:0).players[0].name),club=esc(opponent(stage));
+ const record=o.series62.slice(stage*4,stage*4+4);
+ const invite=o.decline62===stage+1?button('invite62',tr('Show challenge','Ver reto')):
+  '<article class="post51"><i>1</i><div><b>'+player+' · AI</b><p>'+tr('Still hiding behind your team? First to seven.','¿Te escondes detrás de tu equipo? A siete.')+'</p>'+
+  button('court62-duel1',tr('Accept · 1v1','Aceptar · 1v1'))+button('decline62',tr('Decline','Rechazar'))+'</div></article>';
+ const rivalry='<h3>'+tr('Rivalries · AI','Rivalidades · IA')+'</h3>'+invite+
+  button('court62-duel1',player+' · 1v1 · '+record[0]+' – '+record[1])+button('court62-duel3',club+' · 3v3 · '+record[2]+' – '+record[3])+
+  button('crew',tr('Public challenges ↗','Retos públicos ↗'))+
+  '<details><summary>'+tr('Private messages · AI','Mensajes privados · IA')+'</summary><p>'+player+' · '+(record[0]>record[1]?tr('You got me. Rematch?','Me ganaste. ¿Revancha?'):tr('My court, my rules.','Mi pista, mis reglas.'))+'</p><p>'+club+' · '+tr('Bring your three.','Trae a tu equipo.')+'</p>'+
+  (r[0]+r[2]||r[4]?'<p>ARC 09 · '+tr('We are scouting your next game.','Observamos tu próximo partido.')+'</p>':'')+'</details>'+
+  button('auto62','Poster → Feed · '+(o.auto62?'ON':'OFF'))+ (o.poster62?button('poster62','▶ '+tr('Replay latest poster','Repetir último póster')):'')+(r[5]?'<article class="post51"><i>★</i><div><b>CTC Highlights</b><p>POSTER × '+r[5]+'</p></div></article>':'');
  const posts=o.feed.map((f,i)=>{
   const buddy=team[(f[2]+i)%2]?.name||'Flash',a=L.read(o,f,me,buddy,opponent(f[4]),lang());
   return '<article class="post51"><i style="background:'+tone[a.icon]+'">'+esc(a.who.replace('@','')[0].toUpperCase())+'</i><div><b>'+esc(a.who)+'</b><p>'+esc(a.text)+'</p><footer><span>♥ '+num(a.likes)+'</span>'+
    (a.done?'<em>'+(a.done===1?tr('You: Thank you all!','Tú: ¡Gracias a todos!'):tr('You: Wait for the next one.','Tú: Esperad al próximo.'))+'</em>':i<3?go('ans-'+i+'-1',tr('Thank you all!','¡Gracias a todos!'))+go('ans-'+i+'-2',tr('Wait for the next one','Esperad al próximo')):'')+'</footer></div></article>'}).join('');
  return '<div class="fans51"><div><b>'+num(o.fans)+'</b><small>'+tr('followers','seguidores')+'</small></div><div><b>#'+L.rank(p)+'</b><small>'+tr('world ranking','ranking mundial')+'</small></div><div><b>'+o.rec[10]+'</b><small>'+tr('wins','victorias')+'</small></div></div>'+
-  (posts?'<p class="tip51">'+tr('A thank you lifts your team. A promise brings more followers and a hungrier rival.','Dar las gracias anima al equipo. Una promesa trae seguidores y un rival con más hambre.')+'</p>'+posts:'<div class="void51"><b>'+tr('Quiet in here','Todo tranquilo')+'</b><p>'+tr('Play a match and people will start talking.','Juega un partido y la gente empezará a hablar.')+'</p>'+button('tour',tr('Go to the match','Ir al partido'),'main51')+'</div>')+
+  rivalry+(posts||r[5]?'<p class="tip51">'+tr('A thank you lifts your team. A promise brings more followers and a hungrier rival.','Dar las gracias anima al equipo. Una promesa trae seguidores y un rival con más hambre.')+'</p>'+posts:'<div class="void51"><b>'+tr('Quiet in here','Todo tranquilo')+'</b><p>'+tr('Play a match and people will start talking.','Juega un partido y la gente empezará a hablar.')+'</p>'+button('tour',tr('Go to the match','Ir al partido'),'main51')+'</div>')+
   '<small class="fic51">'+tr('All accounts in this phone are made up.','Todas las cuentas de este teléfono son inventadas.')+'</small>';
 }
 const ranking=()=>'<h3>'+tr('World ranking','Ranking mundial')+'<small>'+L.rating(p)+' '+tr('points','puntos')+'</small></h3><ol class="rank51">'+L.around(p,S.name||tr('You','Tú')).map((r,i,a)=>(i&&r.pos>a[i-1].pos+1?'<li class="gap51" aria-hidden="true">···</li>':'')+'<li'+(r.me?' class="me" aria-current="true"':'')+'><b>'+r.pos+'</b><span>'+esc(r.name)+'</span><i>'+r.pts+'</i></li>').join('')+'</ol><p class="tip51">'+tr('Career rivals are fictional. Wins, rounds and streaks move you up.','Rivales ficticios. Subes con victorias, rondas nuevas y rachas.')+'</p>';

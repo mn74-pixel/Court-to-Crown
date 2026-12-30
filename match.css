@@ -192,3 +192,11 @@ body .wide57{display:none!important}
  #live51 #stick51.over60{opacity:.26}
  #live51 #power51.over60:not(:active),#live51 #keys51 button.over60:not(:active):not(.down){opacity:.48}
 }
+
+#note51{margin-left:2px}
+@media (orientation:landscape) and (max-height:540px){
+ #say51{left:calc(58px + env(safe-area-inset-left));right:auto;top:calc(9px + env(safe-area-inset-top));bottom:auto;max-width:18%;font-size:11px;line-height:1.15}
+ #keys51 [data-k=main] span{font-size:clamp(10px,2.95vh,13px)}
+}
+
+#live51.poster62 :is(#keys51,#power51,#zone51,#gas51,#stick51,#mo51,#hint51){display:none!important}

@@ -1,0 +1,6 @@
+{
+  "default": {"label":"COURT TO CROWN","tint":"#ffca50"},
+  "1": {"label":"ARC 09","tint":"#63ffde"},
+  "4": {"label":"CTC   /   TRAIN","tint":"#7ddaff"},
+  "9": {"label":"ARC 09","tint":"#ff98ad"}
+}

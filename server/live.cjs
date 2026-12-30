@@ -115,7 +115,7 @@ class Room{
  }
  state(id){
   const captains=this.captains||this.leaders();
-  return {ranked:!!this.fixture,saving:!!this.saving,clubGame:!!this.clubId,quick:!!this.quick,clubs:this.fixture?[this.fixture.left_title,this.fixture.right_title]:captains.map(i=>this.seats[i]?.club||''),code:this.code,id,size:this.size,version:this.version,phase:this.phase,reason:this.reason,hold:this.hold,
+  return {public62:!!this.public62,ranked:!!this.fixture,saving:!!this.saving,clubGame:!!this.clubId,quick:!!this.quick,clubs:this.fixture?[this.fixture.left_title,this.fixture.right_title]:captains.map(i=>this.seats[i]?.club||''),code:this.code,id,size:this.size,version:this.version,phase:this.phase,reason:this.reason,hold:this.hold,
    players:this.seats.map(p=>p&&({name:p.name,av:p.av,ex:p.ex,look:p.look,levels:p.levels,ready:p.ready,vote:p.vote,earned:p.earned})),
    captains,game:this.phase==='ended'?{score:this.game.score}:this.game?.packet()};
  }

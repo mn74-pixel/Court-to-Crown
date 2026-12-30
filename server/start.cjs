@@ -34,6 +34,7 @@ function service(options={}){
  });
  function rpc(req,m){
   const now=Date.now(),{op,code,token}=m;
+  if(op==='list62')return {rooms:Array.from(rooms.values()).filter(r=>r.public62&&r.phase==='lobby'&&r.seats[0]&&now-r.seats[0].last<6000&&r.seats.filter(Boolean).length<2*r.size).slice(0,20).map(r=>({code:r.code,size:r.size,count:r.seats.filter(Boolean).length}))};
   if(op==='create'||op==='join'||op==='quick'){
    const ip=visitor(req,proxied),rate=limits.get(ip)||{time:now,count:0};
    if(++rate.count>45)throw Error('busy');
@@ -54,7 +55,9 @@ function service(options={}){
    const r=op==='create'?new Room(m.size,now):rooms.get(code);
    if(!r||r.quick||r.clubId)throw Error('missing');
    if(op==='create'&&rooms.has(r.code))throw Error('busy');
-   const id=r.join(m,now);rooms.set(r.code,r);
+   if(op==='create'&&m.public62===true&&[1,3].includes(m.size))r.public62=true;
+   if(!!r.public62!==(m.public62===true))throw Error('missing');
+   const id=r.join(r.public62?{name:'Player'+(r.seats.filter(Boolean).length+1),av:[2,1,1,0,1,10],levels:[5,5,5,5]}:m,now);rooms.set(r.code,r);
    return {...r.state(id),token:r.seats[id].token};
   }
   const r=rooms.get(code);if(!r)throw Error('missing');
