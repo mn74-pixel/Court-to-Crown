@@ -164,7 +164,9 @@ const angles={
  deep:(c,k,p,b)=>{const r=Math.max(.5,Math.hypot(p.x,p.z)),x=-p.x/r,z=-p.z/r,s=p.x<0?1:-1;
   if(Math.hypot(b.x-p.x,b.z-p.z)>r*.42&&r>2)return [V(-s*(2.1-.3*k),2.1+.5*k,3.1-.6*k),V(b.x*.35,lerp(b.y,2.9,.5),b.z*.35),50];
   return [V(p.x+x*(1.1+.5*k)-z*s*2.7,1.05+.25*k,p.z+z*(1.1+.5*k)+x*s*2.7),V(p.x+x*.25,1.5+.25*Math.max(0,b.y-1.8),p.z+z*.25),46]}};
-angles.oop=angles.dunk;const lerp=(a,b,k)=>a+(b-a)*k;
+// Track the lob from the opposite baseline.
+angles.oop=(c,k,p,b)=>[V((c.x<0?1:-1)*(3.2-.75*k),1.25+1.25*k,2.5+.7*k),V(.42*b.x,lerp(2.35,b.y,.48),.45*b.z),51];
+const lerp=(a,b,k)=>a+(b-a)*k;
 function startFilm(c){
  const tape=World.live.tape;if(!tape.length||tape[0].elapsed>c.from+.35)return false;
  film={...c,at:Math.max(c.from,tape[0].elapsed),end:Math.min(c.to,tape[tape.length-1].elapsed),shot:tape[tape.length-1]};
@@ -174,7 +176,7 @@ function startFilm(c){
 function stopFilm(){if(!film)return;film=null;root.classList.remove('film');el.film.classList.remove('on');World.live.cut();Beat.fx('whoosh',.7)}
 el.film.onpointerdown=e=>{e.preventDefault();stopFilm()};filmSkip.onclick=e=>{e.stopPropagation();stopFilm()};
 function filmFrame(dt){
- const c=film,span=c.end-c.from,k=clamp((c.at-c.from)/span,0,1);c.at+=dt*(.42+.3*Math.abs(k-.55));
+ const c=film,span=c.end-c.from,k=clamp((c.at-c.from)/span,0,1);c.at+=dt*(.46+.48*Math.min(1,((k-.59)/.34)**2));
  if(c.at>=c.end){stopFilm();return false}
  const v=World.live.between(g,c.at),lens=angles[c.kind==='final'?(c.dunk?'dunk':'deep'):c.kind]||angles.deep;
  World.halfCourt(v,dt,true,null,{calm:false,shot:(g2,ps,ball,shot)=>{const p=ps[c.kind==='block'||c.kind==='ankle'||c.kind==='final'?v.owner:v.owner].g.position;shot(...lens(c,k,p,ball.position))}});
@@ -182,6 +184,23 @@ function filmFrame(dt){
 }
 /* ---- frame ---- */
 const set=(e,k,v)=>{if(e['_'+k]===v)return;e['_'+k]=v;if(k==='t')e.textContent=v;else if(k==='s')e.style.transform=v;else e.classList.toggle(k,v)};
+// Keep tap targets fixed. Fade only the control crossing a player.
+let nextCheck=0;
+function clearSight(){
+ const now=performance.now();if(now<nextCheck)return;nextCheck=now+110;
+ const bounds=stage.getBoundingClientRect();if(bounds.width<=bounds.height)return;
+ const players=[];
+ for(let i=0;i<6;i++)if(!g.out(i)){
+  const a=World.spot(i,1),b=World.spot(i,0);
+  if(a?.seen&&b)players.push({x:a.x+bounds.x,y:a.y+bounds.y,h:Math.abs(b.y-a.y)});
+ }
+ const controls=[el.stick,el.power,...el.keys.children];
+ const boxes=controls.map(e=>e.getBoundingClientRect());
+ controls.forEach((e,i)=>{
+  const r=boxes[i],x=r.x+r.width/2,y=r.y+r.height/2;
+  set(e,'over60',!!r.width&&players.some(p=>Math.abs(p.x-x)<r.width/2+.4*p.h&&Math.abs(p.y-y)<r.height/2+p.h));
+ });
+}
 function draw(dt,close){
  const m=g.meter,mine=g.mine;
  if(side!==role()||!btn('main').firstChild){side=role();dress();held=want=tapped=false}
@@ -234,6 +253,7 @@ function draw(dt,close){
  if(hint>=0&&g.elapsed-hintAt>(hint===0?9:6)){learned|=1<<hint;hint=-1;el.hint.hidden=true}
  if(replays&&!calm()&&!ended)World.live.record(g);
  World.halfCourt(g,dt,close,null,{calm:calm(),shot:ended?finale:undefined,target:role()||g.phase!=='live'?null:g.recipients.length?g.aim():null});
+ clearSight();
 }
 /** after the whistle the lens walks around the best of the winners */
 function finale(v,ps,ball,shot,A){

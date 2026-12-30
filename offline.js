@@ -1,6 +1,6 @@
 // One standalone copy for a cold solo start. Deliberately exclude live requests,
 // personal data and the optional computer vision models.
-const prefix='gc-solo:'+self.registration.scope+':',store=prefix+'59';
+const prefix='gc-solo:'+self.registration.scope+':',store=prefix+'60';
 const home=new URL('./',self.registration.scope).href;
 async function get(path){
  const r=await fetch(new URL(path,home),{cache:'reload'});

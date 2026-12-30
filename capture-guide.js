@@ -22,7 +22,12 @@ function paint(){
   const pts=[],a=active?'#60ffcf':'#ffc35c',r=Math.max(2.1,Math.min(w,h)*.0076);
   for(const i of joints){
    const u=p?.[i],v=prior[i];
-   if(!valid(u)){prior[i]=null;continue}
+   if(!valid(u)){
+    // Only the overlay can coast across a single missing joint.
+    if(v&&t>v.t&&t-v.t<155&&p&&valid(p[11])&&valid(p[23]))pts[i]=v;
+    else prior[i]=null;
+    continue
+   }
    let x=u.x*w,y=u.y*h;
    if(v&&t>v.t&&t-v.t<185&&Math.hypot(x-v.x,y-v.y)<r*10){
     const blend=Math.exp((v.t-t)/61);x+=(v.x-x)*blend;y+=(v.y-y)*blend;
@@ -92,23 +97,41 @@ function frames(video,signal,clock=()=>performance.now()){
 // Retry with a margin around the entire frame if the detector loses its crop.
 // Keep a successful crop stable. Never pass synthetic or cached joints to scoring.
 function recovery(){
- let margin=0,since=null;
+ let margin=0,since=null,box=null,active=null,lastPose=null;
+ // Save only the framing rectangle, never any pose for scoring.
+ function frame(p,t){
+  if(!p||![11,12,23,24].every(i=>valid(p[i])))return;
+  const seen=joints.map(i=>p[i]).filter(valid);
+  if(seen.length<9)return;
+  const xs=seen.map(a=>a.x),ys=seen.map(a=>a.y);
+  const x=Math.min(...xs),y=Math.min(...ys),w=Math.max(...xs)-x,h=Math.max(...ys)-y;
+  const size=Math.max(.68,1.58*w,1.58*h);
+  if(size>.92){box=null;return}
+  const start=a=>Math.min(1-size,Math.max(0,a-size/2));
+  box={x:start(x+w/2),y:start(y+h/2),size,t};
+ }
  return {
-  reset(){margin=0;since=null},
+  reset(){margin=0;since=null;box=active=lastPose=null},
   observe(t,ok){
-   if(ok){since=null;return}
+   if(ok){since=null;frame(lastPose,t);lastPose=null;return}
    since??=t;
-   if(t-since>=420){margin=margin?0:.09;since=t}
+   if(t-since>=(active?150:210)){
+    if(active){active=box=null;margin=0}
+    else if(!margin&&box&&t-box.t<520){active=box}
+    else margin=margin?0:.09;
+    since=t;
+   }
   },
   detect(ctx,source,w,h,model,t){
-   const m=margin,s=1-2*m;
+   const m=margin,s=active?1/active.size:1-2*m;
+   const dx=active?-active.x*s:m,dy=active?-active.y*s:m;
    if(m){ctx.fillStyle='#444';ctx.fillRect(0,0,w,h)}
-   ctx.drawImage(source,w*m,h*m,w*s,h*s);
+   ctx.drawImage(source,w*dx,h*dy,w*s,h*s);
    const p=model.detectForVideo(ctx.canvas,t).landmarks[0];
-   if(!m||!p)return p;
-   return p.map(a=>{
-    const x=(a.x-m)/s,y=(a.y-m)/s;
-    return {...a,x,y,z:a.z/s,visibility:x<0||y<0||x>1||y>1?0:a.visibility};
+   if(!p||(!m&&!active))return lastPose=p;
+   return lastPose=p.map(a=>{
+    const x=(a.x-dx)/s,y=(a.y-dy)/s;
+    return {...a,x,y,z:a.z/s,visibility:a.x<=0||a.x>=1||a.y<=0||a.y>=1||x<0||y<0||x>1||y>1?0:a.visibility};
    });
   }
  };

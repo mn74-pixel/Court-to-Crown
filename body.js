@@ -110,14 +110,14 @@ const laceArt=()=>once.lace||=tex(1024,1024,(c,w,h)=>{
 /* ---------- materials ---------- */
 const std=o=>new T.MeshStandardMaterial({roughness:.8,metalness:0,envMapIntensity:.45,...o});
 function skinMaterial(tone,dark,freckled){
- const m=std({map:picture(dark?'skin-dark':'skin-light'),roughness:dark?.5:.56,envMapIntensity:dark?.62:.42,vertexColors:true});
- m.bumpMap=m.map;m.bumpScale=.0012;m.color.set(tone).multiplyScalar(1/.6);
+ const m=std({map:picture(dark?'skin-dark':'skin-light'),roughness:dark?.59:.65,envMapIntensity:dark?.48:.33,vertexColors:true});
+ m.bumpMap=m.map;m.bumpScale=.0012;m.color.set(tone).multiplyScalar(1/(dark?.64:.71));
  m.onBeforeCompile=s=>{ // light bleeds a little through skin, and it reddens where it does
   if(freckled){ // irregular dots over the nose and cheeks, fixed to the face at rest
    s.vertexShader='varying vec3 vRest;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvRest=position;');
    s.fragmentShader='varying vec3 vRest;\nfloat dots(vec2 p){vec2 c=floor(p);float d=0.;for(int i=-1;i<2;i++)for(int j=-1;j<2;j++){vec2 q=c+vec2(i,j);vec3 r=fract(sin(vec3(dot(q,vec2(127.1,311.7)),dot(q,vec2(269.5,183.3)),dot(q,vec2(419.2,371.9))))*43758.5);d=max(d,step(.42,r.z)*(1.-smoothstep(.12,.17+.16*r.z,length(p-q-r.xy))));}return d;}\n'+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n{float w=smoothstep(.075,.1,vRest.z)*smoothstep(1.566,1.582,vRest.y)*(1.-smoothstep(1.6,1.616,vRest.y))*(1.-smoothstep(.042,.06,abs(vRest.x)));diffuseColor.rgb*=1.-.4*w*dots(vRest.xy*210.)*vec3(.7,1.,1.15);}');
   }
-  s.fragmentShader=s.fragmentShader.replace('#include <lights_fragment_end>','#include <lights_fragment_end>\nreflectedLight.directDiffuse+=diffuseColor.rgb*vec3(.13,.045,.03)*(1.-.55*abs(dot(normal,normalize(vViewPosition))));');
+  s.fragmentShader=s.fragmentShader.replace('#include <lights_fragment_end>','#include <lights_fragment_end>\nreflectedLight.directDiffuse+=diffuseColor.rgb*vec3(.085,.036,.023)*(1.-.55*abs(dot(normal,normalize(vViewPosition))));');
  };
  m.customProgramCacheKey=()=>'skin51'+(freckled?'f':'');
  return m;
@@ -201,15 +201,15 @@ class Rig{
     const mane=add(n,ghost?null:hairy('hair-'+n,new T.Color(hairTone).multiplyScalar(1.28)));this.mane=mane;
    }
   }
-  this.shirtMaterial=ghost||std({map:k.shirt,bumpMap:cloth('shirt'),bumpScale:.011,roughness:.74,side:T.DoubleSide,envMapIntensity:.3});
+  this.shirtMaterial=ghost||std({map:k.shirt,bumpMap:cloth('shirt'),color:0xe9ebef,bumpScale:.008,roughness:.86,side:T.DoubleSide,envMapIntensity:.3});
   add('jersey',this.shirtMaterial);add('piping',std({color:accent,bumpMap:ribs(),bumpScale:.002,side:T.DoubleSide}));
-  add('shorts',std({map:ghost?null:shortsArt(shade(j,.97),pale),bumpMap:cloth('shorts'),bumpScale:.013,roughness:.7,side:T.DoubleSide,envMapIntensity:.3}));
+  add('shorts',std({map:ghost?null:shortsArt(shade(j,.97),pale),bumpMap:cloth('shorts'),color:0xe9ebef,bumpScale:.009,roughness:.85,side:T.DoubleSide,envMapIntensity:.3}));
   const knit=std({color:accent,bumpMap:ribs(),bumpScale:.0022,roughness:.92,envMapIntensity:.2});add('sock',knit);
   const kick=this.kick=ghost?{color:null}:std({color:k.kick,map:shoeArt(),bumpMap:shoeArt(),bumpScale:.002,roughness:.55,side:T.DoubleSide});
   add('shoe',ghost?null:kick);add('collar',ghost?null:kick);
   if(!ghost){
    const lace=std({color:accent,map:laceArt(),transparent:true,alphaTest:.3,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});add('shoe',lace,false);
-   add('sole',std({color:'#f6f3ec',roughness:.6}));
+   add('sole',std({color:'#dedbd2',roughness:.78}));
   }else add('sole',null);
   if(wears.sleeve)add('sleeve',std({color:av[3]===4?'#f2efe9':'#17161a',bumpMap:weave(),bumpScale:.0012,roughness:.6}));if(wears.band&&(!headless||k.bandOnCartoon))add('headband',std({color:accent,bumpMap:ribs(),bumpScale:.002,roughness:.95}));
   if(!ghost){add('bandL',knit);if(!wears.sleeve)add('bandR',knit)}

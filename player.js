@@ -100,12 +100,14 @@ class Player{
  }
  pose(p){
   this.g.footHeight=p.y;
-  const y=p.y,hip=V(0,.95-p.c+y,0),turn=E(p.l,p.tw||0,p.roll||0),tq=new T.Quaternion().setFromEuler(turn),legs=[],arms=[];
+  // Shift weight onto the planted foot. Keep ball targets in player space.
+  const load=clamp((p.fR[1]-p.fL[1])*.24,-.036,.036)*clamp(1-p.y*8,0,1);
+  const y=p.y,hip=V(load,.95-p.c+y,0),turn=E(p.l,p.tw||0,p.roll||0),tq=new T.Quaternion().setFromEuler(turn),legs=[],arms=[];
   this.torso.position.copy(hip);this.torso.quaternion.copy(tq);
   this.head.rotation.set(-p.l*.8+(p.nod||0),p.turn||0,-.54*(p.roll||0));
   const crossed=p.hL[0]<0&&p.hR[0]>0;
   for(let i=0;i<2;i++){
-   const s=i?-1:1,f=i?p.fR:p.fL,a=V(s*.1,hip.y-.02,0),an=V(f[0],f[1]+y*.92+.1,f[2]-y*.25),k=Body.knee(a,an,.43,.43,V(s*.22,0,1)),pitch=clamp(y*1.4+f[1]*2.1,0,.54);
+   const s=i?-1:1,f=i?p.fR:p.fL,a=V(load+s*.1,hip.y-.02,0),an=V(f[0],f[1]+y*.92+.1,f[2]-y*.25),k=Body.knee(a,an,.43,.43,V(s*.22+(an.x-a.x)*.65,0,1)),pitch=clamp(y*1.4+f[1]*(2.1-clamp(f[2],-.3,.3)*3),0,.54);
    // The foot turns about its ball: the heel lifts, the toes stay where they push off.
    const foot=new T.Quaternion().setFromEuler(E(pitch,s*.15,0)),sole=V(an.x,an.y-.1,an.z);
    legs.push({a,kn:k.at,pole:k.pole,an,sole,foot});this.foot[i].position.copy(sole);this.foot[i].quaternion.copy(foot);this.foot[i].rotation.y=s*.15;

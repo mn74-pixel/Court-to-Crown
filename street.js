@@ -405,7 +405,13 @@ class Match extends Tour.Game{
   this.push(f,d>.02?dx/d*want:0,d>.02?dz/d*want:0,dt,grip);
  }
  push(f,vx,vz,dt,grip){
-  const ax=vx-f.vx,az=vz-f.vz,l=Math.hypot(ax,az),m=grip*dt;
+  // Airborne players carry takeoff velocity. Regain traction during landing.
+  const air=f.leap>.032&&f.leap<.556,land=f.leap>=.556&&f.leap<.74;
+  const speed=Math.hypot(f.vx,f.vz),dot=f.vx*vx+f.vz*vz;
+  const braking=dot<0||(!vx&&!vz);
+  const traction=air?.14:land?.55+2.44*(f.leap-.556):1;
+  const ax=vx-f.vx,az=vz-f.vz,l=Math.hypot(ax,az);
+  const m=grip*dt*traction*(braking?1+.13*Math.min(1,speed/4):1);
   if(l>m){f.vx+=ax/l*m;f.vz+=az/l*m}else{f.vx=vx;f.vz=vz}
  }
  top(f){const c=this.cast[f.i],us=f.i<3;return (3.75+1.25*c.speed)*(.8+.2*Math.min(1,f.gas/45))*(this.hot[us?0:1]>0?1.1:1)*this.sky.run}
@@ -417,7 +423,12 @@ class Match extends Tour.Game{
    if(f.stun>0){this.push(f,0,0,dt,f.fall?5:9);continue}
    if(f.i>=off&&f.i<off+3)this.attackMove(f,h,dt,air);else this.guardMove(f,h,dt,air);
   }
-  for(const f of F)if(!this.out(f.i)){f.x=clamp(f.x+f.vx*dt,-WIDE,WIDE);f.z=clamp(f.z+f.vz*dt,BACK,DEEP)}
+  for(const f of F)if(!this.out(f.i)){
+   const x=f.x+f.vx*dt,z=f.z+f.vz*dt;
+   f.x=clamp(x,-WIDE,WIDE);f.z=clamp(z,BACK,DEEP);
+   if(x!==f.x)f.vx=0;
+   if(z!==f.z)f.vz=0;
+  }
   this.bodies(h,air);
   for(const f of F){
    // Shoulders: the ball looks at the rim, guards look at their man, everyone else at the ball when standing.

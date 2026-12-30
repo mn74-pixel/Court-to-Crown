@@ -65,9 +65,9 @@ function roll(){
  World.room.leave();document.body.classList.add('film51');const info=g.stage51,s=star(),c=g.cast[s];
  const trait=Object.keys(TRAIT).reduce((a,k)=>(c[k]||0)>(c[a]||0)?k:a,'iq');
  film={at:0,cut:-1,shots:[
-  {for:2.2,small:info.chapter!=null?tr(...CHAPTERS[info.chapter]):tr('Tonight','Hoy'),big:info.place,see:(k,ps)=>[[mix(3.4,1.5,k),mix(5.2,2.1,k),mix(15.5,12.6,k)],[0,mix(.9,1.5,k),3],54]},
-  {for:2,small:tr('Watch out for','Cuidado con')+' · '+tr(...TRAIT[trait]),big:c.name,see:(k,ps)=>face(ps[s].g,mix(-.75,-.35,k),mix(2.15,1.75,k),mix(1.05,1.5,k)),who:s},
-  {for:2,small:info.us,big:S.name||tr('You','Tú'),see:(k,ps)=>face(ps[0].g,mix(.8,.3,k),mix(2.4,1.8,k),mix(.8,1.42,k)),who:0}
+  {for:1.55,small:info.chapter!=null?tr(...CHAPTERS[info.chapter]):tr('Tonight','Hoy'),big:info.place,see:(k,ps)=>[[mix(3.6,1.8,k),mix(4.6,2.45,k),mix(15.5,12.6,k)],[0,mix(.9,1.5,k),3],54]},
+  {for:1.35,small:tr('Watch out for','Cuidado con')+' · '+tr(...TRAIT[trait]),big:c.name,see:(k,ps)=>face(ps[s].g,mix(-.75,-.35,k),mix(2.15,1.75,k),mix(1.05,1.5,k)),who:s},
+  {for:1.35,small:info.us,big:S.name||tr('You','Tú'),see:(k,ps)=>face(ps[0].g,mix(.8,.3,k),mix(2.4,1.8,k),mix(1.08,1.48,k)),who:0}
  ]};
  root.innerHTML='<div class="title51"><small></small><b></b></div><button type="button" class="next51">'+tr('Skip','Saltar')+'</button>';root.className='film';Beat.cheer('yes',.7);
 }
@@ -79,7 +79,7 @@ function frame(dt){
   if(n>=film.shots.length){close();return}
   const s=film.shots[n];
   if(n!==film.cut){film.cut=n;const box=root.querySelector('.title51');box.children[0].textContent=s.small;box.children[1].textContent=s.big;box.style.animation='none';void box.offsetWidth;box.style.animation='';Beat.fx('whoosh',.5)}
-  g.elapsed+=dt;
+  // The introduction must not consume game time.
   World.halfCourt(g,dt,true,null,{calm:false,star:s.who,shot:(x,ps,ball,shot)=>{const [e,l,f]=s.see(ease(clamp(u/s.for,0,1)),ps);shot(new THREE.Vector3(...e),new THREE.Vector3(...l),f)}});
   return;
  }

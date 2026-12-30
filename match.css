@@ -166,3 +166,29 @@ body .wide57{display:none!important}
 #turn57 small{display:block;color:#a8bed3;font:600 14px/1.2 Barlow,sans-serif;margin:0 0 12px}
 #turn57 p{margin-bottom:6px}
 @media(max-height:350px){#turn57 small{margin-bottom:5px}}
+
+/* Keep the middle of a wide court clear, including on short phones. */
+@media (orientation:landscape){
+ #live51 #hint51,#live51 #power51 em{display:none}
+ #live51{--edge60:calc(env(safe-area-inset-right) + clamp(9px,2vw,24px));--base60:calc(env(safe-area-inset-bottom) + 10px);--key60:clamp(46px,13.8vh,64px)}
+ #keys51{right:var(--edge60);bottom:var(--base60);width:calc(2.42 * var(--key60) + 9px);height:calc(2.42 * var(--key60) + 9px)}
+ #keys51 button,#keys51.few [data-k=move]{width:var(--key60);height:var(--key60);font-size:clamp(10px,2.9vh,12px);background-color:#0b1937b8}
+ #keys51 button svg{width:clamp(18px,5.6vh,25px);height:clamp(18px,5.6vh,25px)}
+ #keys51 [data-k=main]{width:calc(1.38 * var(--key60));height:calc(1.38 * var(--key60));font-size:14px;opacity:.93}
+ #keys51 [data-k=move]{left:0;right:auto;bottom:0}
+ #keys51 [data-k=pass]{left:0;right:auto;bottom:calc(var(--key60) + 8px)}
+ #keys51 [data-k=pick]{right:0;bottom:calc(1.38 * var(--key60) + 8px)}
+ #power51{right:calc(var(--edge60) + 1.42 * var(--key60) + 9px);bottom:calc(var(--base60) + 2 * var(--key60) + 16px);width:var(--key60);height:var(--key60)}
+ #power51 span{width:80%;height:80%}
+ #zone51{width:36%;height:70%}
+ #stick51:not(.on){transform-origin:bottom left;transform:scale(.82)}
+ #gas51{width:92px}
+ .street51 #switch3{top:calc(9px + env(safe-area-inset-top));left:calc(12px + env(safe-area-inset-left));bottom:auto;transform:none;width:46px;font-size:0;padding:0;gap:0;justify-content:center}
+ #say51{top:auto;bottom:var(--base60);max-width:38%;font-size:12px}
+ #big51{font-size:clamp(20px,5vh,32px);top:16%}
+}
+@media (orientation:landscape){
+ #live51 :is(#stick51,#power51,#keys51 button){transition:opacity .12s}
+ #live51 #stick51.over60{opacity:.26}
+ #live51 #power51.over60:not(:active),#live51 #keys51 button.over60:not(:active):not(.down){opacity:.48}
+}

@@ -12,10 +12,12 @@
   const phase=angle+(side<0?Math.PI:0);
   const lift=Math.max(0,Math.cos(phase)),forward=speed*Math.sin(phase);
   const lateral=Math.sin(heading),longitudinal=Math.cos(heading);
-  const stride=forward*.315;
+  // Flatten velocity through the planted half of the stride.
+  const stride=forward*(.315-.044*Math.cos(phase)**2);
+  const recovery=1-.29*Math.sin(phase);
   // A short shuffle stays wide. The trailing foot lifts instead of crossing.
   return [side*(.205+.042*lateral*lateral)+stride*lateral*.44,
-   speed*lift*lift*(.085+.083*Math.abs(longitudinal)),
+   speed*lift*lift*recovery*(.085+.083*Math.abs(longitudinal)),
    .064*side+stride*longitudinal];
  }
  function dribble(p){

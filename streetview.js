@@ -50,7 +50,7 @@ function frame(g,dt,opt={}){
   const p=ps[i],b=p.g,o=F[i];if(g.out(i)){b.visible=p.onCourt=false;continue}
   const guard=i>=def&&i<def+3,mine=i===owner,mark=guard&&i===g.onBall.i;b.visible=true;p.onCourt=true;
   const pace=Math.hypot(o.vx,o.vz),run=clamp((pace-.5)/3.6,0,1),head=Math.atan2(o.vx,o.vz)-o.a;
-  p.stride=(p.stride||0)+Math.min(.85,pace*dt)*3.2;
+  p.stride=(p.stride||0)+Math.min(.85,pace*dt)*3.2*(o.leap>.032&&o.leap<.556?.16:1);
   const reaction=air&&f.scored,happy=reaction&&f.ok===(i>=off&&i<off+3),blink=!calm&&(t+i*.69)%(3.3+i*.18)<.1;
   p.mood(reaction?happy?'win':'miss':air&&(mine||mark)?'flight':blink?'blink':mine||mark?'focus':'neutral');
   b.position.set(o.x,0,o.z);b.rotation.y=o.a;
@@ -82,8 +82,8 @@ function frame(g,dt,opt={}){
    continue;
   }
   const walk=run*Math.sin(p.stride),leap=CourtMotion.jump(o.leap>=0?o.leap:-1),jump=leap.height/.337;
-  let pose={...P.idle,c:(guard&&g.phase==='live'?.2:.1)+.02*Math.sin(t*4.6+i)+run*.036*Math.cos(2*p.stride)-jump*.1+leap.bend,l:(guard?.13:.12)+run*.12,y:leap.height,
-   tw:.15*walk,roll:-.1*run*Math.sin(head),fL:CourtMotion.step(p.stride,run,head,1),fR:CourtMotion.step(p.stride,run,head,-1),
+  let pose={...P.idle,c:(guard&&g.phase==='live'?.2:.1)+.02*Math.sin(t*4.6+i)+run*.036*Math.cos(2*p.stride)-jump*.1+leap.bend,l:(guard?.13:.12)+run*(.05+.075*Math.cos(head))+.33*leap.bend,y:leap.height,
+   tw:.15*walk*Math.cos(head),roll:-.1*run*Math.sin(head),fL:CourtMotion.step(p.stride,run,head,1),fR:CourtMotion.step(p.stride,run,head,-1),
    hR:[-.36,1.08-.16*walk,.24+.2*walk],hL:[.36,1.08+.16*walk,.24-.2*walk]};
   if(guard&&g.phase==='live'){
    const near=clamp(1.6-Math.hypot(o.x-g.holder.x,o.z-g.holder.z),0,1);
@@ -199,6 +199,9 @@ function camera(g,dt,opt,ps,ball,{air,u,dunk,layup,calm,owner}){
  const fx=air?lerp(h.x,b.x*.35,clamp(u*1.15,0,1)*.88):h.x,fz=air?lerp(h.z,Math.min(h.z,3.2),clamp(u,0,1)*(calm?.2:.5)):h.z;
  // A phone held upright is narrow: there the lens follows sideways much closer, so the ball never leaves the picture.
  const high=!opt.close,n=clamp((1.15-A)/.5,0,1),E=V(fx*(high?lerp(.42,.8,n):lerp(.62,.9,n)),high?6.1:3.75,fz+(high?7.6:5.9)),L=V(fx*(high?lerp(.3,.48,n):lerp(.44,.56,n)),high?.7:1.5,fz-(high?3.6:3.4));
+ // Give the wings more room above the thumb controls on wide screens.
+ const wide=clamp((A-1.1)/.55,0,1);
+ E.z+=wide*(high?1.15:.88);L.y-=wide*.25;
  if(back)L.y+=.1;if(L.z<-.4)L.z=-.4;
  const want=clamp(2*Math.atan(Math.tan((high?.4:.37))/Math.max(.3,A))*180/Math.PI,high?44:48,high?74:78);
  if(!eye||wasSeq<0){eye=E.clone();look=L.clone();fov=want}
