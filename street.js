@@ -85,7 +85,7 @@ class Match extends Tour.Game{
   this.loose=(how==='clear'||how==='board')&&this.phase==='air'?this.flight:null;
   this.sequence++;this.attack=side;this.how=how;this.stolen=false;this.sc=12;this.open=0;this.drive=0;this.assist=false;this.feed=null;
   this.jump=-1;this.read=0;this.side=this.rng()<.5?-1:1;this.flight=null;this.posTime=0;this.lastPass=null;this.meter=null;this.pick=null;this.lane=0;
-  this.man=[0,1,2];this.throughLegs=false;this.wind=0;this.fake=0;this.idle=0;this.cool=0;this.brain=null;this.fooled=0;
+  this.helpIndex=-1;this.man=[0,1,2];this.throughLegs=false;this.wind=0;this.fake=0;this.idle=0;this.cool=0;this.brain=null;this.fooled=0;
   if(how==='board'){
    this.shooter=from!=null?from%3:0;this.drive=1;
   }else{
@@ -417,6 +417,7 @@ class Match extends Tour.Game{
  top(f){const c=this.cast[f.i],us=f.i<3;return (3.75+1.25*c.speed)*(.8+.2*Math.min(1,f.gas/45))*(this.hot[us?0:1]>0?1.1:1)*this.sky.run}
  move(dt){
   const F=this.floor,off=this.off,def=this.def,air=this.phase==='air',h=F[this.owner],still=this.phase==='check'||this.done;
+  this.helpIndex=this.readDrive(h);
   for(const f of F){
    if(this.out(f.i))continue;
    if(still){this.push(f,0,0,dt,30);continue}
@@ -503,6 +504,22 @@ class Match extends Tour.Game{
  }
  crashers(s,p){return [0,1,2].map(j=>this.floor[s+j]).sort((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)-Math.hypot(b.x-p.x,b.z-p.z))}
  crash(f,p){return this.crashers(f.i<3?0:3,p).indexOf(f)}
+ // One weak-side helper per drive. Prefer leaving the least dangerous
+ // shooter, keep a cutter covered, and avoid swapping jobs every frame.
+ readDrive(h){
+  if(this.phase!=='live'||this.network&&this.size===1)return -1;
+  const g=this.onBall,r=Math.hypot(h.x,h.z);
+  if(r>5||g.stun<=0&&Math.hypot(g.x,g.z)<r-.15&&far(g,h)<1.9)return -1;
+  let best=-1,cost=Infinity;
+  for(let n=0;n<3;n++){
+   const f=this.floor[this.def+n],m=this.floor[this.off+this.man[n]];
+   if(f===g||m===h||f.stun>0||f.leap>=0||this.out(f.i)||this.out(m.i))continue;
+   const risk=m.task==='cut'||m.task==='roll'?2.4:this.cast[m.i].shoot*1.35;
+   const value=far(f,h)+risk-.85*this.cast[f.i].iq-(this.helpIndex===f.i?.72:0);
+   if(value<cost){best=f.i;cost=value}
+  }
+  return best;
+ }
  guardMove(f,h,dt,air){
   const us=f.i<3||this.network,top=this.top(f)*(us?.98:.9+.12*this.diff),j=this.man[f.i-this.def],m=this.floor[this.off+j],[sx,sz]=this.stickOf(f.i)||[0,0],push=Math.hypot(sx,sz);
   if(push>.14&&(this.phase==='live'||this.phase==='pass'||air)){const k=Math.min(1,push)/push*(f.leap>=0&&this.network?.45:1);this.push(f,sx*k*top*1.02,sz*k*top*1.02,dt,17);return}
@@ -516,6 +533,13 @@ class Match extends Tour.Game{
    if(n<2)this.seek(f,clamp(p.x,-6,6)-(n?.6:0),clamp(p.z,.3,7)-.25,top,dt);else this.seek(f,0,2.6,top*.7,dt);return;
   }
   const k=this.attack||this.network?null:this.know,d=Math.hypot(m.x,m.z)||1;
+  // Close out only after seeing the pass. Brake short of the receiver
+  // so a pump fake can still beat an overcommitted defender.
+  if(!this.network&&this.phase==='pass'&&this.lastPass?.to===j&&this.time>.19-.11*this.cast[f.i].iq){
+   const {x,z}=this.lastPass.goal,l=Math.hypot(x,z)||1;
+   const gap=Math.min(l*.55,this.lastPass.lob?.44:.82);
+   this.seek(f,x-x/l*gap,z-z/l*gap,top,dt,14);return;
+  }
   if(m===h){
    // What the guard sees is a moment old. A quicker mind and quicker feet shorten that moment.
    const lag=clamp((us?.17:.3-.1*this.diff-.1*this.cast[f.i].iq)+(f.late||0),.07,.7),s=f.seen||=[h.x,h.z,0,0],q=1-Math.exp(-dt/lag);
@@ -530,26 +554,56 @@ class Match extends Tour.Game{
    return;
   }
   // Away from the ball: between man and rim, a step toward the ball, and into the paint when a drive gets through.
-  const g=this.onBall,beaten=Math.hypot(h.x,h.z)<5&&(g.stun>0||Math.hypot(g.x,g.z)>Math.hypot(h.x,h.z)-.15);
-  const helper=beaten&&[0,1,2].map(n=>this.floor[this.def+n]).filter(o=>o!==g).sort((a,b)=>far(a,h)-far(b,h))[0]===f;
-  if(helper){const l=Math.hypot(h.x,h.z)||1,gap=Math.min(1.1,l*.45);this.seek(f,h.x-h.x/l*gap,h.z-h.z/l*gap,top*(this.attack||this.network?.86:.8+.2*this.foe.iq),dt,11);
+  const helper=this.helpIndex===f.i;
+  if(helper){
+   const l=Math.hypot(h.x,h.z)||1,gap=Math.min(1.1,l*.45);
+   const lead=.08+.09*this.cast[f.i].iq;
+   this.seek(f,h.x-h.x/l*gap+lead*h.vx,Math.max(.15,h.z-h.z/l*gap+lead*h.vz),top*(us?.86:.8+.2*this.foe.iq),dt,11);
    if(!this.network&&this.meter&&f.leap<0&&this.meter.kind==='rim'&&far(f,h)<1.5&&!f.up){f.up=true;if(this.rng()<.35)f.leap=0}return}
   f.up=false;
   let sag=1.25+(k?.95*k.pack-.4*k.press:.35)+(d>6.5?.35:0);const cutter=m.task==='cut'||m.task==='roll';if(cutter)sag=.55+(f.late||0);
   const bx=(h.x-m.x),bz=(h.z-m.z),bl=Math.hypot(bx,bz)||1,deny=cutter?.2:.55+(k?.5*k.deny:.1);
-  this.seek(f,m.x-m.x/d*sag+bx/bl*deny,m.z-m.z/d*sag+bz/bl*deny,top*(cutter?.93:.9),dt,10);
+  // Split the two passing lanes when a teammate rotates to the basket.
+  const weak=this.helpIndex>=0?this.floor[this.off+this.man[this.helpIndex-this.def]]:null;
+  const split=weak&&!cutter?Math.min(.33,1.35/Math.max(1,far(m,weak))):0;
+  this.seek(f,m.x-m.x/d*sag+bx/bl*deny+(weak?(weak.x-m.x)*split:0),m.z-m.z/d*sag+bz/bl*deny+(weak?(weak.z-m.z)*split:0),top*(cutter?.93:.9),dt,10);
  }
  bodies(h,air){
   const F=this.floor;
-  for(let n=0;n<2;n++)for(let i=0;i<6;i++)for(let j=i+1;j<6;j++){
-   if(this.out(i)||this.out(j))continue;
-   const a=F[i],b=F[j];let dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz);const min=.64;
-   if(d>=min)continue;if(d<1e-4){dx=1;dz=0;d=1e-4}
-   const push=(min-d)/d,firm=f=>f===h&&(air||this.meter)?9:this.pick?.who===f.i&&this.pick.at?30:f.stun>0?.4:f===h?1:this.cast[f.i].guard*1.2+.7+(this.scheme.id==='physical'&&f.i>2?.5:0);
-   const wa=firm(a),wb=firm(b),k=wb/(wa+wb);
-   a.x-=dx*push*k;a.z-=dz*push*k;b.x+=dx*push*(1-k);b.z+=dz*push*(1-k);
-   // Contact costs speed.
-   const nx=dx/d,nz=dz/d,v=(a.vx-b.vx)*nx+(a.vz-b.vz)*nz;if(v>0){a.vx-=nx*v*k*.8;a.vz-=nz*v*k*.8;b.vx+=nx*v*(1-k)*.8;b.vz+=nz*v*(1-k)*.8}
+  const firm=f=>{
+   if(this.pick?.who===f.i&&this.pick.at)return 24;
+   if(f===h&&(air||this.meter))return 8;
+   if(f.stun>0)return .48;
+   const c=this.cast[f.i],planted=f.leap<0&&Math.hypot(f.vx,f.vz)<.85;
+   return (.74+.46*c.board+.35*c.guard)*(planted?1.32:1)*(this.scheme.id==='physical'&&f.i>2&&!this.network?1.18:1);
+  };
+  for(let n=0;n<4;n++){
+   let touching=false;
+   for(let i=0;i<6;i++)for(let j=i+1;j<6;j++){
+    if(this.out(i)||this.out(j))continue;
+    const a=F[i],b=F[j],dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz);
+    if(d>=.64-1e-7)continue;
+    touching=true;
+    // At identical centres use a unit normal pointing along the free axis.
+    const edge=Math.abs(a.x)>WIDE-.64;
+    const nx=d>1e-6?dx/d:edge?0:1,nz=d>1e-6?dz/d:edge?1:0;
+    const wa=firm(a),wb=firm(b),k=wb/(wa+wb),push=.64-d;
+    const shift=(o,t)=>{
+     const x=o.x,z=o.z;
+     o.x=clamp(x+t*nx,-WIDE,WIDE);o.z=clamp(z+t*nz,BACK,DEEP);
+     return (o.x-x)*nx+(o.z-z)*nz;
+    };
+    const moved=-shift(a,-push*k),rest=push-moved;
+    const left=rest-shift(b,rest);if(left>1e-7)shift(a,-left);
+    // Inelastic normal impulse with limited tangential friction. Preserve
+    // sliding around a screen and never pull separating players together.
+    const vx=a.vx-b.vx,vz=a.vz-b.vz,v=vx*nx+vz*nz;
+    if(v<=0)continue;
+    const drag=clamp(vz*nx-vx*nz,-.16*v,.16*v);
+    const x=nx*v-nz*drag,z=nz*v+nx*drag;
+    a.vx-=x*k;a.vz-=z*k;b.vx+=x*(1-k);b.vz+=z*(1-k);
+   }
+   if(!touching)break;
   }
  }
  // ---- the other team with the ball ----------------------------------------------------------------------------------

@@ -129,6 +129,39 @@ function frame(g,dt,opt={}){
    const k=ease(clamp((u-1.05)/.25,0,1));pose=mix(pose,happy?P.win:P.nah,k*.9);
   }
   if(g.done){pose=mix(pose,(g.score[0]>g.score[1])===(i<3)?P.win:P.nah,ease(clamp(g.time/.4,0,1)))}
+  // Use the same positions and velocities in live play and on tape.
+  // Never move the dribbling hand or change the ball's path for contact.
+  if(!calm&&!g.done&&!air&&o.stun<=0&&o.leap<0&&g.phase==='live'){
+   const ca=Math.cos(o.a),sa=Math.sin(o.a),rival=guard?off:def;
+   let near=null,gap=.96;
+   for(let j=rival;j<rival+3;j++){
+    if(g.out(j))continue;
+    const d=Math.hypot(F[j].x-o.x,F[j].z-o.z);
+    if(d<gap){gap=d;near=F[j]}
+   }
+   if(near){
+    const dx=(near.x-o.x)/Math.max(.05,gap),dz=(near.z-o.z)/Math.max(.05,gap);
+    const side=dx*ca-dz*sa,front=dx*sa+dz*ca;
+    const slide=Math.min(1,Math.hypot(o.vx-near.vx,o.vz-near.vz)/4);
+    const brace=ease(clamp((.96-gap)/.32,0,1))*(.62+.38*slide);
+    pose.c+=.076*brace;pose.l-=.087*brace*front;
+    pose.roll=(pose.roll||0)+.12*side*brace;
+    pose.tw=(pose.tw||0)+.14*side*front*brace;
+    if(guard&&!o.reach){
+     const key=side>0?'hL':'hR',hand=pose[key];
+     pose[key]=[hand[0]*(1-.32*brace),hand[1]+.17*brace,hand[2]+.09*brace];
+    }
+   }
+   if(guard&&!mark){
+    const dx=g.holder.x-o.x,dz=g.holder.z-o.z;
+    pose.turn=clamp(Math.atan2(dx*ca-dz*sa,dx*sa+dz*ca),-.64,.64);
+   }
+   if(guard&&run>.05){
+    const shuffle=Math.abs(Math.sin(head))*run;
+    pose.c+=.045*shuffle;pose.roll-=.035*shuffle*Math.sin(head);
+    pose.tw=(pose.tw||0)-.085*shuffle*Math.sin(p.stride);
+   }
+  }
   const tired=clamp(1-o.gas/60,0,1);if(!calm){const br=Math.sin(t*(4+3*tired)+i);p.shirt.scale.x=1+.012*br+.02*tired*br;pose.l+=.05*tired}
   p.pose(pose);
  }

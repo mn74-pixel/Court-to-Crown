@@ -20,3 +20,32 @@ assert(g.done);Legend.finish(p,g,20800);
 assert.equal(l.hist.length,1);assert.deepEqual(Tour.load(JSON.parse(JSON.stringify(p))).legend,l);
 assert(!Legend.plus(p));p.round=30;assert(Legend.plus(p));assert.equal(l.loop,1);assert.equal(p.round,0);
 console.log('Air passes, signing, tree, career save and NG+ OK');
+
+// Zero-distance contact and pinned sideline must not launch either player.
+{
+ const game=new Street.Match(Tour.load({}),0,Rival.seeded(5));
+ game.newPoss(0,'live');
+ const F=game.floor,a=F[0],b=F[3];
+ F.forEach((f,i)=>Object.assign(f,{x:i*2-5,z:8,vx:0,vz:0}));
+ for(const [x,z] of [[0,2],[7.1,10.4],[-7.1,-.9],[7.1,1]]){
+  Object.assign(a,{x,z,vx:2,vz:1});Object.assign(b,{x,z,vx:-2,vz:-1});
+  game.bodies(a,false);
+  assert(Math.abs(Math.hypot(a.x-b.x,a.z-b.z)-.64)<1e-6);
+  for(const f of [a,b]){
+   assert(Math.abs(f.x)<=7.1&&f.z>=-.9&&f.z<=10.4);
+   assert(Math.hypot(f.x-x,f.z-z)<=.640001);
+   assert(Math.hypot(f.vx,f.vz)<=2.24);
+  }
+ }
+ Object.assign(a,{x:0,z:2,vx:-1,vz:0});Object.assign(b,{x:.61,z:2,vx:1,vz:0});
+ game.bodies(a,false);assert.deepEqual([a.vx,b.vx],[-1,1]);
+ Object.assign(game.holder,{x:0,z:3});Object.assign(game.onBall,{x:0,z:2});
+ assert.equal(game.readDrive(game.holder),-1);
+ game.onBall.z=4;
+ const free=F.slice(3).filter(f=>f!==game.onBall);
+ free.forEach((f,i)=>Object.assign(f,{x:i?2:-2,z:3,leap:-1,stun:0}));
+ F[game.man[free[0].i-3]].task='cut';
+ F[game.man[free[1].i-3]].task='spot';
+ assert.equal(game.readDrive(game.holder),free[1].i);
+ game.phase='pass';assert.equal(game.readDrive(game.holder),-1);
+}
