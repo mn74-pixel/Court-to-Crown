@@ -32,3 +32,7 @@ for(let i=0;i<1000;i++){
  }
 }
 console.log('PASS 1000 team pairs, 10 codes, player rows, missed clock, cup, limits, corrupt data');
+for(const code of [L.teamCode(L.demo(0)),L.playerCode(L.demo(0).f[0])]){
+ assert(code.startsWith('CTC'));
+ assert.deepEqual(L.parse(code.replace(/^CTC/,'GC')),L.parse(code));
+}

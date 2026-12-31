@@ -17,7 +17,7 @@ window.GhostStudio=({$,tr,esc,S,p,go,resize,lost})=>{
  function page(title,body,live=false){
   leave();screen=title;
   dlg.className=live?'inplay':'';
-  dlg.innerHTML='<div class="s43wrap"><div class="s43nav">'+b(title==='AFTER HOURS'?'exit':'home',title==='AFTER HOURS'?'‹ GC':'‹')+'<h2 id="title43">'+esc(title)+'</h2>'+b('exit','×')+'</div><div class="s43body">'+body+
+  dlg.innerHTML='<div class="s43wrap"><div class="s43nav">'+b(title==='AFTER HOURS'?'exit':'home',title==='AFTER HOURS'?'‹ CTC':'‹')+'<h2 id="title43">'+esc(title)+'</h2>'+b('exit','×')+'</div><div class="s43body">'+body+
    '<p role="status" id="msg43">'+(book.local?'':tr('Device storage is full. New plays may not be saved.','Almacenamiento lleno. Puede que no se guarden las jugadas.'))+'</p></div></div>';
   if(!dlg.open)dlg.showModal();
   dlg.scrollTop=0;dlg.querySelector('.s43body').scrollTop=0;
@@ -31,7 +31,7 @@ window.GhostStudio=({$,tr,esc,S,p,go,resize,lost})=>{
   return {...P.blank(),gear:d.gear.slice(),court:(design||d.court).slice(),title:safe(title||d.tag||S.name),team:[book.self()]};
  }
  const hero='<svg viewBox="0 0 220 166" aria-hidden="true"><g fill="none" stroke="#113834" stroke-width="2"><circle cx="130" cy="88" r="95"/><circle cx="130" cy="88" r="81"/><circle cx="130" cy="88" r="69"/></g><g transform="rotate(-27 131 88)" stroke="#101c29" stroke-width="5" fill="#ff6741"><circle cx="131" cy="88" r="63"/><path d="M68 88h126 M131 25v126 M91 38q47 50 0 100 M171 38q-47 50 0 100" fill="none"/></g><path fill="#fff6dc" d="M42 20l5 14 15 4-15 5-5 15-5-15-14-5 14-4zM185 119l4 10 10 4-10 4-4 11-4-11-11-4 11-4z"/></svg>';
- const card=()=>'<button class="launch43" data-do="studio43"><span>AFTER HOURS<small>PASS IT ON  /  GHOST DNA  /  TV</small></span><b>↗</b></button>';
+ const card=()=>'<button class="launch43" data-do="studio43"><span>AFTER HOURS<small>PASS IT ON  /  PLAYER DNA  /  TV</small></span><b>↗</b></button>';
  const kit=(title,desc,action)=>b(action,'<strong>'+title+'</strong><small>'+desc+'</small>','tile');
  const hint=()=>d.tip?'<aside>'+tr('One play. Seven seconds. Pass by link or finish solo. Hit gold to shoot.','Una jugada. Siete segundos. Pasa con un enlace o termina solo. Tira en dorado.')+b('dismiss','×')+'</aside>':'';
  function home(){
@@ -40,10 +40,10 @@ window.GhostStudio=({$,tr,esc,S,p,go,resize,lost})=>{
   page('AFTER HOURS','<div class="s43hero">'+hero+'<small>COURT TO CROWN &nbsp; / &nbsp; 03</small><h2>PASS<br>IT ON</h2><b>05 : 06 &nbsp; / &nbsp; 7.0 s</b></div>'+
    hint()+'<div class="s43pair">'+b('relay',tr('Start a chain','Empezar cadena'),'mint')+b('solo',tr('Play solo','Jugar solo'))+'</div>'+
    '<div class="s43grid">'+
-   kit('BREAK MY GHOST',tr('Create or defend','Crear o defender'),'ghost')+
-   kit('GHOST DNA',tr('My movement','Mis gestos'),'dna')+
+   kit('BEAT MY PLAY',tr('Create or defend','Crear o defender'),'ghost')+
+   kit('PLAYER DNA',tr('My movement','Mis gestos'),'dna')+
    kit('MY COURT',tr('Level ','Nivel ')+(book.level()+1)+' / 7','court')+
-   kit('GHOST RIVAL','KING  ·  '+d.wins+' : '+d.losses,'rival')+
+   kit('CROWN RIVAL','KING  ·  '+d.wins+' : '+d.losses,'rival')+
    kit('BASKETBALL IQ',tr('Read the floor','Lee el juego'),'brain')+
    kit('REAL COURT',tr('Shot map','Mapa de tiro'),'range')+
    kit('CLUB HOUSE',tr('Weekly goals','Metas semanales'),'hq')+
@@ -57,7 +57,7 @@ window.GhostStudio=({$,tr,esc,S,p,go,resize,lost})=>{
   invite=r||null;
   if(!invite)return home();
   const t=invite.tape,k=invite.kind;
-  const title={p:'PASS IT ON',g:'BREAK MY GHOST',v:'MY COURT',c:'CROWN TV'}[k];
+  const title={p:'PASS IT ON',g:'BEAT MY PLAY',v:'MY COURT',c:'CROWN TV'}[k];
   page(title,'<div class="s43hero">'+hero+'<small>COURT TO CROWN</small><h2>'+esc(t.title)+'</h2></div><strong>'+esc(t.team.map(x=>x.n+' #'+x.av[5]).join(' → '))+'</strong>'+
    (k==='p'?'<p>'+tr('Watch the first part. Tap Catch when the ball arrives.','Mira la primera parte. Pulsa Recibir cuando llegue el balón.')+'</p>'+nameInput():'')+
    (k==='g'?defenseHelp():'')+
@@ -80,7 +80,7 @@ window.GhostStudio=({$,tr,esc,S,p,go,resize,lost})=>{
  }
  function create(m){
   mode=m;
-  page(m==='relay'?'PASS IT ON':'BREAK MY GHOST',nameInput()+
+  page(m==='relay'?'PASS IT ON':'BEAT MY PLAY',nameInput()+
    '<label>'+tr('Name your play','Nombre de la jugada')+'<input id="name43" maxlength="16" value="'+esc(d.tag||'Skyline')+'"></label>'+
    '<p>'+tr('Use letters and digits. Your link includes display names, kit numbers, avatar styles and moves. No photos.','Usa letras y números. El enlace incluye nombres, dorsales, estilos y gestos. Sin fotos.')+'</p>'+
    (m==='relay'?'<p>'+tr('Tap Pass it on to send the ball. The third player must finish.','Pulsa Pásala para enviar el balón. El tercer jugador debe finalizar.')+'</p>':'')+b('begin43',tr('Start · 7 seconds','Empezar · 7 segundos'),'mint'));
@@ -89,7 +89,7 @@ window.GhostStudio=({$,tr,esc,S,p,go,resize,lost})=>{
   link=P.encode(kind,t);
   const local=location.protocol==='file:'||['127.0.0.1','localhost'].includes(location.hostname);
   const url=local?link:location.origin+location.pathname+link;
-  page(kind==='p'?'PASS IT ON':kind==='v'?'MY COURT':kind==='g'?'BREAK MY GHOST':'CROWN TV',
+  page(kind==='p'?'PASS IT ON':kind==='v'?'MY COURT':kind==='g'?'BEAT MY PLAY':'CROWN TV',
    '<h2>'+esc(t.title)+'</h2><p>'+esc(t.team.map(v=>v.n).join(' → '))+'</p>'+
    '<p>'+tr('Includes names, avatars and play data. No camera footage.','Incluye nombres, avatares y la jugada. Sin vídeo de la cámara.')+'</p>'+
    (local?'<p>'+tr('Local copy · send this code to someone with this version of the game.','Copia local · envía el código a alguien con esta versión del juego.')+'</p>':'')+
@@ -122,7 +122,7 @@ window.GhostStudio=({$,tr,esc,S,p,go,resize,lost})=>{
    if(Object.keys(d.results).length>48)delete d.results[Object.keys(d.results)[0]];
    book.save();
    if(CourtStore.id)CourtStore.request('defend43',{link:code,tick:out.defense.tick,k:out.defense.k}).catch(()=>{});
-   page('BREAK MY GHOST','<h2>'+tr(out.defense.win?'STOPPED':'BEATEN',out.defense.win?'DEFENDIDO':'SUPERADO')+'</h2><strong>'+esc(tape.title)+' · '+stats.join(' / ')+'</strong>'+defenseHelp()+
+   page('BEAT MY PLAY','<h2>'+tr(out.defense.win?'STOPPED':'BEATEN',out.defense.win?'DEFENDIDO':'SUPERADO')+'</h2><strong>'+esc(tape.title)+' · '+stats.join(' / ')+'</strong>'+defenseHelp()+
     b('again',tr('Rematch','Revancha'),'mint',!!opponent)+(!opponent?b('watch','▶ CROWN TV'):'')+(opponent?b('nextLegend',tr('Next opponent','Siguiente rival')):''));
    return;
   }
@@ -144,7 +144,7 @@ window.GhostStudio=({$,tr,esc,S,p,go,resize,lost})=>{
   const token=page('CROWN TV','<div class="s43box"><small>'+esc(tape.title)+'</small><h2>'+head+' &nbsp; '+g.score.join(' : ')+'</h2><p>'+esc(tape.team.map(v=>v.n+' #'+v.av[5]).join(' → '))+'</p></div>'+
    (fresh?b('again',tr('Play again','Otra vez'),'mint'):'')+
    '<div class="s43pair">'+b('watch','▶ REPLAY')+videoBtn()+'</div>'+b('shareplay',tr('Share playable clip','Compartir jugada'))+
-   (made?'<div class="s43box"><strong>BREAK MY GHOST</strong>'+b('challenge',tr('Challenge a friend','Retar a alguien'),'mint')+
+   (made?'<div class="s43box"><strong>BEAT MY PLAY</strong>'+b('challenge',tr('Challenge a friend','Retar a alguien'),'mint')+
     b('guard',tr('Defend this move','Defender la jugada'))+
     '<small>'+tr('Local stops','Defensas locales')+' · '+(stats||[0,0]).join(' / ')+'</small><small id="stats43"></small></div>':'')+
    b('tv','‹ LEGENDS'));
@@ -164,7 +164,7 @@ window.GhostStudio=({$,tr,esc,S,p,go,resize,lost})=>{
    '<small>'+tr('Career · last 24 games','Carrera · últimos 24 partidos')+'</small>'+d.history.map(match).join(''));
  }
  function ghosts(){
-  page('BREAK MY GHOST',defenseHelp()+b('author',tr('Create my play','Crear jugada'),'mint')+
+  page('BEAT MY PLAY',defenseHelp()+b('author',tr('Create my play','Crear jugada'),'mint')+
    b('example',tr('Defend against King','Defender a King'))+b('tourney',tr('Defend against myself','Defenderme a mí mismo')));
  }
  function example(){
@@ -211,12 +211,12 @@ window.GhostStudio=({$,tr,esc,S,p,go,resize,lost})=>{
   }
   book.save();
   const msg=finish?(a>z?tr('YOU WIN','GANASTE'):a<z?tr('KING WINS','GANA KING'):tr('DRAW','EMPATE')):rival?tr('Your attack','Tu ataque'):tr('Defend against King','Defiende a King');
-  page('GHOST RIVAL','<div class="s43box"><small>'+esc(series.court.title)+' / '+tr('Round ','Ronda ')+Math.ceil(series.turn/2)+'</small><h2>'+esc(S.name)+' '+a+' : '+z+' KING</h2><strong>'+msg+'</strong><p>'+series.log.map(x=>(x.rival?'K':'CTC')+' +'+x.n).join(' · ')+'</p></div>'+
+  page('CROWN RIVAL','<div class="s43box"><small>'+esc(series.court.title)+' / '+tr('Round ','Ronda ')+Math.ceil(series.turn/2)+'</small><h2>'+esc(S.name)+' '+a+' : '+z+' KING</h2><strong>'+msg+'</strong><p>'+series.log.map(x=>(x.rival?'K':'CTC')+' +'+x.n).join(' · ')+'</p></div>'+
    (finish?b('rematch43',tr('New match','Otra partida'),'mint'):(!rival?defenseHelp():'')+b('next43',tr('Continue','Continuar'),'mint'))+b('home',tr('Back','Volver')));
  }
  function rival(){
   const n=book.king();
-  page('GHOST RIVAL','<div class="s43hero">'+hero+'<small>01 / 01</small><h2>KING</h2><b>'+d.wins+' : '+d.losses+'</b></div>'+
+  page('CROWN RIVAL','<div class="s43hero">'+hero+'<small>01 / 01</small><h2>KING</h2><b>'+d.wins+' : '+d.losses+'</b></div>'+
    '<p>'+tr(['Show me your first move.','Going left again? I’m already there.','I know your right hand.','I’ll crowd your jumper. Find a new angle.'],
     ['Enséñame tu primer gesto.','¿Otra vez a la izquierda? Ya estoy ahí.','Conozco tu derecha.','Voy a cerrar tu tiro. Busca otro ángulo.'])[n]+'</p>'+
    '<small>'+tr('King reads your last 12 drives and shots. Alternate attack and defense for three rounds. Ties add up to two more.','King lee tus últimas 12 entradas y tiros. Alterna ataque y defensa durante tres rondas. Hasta dos extras en caso de empate.')+'</small>'+
@@ -296,7 +296,7 @@ window.GhostStudio=({$,tr,esc,S,p,go,resize,lost})=>{
  });
  dlg.addEventListener('keydown',e=>{
   if(!dlg.classList.contains('inplay')||e.metaKey||e.ctrlKey||e.altKey||e.repeat)return;
-  const k={ArrowLeft:'L',KeyA:'L',ArrowRight:'R',KeyD:'R',KeyF:'fake',KeyP:'pass',KeyS:'pick',KeyE:'lob',Space:screen==='BREAK MY GHOST'?'block':'shot'}[e.code];
+  const k={ArrowLeft:'L',KeyA:'L',ArrowRight:'R',KeyD:'R',KeyF:'fake',KeyP:'pass',KeyS:'pick',KeyE:'lob',Space:screen==='BEAT MY PLAY'?'block':'shot'}[e.code];
   if(k&&$('freeze43')?.hidden){e.preventDefault();court.move(k)}
  });
  dlg.oncancel=e=>{e.preventDefault();if(screen==='AFTER HOURS')close();else home()};

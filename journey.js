@@ -55,7 +55,7 @@
  [25,'Malik Johnson','Finals','My ankle is hurt. I need a game off.','Me duele el tobillo. Necesito descansar.',['Rest Tank · small lineup','Descanso · equipo bajo',[11,15,4,11,-4]],['Bring in a backup','Buscar relevo',[2,-4,7,5,14]]],
  [29,'Damian Cross','One last game','Remember that old court? Winner takes the world.','¿Recuerdas aquella pista? Nos jugamos el mundo.',['For the whole team','Por el equipo',[10,12,4,8,4]],['For my legacy','Por mi legado',[16,-10,14,0,11]]]
  ];
- const titles=['The People’s Champion','The Superstar','The Villain','The Underdog','The Ghost Legend'];
+ const titles=['The People’s Champion','The Superstar','The Villain','The Underdog','The Crown Legend'];
  const pending=p=>p.round>=30?-1:events.findIndex(([at],i)=>at===p.round&&p.journey.choices[i]===-1);
  function add(p,values){const j=p.journey;j.rep=j.rep.map((v,i)=>cap(v+values[i]))}
  function decide(p,i,answer){

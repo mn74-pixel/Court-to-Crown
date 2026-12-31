@@ -89,7 +89,7 @@ function editor(){
  const o=l(),lab=[tr('Shape','Forma'),tr('Main colour','Color principal'),tr('Second colour','Segundo color'),tr('Sign','Símbolo')];
  const pick=(k,count,draw)=>'<div class="swatch51" role="group" aria-label="'+lab[k]+'"><small>'+lab[k]+'</small><div>'+Array.from({length:count},(_,i)=>go('logo-'+k+'-'+i,draw(i),'',false,'aria-pressed="'+(o.logo[k]===i)+'" aria-label="'+lab[k]+' '+(i+1)+'"')).join('')+'</div></div>',with_=(k,v)=>o.logo.map((x,i)=>i===k?v:x);
  return '<details class="card51 club51"'+(own==='club'?' open':'')+'><summary>'+crest(undefined,58)+'<span><small>'+tr('Your team','Tu equipo')+'</small><b>'+esc(name())+'</b></span><i>'+tr('Edit','Editar')+'</i></summary>'+
-  '<label for="name51">'+tr('Team name','Nombre del equipo')+'</label><div class="pair"><input id="name51" type="text" maxlength="15" value="'+esc(o.name)+'" placeholder="'+esc(p.club||'Ghosts')+'" autocomplete="off">'+go('name',tr('Save','Guardar'),'main51')+'</div><p id="err51" role="status"></p>'+
+  '<label for="name51">'+tr('Team name','Nombre del equipo')+'</label><div class="pair"><input id="name51" type="text" maxlength="15" value="'+esc(o.name)+'" placeholder="'+esc(p.club||'Crowns')+'" autocomplete="off">'+go('name',tr('Save','Guardar'),'main51')+'</div><p id="err51" role="status"></p>'+
   pick(0,6,i=>crest(with_(0,i),34))+pick(1,8,i=>'<i style="background:'+TINT[i]+'"></i>')+pick(2,8,i=>'<i style="background:'+TINT[i]+'"></i>')+pick(3,8,i=>crest(with_(3,i),34))+'</details>';
 }
 function market(){
@@ -103,7 +103,7 @@ function market(){
 /* ---- phone ---- */
 const tone={fan:'#ffc241',paper:'#f4f1ea',foe:'#ff7a45',mate:'#5cf5d3',coach:'#7fb0ff',mum:'#ff9fc6',odd:'#c79bff'};
 function feed(){
- const o=l(),me=S.name||'Ghost',team=L.team(o);o.unread=0;
+ const o=l(),me=S.name||'Player',team=L.team(o);o.unread=0;
  const stage=Math.min(29,p.round),r=o.rivals62,player=esc(Rival.team(stage,0,p.journey.route?1:0).players[0].name),club=esc(opponent(stage));
  const record=o.series62.slice(stage*4,stage*4+4);
  const invite=o.decline62===stage+1?button('invite62',tr('Show challenge','Ver reto')):

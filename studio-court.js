@@ -6,7 +6,7 @@ window.StudioCourt=({$,tr,esc,book,b,page,bind,note,resize,lost,S,complete,home}
   if(lost())return note(tr('Graphics unavailable','Gráficos no disponibles'));
   Beat.wake();
   const tv=mode==='tv',guard=mode==='guard',relay=mode==='relay',film=StudioFilm({$,tr});
-  const header=tv?'CROWN TV':guard?'BREAK MY GHOST':relay?'PASS IT ON':mode==='king'?'KING':tape.title;
+  const header=tv?'CROWN TV':guard?'BEAT MY PLAY':relay?'PASS IT ON':mode==='king'?'KING':tape.title;
   const cuts=entry?.cuts;
   let beatTime=0,nextBeat=0;
   let clip=0,g=cuts?book.cut(entry,0):new P.Possession(tape);

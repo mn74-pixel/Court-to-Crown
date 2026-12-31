@@ -1,4 +1,4 @@
-/* Ghost Court: the track. Five layers, each opened by the two shots from one spot.
+/* Court to Crown: the track. Five layers, each opened by the two shots from one spot.
    level 0 = silent, 1-2 = basic part, 3-4 = full part. 100 BPM, 16 steps a bar. */
 window.Beat = (() => {
 let ac, out, rec, nz, echo, backing, duck, on = true;

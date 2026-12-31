@@ -1,4 +1,4 @@
-/* Ghost Court: a player on the court. Turns the game's poses into joints for the body in body.js,
+/* Court to Crown: a player on the court. Turns the game's poses into joints for the body in body.js,
    and carries what is worn on top: glasses, goggles, buns, watch, chain and a head drawn from a photo.
    Needs three.min.js, gear-mesh.js and body.js. */
 window.CourtPlayer=({THREE:T,tex,canvas,JERSEY,HAIR,kicks=()=>null})=>{

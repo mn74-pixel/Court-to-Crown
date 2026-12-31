@@ -1,4 +1,4 @@
-/* Ghost Court: the 3D street court, the players and the cameras. Needs three.min.js and ball.js. */
+/* Court to Crown: the 3D street court, the players and the cameras. Needs three.min.js and ball.js. */
 window.World = (() => {
 const T = THREE, V = (x, y, z) => new T.Vector3(x, y, z), UP = V(0, 1, 0), lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = k => k * k * (3 - 2 * k);
 const SKIN = ['#f6cdb0', '#e2a67c', '#c4875a', '#9a5f38', '#6d4128', '#43281b'], HAIR = ['#17120f', '#43271a', '#8d5429', '#dcb25a', '#c9365c'], JERSEY = ['#ff3d14', '#2446e8', '#f2b417', '#f2efe9', '#1a1a1d', '#d42a78'];

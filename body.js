@@ -1,4 +1,4 @@
-/* Ghost Court: the players' bodies. One skinned person: skin, face, hair, kit and shoes on a light skeleton.
+/* Court to Crown: the players' bodies. One skinned person: skin, face, hair, kit and shoes on a light skeleton.
    Shapes come from body-data.js (MakeHuman assets, CC0 1.0). Needs three.min.js. */
 window.Body=(()=>{
 const T=THREE,D=BodyData,V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),Q=()=>new T.Quaternion(),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,k)=>a+(b-a)*k,smooth=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};

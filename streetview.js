@@ -185,6 +185,22 @@ function frame(g,dt,opt={}){
     pose.tw=(pose.tw||0)-.085*shuffle*Math.sin(p.stride);
    }
   }
+  if(!calm&&!g.done){
+   if(o.leap>=0){
+    const u=clamp(o.leap/.78,0,1);
+    CourtMotion.accent(pose,'board',u,i%2?1:-1,o.boxed?1:.55);
+    if(o.boxed&&air&&jump>0){
+     const reach=Math.sin(Math.PI*clamp((u-.04)/.64,0,1));
+     const lead=(ballAt.x-o.x)*Math.cos(o.a)-(ballAt.z-o.z)*Math.sin(o.a)>0?'hL':'hR';
+     pose[lead][1]+=.14*reach;
+     pose[lead][2]+=.08*reach;
+    }
+   }else if(pass&&span>0&&(i===from||i===to)){
+    const send=i===from,progress=clamp(passTime/span,0,1);
+    const dir=ps[to].g.position.x>=ps[from].g.position.x?1:-1;
+    CourtMotion.accent(pose,send?'dish':'receive',send?progress:clamp((progress-.38)/.62,0,1),dir);
+   }
+  }
   if(air&&f.poster&&mark){const hit=Math.sin(Math.PI*clamp((g.time-.32)/.72,0,1));pose.l-=.38*hit;pose.c+=.16*hit;pose.hL[1]+=.4*hit}
   if(air&&o.boxed&&jump>0){pose.hL=[.2,1.35+.75*jump,.25];pose.hR=[-.2,1.35+.75*jump,.25]}
   const tired=clamp(1-o.gas/60,0,1);if(!calm){const br=Math.sin(t*(4+3*tired)+i);p.shirt.scale.x=1+.012*br+.02*tired*br;pose.l+=.05*tired}

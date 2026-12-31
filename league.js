@@ -31,11 +31,11 @@ function unpack(s){
  const d=[...k].map(Number),p={n,a:[...d.slice(0,5),+k.slice(5,7)],e:d.slice(7,10),p:d[10],c:d[11],t:d[12],s:d.slice(13),q:[...q].map(x=>x==='z'?null:parseInt(x,36)-17)};
  return valid(p)?p:null;
 }
-const playerCode=p=>'GC1-'+pack(p);
-const teamCode=t=>'GC5-'+[String(t.c)+t.t+t.v+String(t.seed).padStart(6,'0'),...t.f.map(pack)].join('-');
+const playerCode=p=>'CTC1-'+pack(p);
+const teamCode=t=>'CTC5-'+[String(t.c)+t.t+t.v+String(t.seed).padStart(6,'0'),...t.f.map(pack)].join('-');
 function parse(s){
  if(typeof s!=='string'||s.length>300)return null;
- const u=s.trim();
+ const u=s.trim().replace(/^CTC([15])-/,'GC$1-');
  if(u.startsWith('GC1-'))return unpack(u.slice(4));
  if(!u.startsWith('GC5-'))return null;
  const [k,...roster]=u.slice(4).split('-');

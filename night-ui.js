@@ -133,7 +133,7 @@ function NightUI({p,S,tr,esc,button,current,lost,stage,begin,time}){
  }
  function draw(){
   stop();
-  dlg.innerHTML='<header><b>GC &nbsp; / &nbsp; GAME NIGHT</b>'+action('exit','×')+'</header><nav>'+action('race',title(),mode==='race'?'on':'')+action('film',filmLabel(),mode==='film'?'on':'')+'</nav><section>'+(mode==='film'?film():race())+'</section>';
+  dlg.innerHTML='<header><b>CTC &nbsp; / &nbsp; GAME NIGHT</b>'+action('exit','×')+'</header><nav>'+action('race',title(),mode==='race'?'on':'')+action('film',filmLabel(),mode==='film'?'on':'')+'</nav><section>'+(mode==='film'?film():race())+'</section>';
   dlg.querySelector('[data-gn=exit]').setAttribute('aria-label',tr('Close','Cerrar'));
   if(mode==='film'&&book){
    map();

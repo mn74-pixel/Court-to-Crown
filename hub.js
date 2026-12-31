@@ -16,8 +16,8 @@ window.createHub=({$,S,t,day,show,save,choose,startTeam,tally,esc})=>{
  const pair=(m,a)=>m+'/'+a;
  const table=(head,rows)=>'<div class="scroll"><table><thead><tr>'+head.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
  const box=(z,g)=>[pair(z.m,z.a),pct(z.m,z.a),pair(z.m-z.t,z.a-z.u),pair(z.t,z.u),pct(z.t,z.u),z.pts,'+'+z.bonus,g];
- const titles=()=>['FG','FG%','2P','3P','3P%','PTS',tr('Bonus','Extra'),'GC'];
- const legend=()=>tr('FG · field goals made / attempted. 2P and 3P split the attempts by range. PTS counts baskets only. GC includes rhythm bonuses and the gold ball. Timeouts without a shot are excluded from FG%.','FG · tiros de campo anotados / intentados. 2P y 3P separan los tiros por distancia. PTS cuenta solo canastas. GC incluye extras de ritmo y balón de oro. Si se agota el tiempo sin tirar, no cuenta en FG%.');
+ const titles=()=>['FG','FG%','2P','3P','3P%','PTS',tr('Bonus','Extra'),'CTC'];
+ const legend=()=>tr('FG · field goals made / attempted. 2P and 3P split the attempts by range. PTS counts baskets only. CTC includes rhythm bonuses and the gold ball. Timeouts without a shot are excluded from FG%.','FG · tiros de campo anotados / intentados. 2P y 3P separan los tiros por distancia. PTS cuenta solo canastas. CTC incluye extras de ritmo y balón de oro. Si se agota el tiempo sin tirar, no cuenta en FG%.');
  const select=(id,list,v)=>{const e=$(id);e.innerHTML=list.map((n,i)=>'<option value="'+i+'">'+n+'</option>').join('');e.value=v};
  const badge=(i)=>'<svg viewBox="0 0 64 72" aria-hidden="true"><path fill="'+L.colors[i]+'" d="M32 1 61 10V36Q60 57 32 71 4 57 3 36V10Z"/><path fill="#0b1120" d="M32 6 56 14V36Q55 53 32 65 9 53 8 36V14Z"/><text x="32" y="49" text-anchor="middle" fill="'+L.colors[i]+'" font-family="Anton,Impact" font-size="38">'+L.clubs[i][0]+'</text></svg>';
  const card=()=>{const sk=L.progress(D.days);
@@ -51,7 +51,7 @@ window.createHub=({$,S,t,day,show,save,choose,startTeam,tally,esc})=>{
  $('enterRound').onclick=()=>{if(preview<=D.stage)pick(preview)};
  $('advance').onclick=()=>pick(Math.min(4,D.stage));
  $('restartCup').onclick=()=>{D.stage=0;D.cup=[null,null,null];persist();pick(0)};
- const need=i=>i===0?tr('Make 3 of 10 shots. Tap when the white ring meets the gold ring.','Anota 3 de 10 tiros. Toca cuando coincidan los dos aros.'):tr('Beat ','Supera a ')+L.rival(i).name+' · '+tally(L.rival(i).q,0,false).sum+' GC';
+ const need=i=>i===0?tr('Make 3 of 10 shots. Tap when the white ring meets the gold ring.','Anota 3 de 10 tiros. Toca cuando coincidan los dos aros.'):tr('Beat ','Supera a ')+L.rival(i).name+' · '+tally(L.rival(i).q,0,false).sum+' CTC';
  function bracket(){
   const score=i=>D.cup[i-2]!=null?D.cup[i-2]+' : '+tally(L.rival(i).q,0,false).sum:'–';
   const you=i=>i<=D.stage?tr('You','Tú'):'?';
@@ -63,7 +63,7 @@ window.createHub=({$,S,t,day,show,save,choose,startTeam,tally,esc})=>{
    [stages()[3],you(3),D.stage>2?'Nova':'?',score(3)],
    ['',D.stage>2?'Ace':'?',D.stage>2?'Sky':'?',D.stage>3?'27 : 20':'–'],
    [stages()[4],you(4),D.stage>3?'Ace':'?',score(4)]];
-  return table([tr('Round','Ronda'),'A','B','GC'],rows)+'<p class="sub">'+tr('Other matchups are simulated. Retries preserve your first winning score.','Los otros cruces son simulados. Al repetir, se conserva tu primera victoria.')+'</p>';
+  return table([tr('Round','Ronda'),'A','B','CTC'],rows)+'<p class="sub">'+tr('Other matchups are simulated. Retries preserve your first winning score.','Los otros cruces son simulados. Al repetir, se conserva tu primera victoria.')+'</p>';
  }
  function road(){
   label('bracketTitle','Cup bracket','Cuadro de la copa');
@@ -104,7 +104,7 @@ window.createHub=({$,S,t,day,show,save,choose,startTeam,tally,esc})=>{
   if(team)$('res').textContent=sides[0]+' '+f.me.sum+' : '+f.g.sum+' '+sides[1];
   $('box').innerHTML=table(['',...titles()],[ [esc(sides[0]),...box(z,f.me.sum)], [esc(sides[1]),...box(b,f.g.sum)] ]);
   if(team){
-    $('box').innerHTML+=[team.a,team.b].map((s,k)=>table([sides[k],'#','FG','PTS','GC'],s.f.map((p,j)=>{
+    $('box').innerHTML+=[team.a,team.b].map((s,k)=>table([sides[k],'#','FG','PTS','CTC'],s.f.map((p,j)=>{
       const i=2*(4-j),a=L.stats((k?f.g:f.me).r.slice(i,i+2),i);
       return [L.pos[j]+' · '+esc(p.n),p.a[5],pair(a.m,a.a),a.pts,a.pts+a.bonus];
     }))).join('');
@@ -132,7 +132,7 @@ window.createHub=({$,S,t,day,show,save,choose,startTeam,tally,esc})=>{
  }
  function stats(){
   const h=D.history,z=L.aggregate(h);
-  $('statContent').innerHTML=h.length?table(titles(),[box(z,z.pts+z.bonus)])+'<p class="sub">'+legend()+'</p>'+table([tr('Round','Ronda'),tr('Rival','Rival'),'GC','FG%'],h.map(x=>[stages()[x.stage]||tr('Duel','Duelo'),esc(x.name),x.for+' : '+x.against,pct(x.z.m,x.z.a)])):tr('Finish a shooting series to see your stats.','Completa una serie de tiros para ver tus estadísticas.');
+  $('statContent').innerHTML=h.length?table(titles(),[box(z,z.pts+z.bonus)])+'<p class="sub">'+legend()+'</p>'+table([tr('Round','Ronda'),tr('Rival','Rival'),'CTC','FG%'],h.map(x=>[stages()[x.stage]||tr('Duel','Duelo'),esc(x.name),x.for+' : '+x.against,pct(x.z.m,x.z.a)])):tr('Finish a shooting series to see your stats.','Completa una serie de tiros para ver tus estadísticas.');
  }
  const roleText=()=>L.pos.map((v,i)=>v+' · '+positions()[i]);
  function club(){
@@ -146,7 +146,7 @@ window.createHub=({$,S,t,day,show,save,choose,startTeam,tally,esc})=>{
   explain();
  }
  const explain=()=>{$('planDetail').textContent=tr(['Extra space for PF and C.','Extra space for PG and SG.','Even spacing across all five roles.'],['Más espacio para el ala-pívot y el pívot.','Más espacio para los dos exteriores.','Espacios para las cinco posiciones.'])[+$('tactic').value]};
- $('slots').innerHTML=L.pos.map((p,i)=>'<label><span id="slotName'+i+'"></span><input id="slot'+i+'" type="text" maxlength="60" autocomplete="off" placeholder="GC1-…"><small id="detail'+i+'"></small></label>').join('');
+ $('slots').innerHTML=L.pos.map((p,i)=>'<label><span id="slotName'+i+'"></span><input id="slot'+i+'" type="text" maxlength="60" autocomplete="off" placeholder="CTC1-…"><small id="detail'+i+'"></small></label>').join('');
  const inspect=()=>L.pos.map((_,i)=>{const p=L.parse($('slot'+i).value);$('detail'+i).textContent=p?.n?p.n+'  #'+p.a[5]+' · '+L.pos[p.p]:$('slot'+i).value?'×':'';return p?.n?p:null});
  $('slots').oninput=()=>{inspect();$('clubMsg').textContent=''};
  $('tactic').onchange=explain;
@@ -177,7 +177,7 @@ window.createHub=({$,S,t,day,show,save,choose,startTeam,tally,esc})=>{
  career:['Cup','Copa'],duel:['Quick duel','Duelo rápido'],toClub:['Teams','Equipos'],toStats:['Stats','Estadísticas'],toTrain:['Training','Entreno'],toEdit:['Player','Jugador'],toCode:['Challenge code','Código de reto'],restartCup:['New cup','Nueva copa'],roadTitle:['Road to the final','Camino a la final'],statTitle:['Last 50 series','Últimas 50 series'],trainH:['Training log','Registro de entreno'],trainP:['Enter today’s totals. Every 10 makes widen the timing window until midnight. Each daily cap earns one skill level, up to 5 over 30 logged sessions.','Introduce el total del día. Cada 10 canastas amplían el margen hasta medianoche. Cada máximo diario suma un nivel, hasta 5 en 30 sesiones.'],log:['Confirm session','Confirmar sesión'],teamTitle:['Starting five','Quinteto titular'],copyPlayer:['Copy player code','Copiar código de jugador'],demo:['Load example lineups','Cargar quintetos de ejemplo'],buildTeam:['Build team A','Crear equipo A'],copyTeam:['Copy team A','Copiar equipo A'],match:['Watch club duel','Ver duelo de clubes'],teamCodes:['Team lineup tools','Herramientas de equipo'],instructions:['Each code includes a nickname, avatar settings, skills and shot timing. Share only with your coach.','Cada código incluye apodo, avatar, habilidades y ritmo. Compártelo solo con tu entrenador.'],coachTitle:['Coach’s board','Pizarra del entrenador'],coachHelp:['Paste a player code in each position. Both sides take ten shots. Tactics and skills affect the timing.','Pega un código por posición. Cada equipo lanza diez veces. La táctica y las habilidades influyen en el ritmo.'],teamLabelA:['Team A','Equipo A'],teamLabelB:['Team B','Equipo B'],tacLabel:['Offense','Ataque'],clubLabel:['Jersey style','Camiseta'],playerClub:['Club colors','Colores del club'],roleLabel:['Position','Posición'],traitLabel:['Playing style','Estilo de juego'],boxTitle:['Box score','Estadísticas'],shotTitle:['Shot chart','Mapa de tiro'],storage:['Storage full. Progress is temporary.','Sin espacio. El progreso es temporal.'],helpTitle:['Scoring','Puntuación'],roadBack:['Menu','Menú']};
  function render(mode,rival,fin){
   Object.entries(words).forEach(([id,m])=>label(id,...m));
-  $('helpText').textContent=tr('Six attempts inside the arc (2 PTS), four behind it (3 PTS). GC adds 1 per swish, 1 per make from the fourth in a row and 3 extra on the last basket. A tie requires a replay to advance.','Seis tiros de dos puntos y cuatro triples. GC suma 1 por tiro limpio, 1 por acierto desde el cuarto seguido y 3 extra por la última canasta. Si empatas, repite para avanzar.');
+  $('helpText').textContent=tr('Six attempts inside the arc (2 PTS), four behind it (3 PTS). CTC adds 1 per swish, 1 per make from the fourth in a row and 3 extra on the last basket. A tie requires a replay to advance.','Seis tiros de dos puntos y cuatro triples. CTC suma 1 por tiro limpio, 1 por acierto desde el cuarto seguido y 3 extra por la última canasta. Si empatas, repite para avanzar.');
   if(mode==='home')home(rival);
   if(mode==='road')road();
   if(mode==='edit')initClub();

@@ -91,7 +91,7 @@ function modes(){
   row('rim47','M4 8h16M6 8l2 12h8l2-12M12 1v5M9 4l3 3 3-3',tr('Rim lab','Laboratorio del aro'),n.rim==null?tr('Layups and dunks, with replays','Bandejas y mates con repetición'):tr('Best ','Récord ')+n.rim+' / 12','▶','',lost())+
   row('old','M8 3a6 6 0 1 0 .1 0M16 9a6 6 0 1 1-.1 0',tr('Shooting duel','Duelo de tiro'),tr('10 shots, then challenge a friend','10 tiros y reta a un amigo'),'▶')+
   '<h3>'+tr('Something different','Algo distinto')+'</h3>'+
-  row('studio43','M3 6h18v12H3ZM10 9l5 3-5 3ZM8 21h8',tr('After Hours','After Hours'),tr('Ghost DNA, Pass It On, Break My Ghost','Ghost DNA, Pass It On, Break My Ghost'))+
+  row('studio43','M3 6h18v12H3ZM10 9l5 3-5 3ZM8 21h8',tr('After Hours','After Hours'),tr('Player DNA, Pass It On, Beat My Play','Player DNA, Pass It On, Beat My Play'))+
   row('captain','M5 3h14v18H5ZM8 7h8M8 11h5M9 16l2 2 4-4',tr('Be the coach','Sé el entrenador'),tr('You call the plays, the team runs them','Tú mandas las jugadas, el equipo juega'),'▶','',lost())+
   row('hidden51','M12 3a7 7 0 1 0 .1 0M17 17l4 4M10 8q3-2 4 .500 0 1.500-2 2v1M12 14v.2',tr('Hidden courts','Canchas ocultas'),found+' / '+Legend.secrets.length+' '+tr('found','encontradas'));
 }

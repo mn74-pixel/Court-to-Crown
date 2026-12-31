@@ -6,7 +6,7 @@ window.StudioTraining=({$,tr,esc,book,b,page,bind,note})=>{
  let spot=0,undo=[],trial,picked;
  function dna(){
   const copy=tr(['Pace','Body lean','Release','Pose'],['Ritmo','Inclinación','Tiro','Pose']);
-  page('GHOST DNA','<div class="s43box"><strong>'+esc(book.self().n)+' #'+book.self().av[5]+'</strong>'+
+  page('PLAYER DNA','<div class="s43box"><strong>'+esc(book.self().n)+' #'+book.self().av[5]+'</strong>'+
    d.dna.map((n,i)=>'<div class="s43line">'+copy[i]+'<span>'+('●'.repeat(n+1))+'<i>'+('○'.repeat((i===3?2:4)-n))+'</i></span></div>').join('')+
    '</div><p>'+tr('Face the phone with room to move. Only style values are saved here. Camera frames stay on your device.','Mira al móvil con espacio para moverte. Solo se guardan valores de estilo aquí. Las imágenes se quedan en tu dispositivo.')+'</p>'+
    names().map((n,i)=>b('train'+i,n+' <small>'+ (i===3?'1':'4')+' ×</small>','row')).join('')+

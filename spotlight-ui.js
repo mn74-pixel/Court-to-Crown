@@ -36,7 +36,7 @@ window.SpotlightUI=({p,tr,esc,S,save,current,menu,go,begin,stage,lost})=>{
   return '<svg viewBox="0 0 170 150" aria-hidden="true"><defs><radialGradient id="l44" cx=".28" cy=".2" r=".82"><stop stop-color="#fff5da"/><stop offset=".46" stop-color="'+c+'"/><stop offset="1" stop-color="'+c+'" stop-opacity=".46"/></radialGradient></defs><g stroke="'+c+'" fill="none" opacity=".55"><ellipse cx="92" cy="85" rx="81" ry="38" transform="rotate(-38 92 85)"/><circle cx="92" cy="77" r="72" stroke-dasharray="2 5"/></g><g transform="rotate(-31 92 77)" fill="none" stroke="#101621" stroke-width="4"><circle cx="92" cy="77" r="54" fill="url(#l44)"/><path d="M92 23Q68 77 92 131M38 77Q93 100 146 77M55 38C94 74 53 89 53 114M127 36C85 58 99 104 126 119"/></g><path fill="#fff6de" d="M34 22l3 13 13 4-13 3-3 13-4-13-13-3 13-4zM145 96l3 10 10 3-10 3-3 10-3-10-10-3 10-3z"/></svg>';
  }
  function hero(title,line,c){
-  return '<header style="--shine:'+c+'">'+art(c)+'<small>GC &nbsp; / &nbsp; '+esc(S.name)+' &nbsp; #'+S.av[5]+'</small><h2>'+title+'</h2><b>'+line+'</b></header>';
+  return '<header style="--shine:'+c+'">'+art(c)+'<small>CTC &nbsp; / &nbsp; '+esc(S.name)+' &nbsp; #'+S.av[5]+'</small><h2>'+title+'</h2><b>'+line+'</b></header>';
  }
  const where=x=>x.metric==='set'?tr('Real training','Entreno físico'):Tour.drill.includes(x.metric)?tr('Practice','Entrenar'):tr('Career · team total','Carrera · equipo');
  const task=x=>where(x)+' · '+txt(goals[x.metric]);
@@ -50,7 +50,7 @@ window.SpotlightUI=({p,tr,esc,S,save,current,menu,go,begin,stage,lost})=>{
    [['Your range earned a camp invite. Reed calls during warm-up.','Tus dobles te abrieron el campus. Reed llama al calentar.'],['You held the paint. The city wants a rematch tonight.','Dominaste la zona. La ciudad quiere la revancha esta noche.']],
    [['Reed gives you the keys. Tomorrow you lead the morning session.','Reed te da las llaves. Mañana diriges el entreno.'],['King signs the game ball. The next challenger is already waiting.','King firma el balón. Ya espera el siguiente rival.']]
   ],[
-   [['Your crossover is trending. GC TV wants to know who taught you.','Tu cambio es viral. GC TV pregunta quién te enseñó.'],['The pass went viral. The receiver never made the cut.','Tu pase se hizo viral. El receptor quedó fuera del vídeo.']],
+   [['Your crossover is trending. CTC TV wants to know who taught you.','Tu cambio es viral. CTC TV pregunta quién te enseñó.'],['The pass went viral. The receiver never made the cut.','Tu pase se hizo viral. El receptor quedó fuera del vídeo.']],
    [['A billboard goes up with your face. Orbit wants a full tour.','Tu foto aparece en un cartel. Orbit quiere una gira.'],['The crew interview sold out the gym. Orbit wants a closing act.','La entrevista llenó el gimnasio. Orbit busca un cierre de gira.']],
    [['Orbit prints your number on the first run. You sign the first ball for Reed.','Orbit imprime tu número. Firmas el primer balón para Reed.'],['The crowd chants your name before the lights come on.','El público canta tu nombre antes de que se enciendan las luces.']]
   ],[

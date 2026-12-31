@@ -59,7 +59,7 @@ function check(g){
  // Keep the result of the last shot, catch or hand change visible.
  if(g.phase==='air'||g.phase==='catch'||g.cool>0)return false;
  s.ended=true;s.met=g.good>=s.target;
- if(!s.band&&!s.reed&&s.met&&g.p.focus?.i===s.i)g.p.focus.trained=true;
+ if(!s.standard&&!s.band&&!s.reed&&s.met&&s.i!=null&&g.p.focus?.i===s.i)g.p.focus.trained=true;
  return true;
 }
 host.MatchReview={scout,play,observe,mark,suggest,finish,load,series,check,targets,limit};

@@ -1,4 +1,4 @@
-/* Ghost Court • edited CC0 court recordings. Sources and edits in AUDIO.md.
+/* Court to Crown • edited CC0 court recordings. Sources and edits in AUDIO.md.
    Each group lists the number of takes and the number of frames per take.
    Signed 16-bit mono PCM, little-endian. No network or audio codec required. */
 window.CourtAudio = {

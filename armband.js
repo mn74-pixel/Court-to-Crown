@@ -13,7 +13,7 @@ window.Armband=({p,S,tr,esc,button})=>{
   const {marks,points,win,earned}=Leadership.progress(p);
   const h='<div class="crest29 '+(earned?'gold29':'')+'">'+shield(earned)+'<div><small>'+tr('SOLO CLUB','CLUB LOCAL')+' · '+points+'/30</small><h2>'+ (earned?esc(p.club)||tr('Captain','Capitán'):tr('Captain Reed','Capitán Reed'))+'</h2></div></div>';
   if(earned)return h+'<p>'+tr('Reed: “You earned it. Give us a name.”','Reed: «Te lo ganaste. Danos un nombre».')+'</p>'+
-   '<label for="club29">'+tr('Club name','Nombre del club')+'</label><input id="club29" autocomplete="off" maxlength="16" value="'+esc(p.club)+'" placeholder="Ghost United" aria-describedby="hint29">'+
+   '<label for="club29">'+tr('Club name','Nombre del club')+'</label><input id="club29" autocomplete="off" maxlength="16" value="'+esc(p.club)+'" placeholder="Crown United" aria-describedby="hint29">'+
    '<small id="hint29">'+tr('3–16 letters, numbers, spaces or hyphens. No personal details. Visible to friends when you lead.','3–16 letras, números, espacios o guiones. Sin datos personales. Tus amigos lo verán cuando lideres.')+'</small><span id="err29" role="alert"></span>'+
    button('save29',tr('Save solo name','Guardar nombre local'),'go play28')+button('friends29',tr('Play with friends','Jugar con amigos'))+button('tour',tr('Back to career','Volver a carrera'));
   const drill=(i,text,n)=>button('set29'+i,'<span>'+text+'</span><b>'+(n===10?'✓':n+'/10  ›')+'</b>','task29',n===10);

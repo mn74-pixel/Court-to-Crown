@@ -228,7 +228,7 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost,resize,face
  }
  function practiceList(){
   const effect=tr(['More time to cross','Better looks after a pass','More time to shoot','More time to contest'],['Más tiempo para cambiar','Mejores tiros tras pase','Más tiempo para tirar','Más tiempo para defender']);
-  return Object.entries(sessions62).slice(0,5).map(([k,n])=>button('court62-'+k,n+' <small>'+({shoot:'5 × 2',finish:'6 × 1',handle:'10 × ↔',one:'11 PTS',free:'∞'})[k]+'</small>','drill3',lost())).join('')+button('real','Real Training · ◉','alt32')+reviewUI.plan(p.focus)+dailyBlock()+
+  return Object.entries(sessions62).slice(0,5).map(([k,n])=>button('court62-'+k,n+' <small>'+({shoot:'5 × 2',finish:'6 × 1',handle:'10 × ↔',one:'11 PTS',free:'∞'})[k]+'</small>','drill3',lost())).join('')+ShotMap.picker(tr)+button('real','Real Training · ◉','alt32')+reviewUI.plan(p.focus)+dailyBlock()+
    button('circuit','<span>'+tr('10-minute circuit','Circuito de 10 min')+'</span><small>4 × 2:30</small>','go seasonCTA',lost())+
    (Journey.perks(p).extra?button('reed32',tr('Reed · 5 makes in 7 attempts','Reed · 5 canastas en 7 intentos')+'<small>'+tr('Tighter timing · +2 Finisher XP per make','Menos margen · +2 XP de Finisher por acierto')+'</small>','alt32'):'')+
    T.drill.map((d,j)=>{
@@ -387,6 +387,7 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost,resize,face
  function actions(e){
   const b=e.target.closest('[data-do]');if(!b||b.disabled)return;
   if(!current())return;const a=b.dataset.do;
+  if(/^zone67-[0-5]$/.test(a))return begin('court62',stage(),{session:'shoot',zone67:Number(a.slice(-1))});
   if(a==='poster62'&&p.legend.poster62)return begin('court62',Math.min(stage(),p.legend.poster62[0]),{session:'poster'});
   if(a==='auto62'||a==='decline62'||a==='invite62'){
    if(a==='auto62')p.legend.auto62=!p.legend.auto62;
@@ -513,6 +514,7 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost,resize,face
    const limit={shoot:10,finish:6,handle:10}[game.session];
    if(limit)game.setGoal={limit,target:limit,standard:true}
   }
+  if(focus?.zone67!=null)game.focusZone(focus.zone67);
   if(game.session==='poster'){
    const [,x,z,dx,dz,k]=p.legend.poster62;
    Object.assign(game.holder,{x:(x-800)/100,z:(z-200)/100});
@@ -563,26 +565,26 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost,resize,face
    game.closed=true;paused=false;$('pause3').hidden=true;
    District.record(p,game);
    const goal=game.setGoal;
-   if(goal&&!goal.standard&&!goal.band&&!goal.reed&&game.good>=goal.target&&p.focus?.i===goal.i)p.focus.trained=true;
+   if(goal?.i!=null&&!goal.standard&&!goal.band&&!goal.reed&&game.good>=goal.target&&p.focus?.i===goal.i)p.focus.trained=true;
    if(game.duel&&game.done)settle62(game);
    if(!save())return;
    World.bench();show('recap');return
   }
   if(game.exhibition){World.bench();show('recap');return}
-  if(game.setGoal&&game.good>=game.setGoal.target){game.setGoal.met=true;if(!game.setGoal.band&&!game.setGoal.reed&&p.focus?.i===game.setGoal.i)p.focus.trained=true}
+  if(game.setGoal&&game.good>=game.setGoal.target){game.setGoal.met=true;if(game.setGoal.i!=null&&!game.setGoal.band&&!game.setGoal.reed&&p.focus?.i===game.setGoal.i)p.focus.trained=true}
   if(!current())return;day();if(game.secret){game.gain=Legend.finish(p,game,T.dateId());if(!save())return;World.bench();show('recap');return}District.record(p,game);if(game.rimLab)RimSchool.finish(game);if(game.rack)GameNight.finish(p,game);if(game.daily)DailyCourt.finish(p,game);T.settle(p,game);if(game.live)game.gain=Legend.finish(p,game,T.dateId());if(!save())return;if(!game.live)studio.archive(game);World.bench();show('recap');
  }
  function recap(){
   if(game.session){
    $('tourArt').querySelector('strong').textContent=sessions62[game.session];
    $('artLabel').textContent=game.score.join(' – ');
-   $('recap').innerHTML='<h2>'+sessions62[game.session]+'</h2><p>'+(game.duel?game.score.join(' – '):tr('Successful reps','Aciertos')+' · '+game.good+'/'+game.reps+' · +'+(p.coins-game.before)+' ◈')+'</p>'+dailyBlock()+(circuit?circuit.results.map(([a,b],j)=>'<p>'+drills()[j]+' · '+a+'/'+b+'</p>').join(''):'')+button(circuit?'circuit':'court62-'+game.session,tr('Again','Repetir'))+button(game.duel?'phone51':'train51',tr('Back','Volver'));return
+   $('recap').innerHTML='<h2>'+sessions62[game.session]+'</h2><p>'+(game.duel?game.score.join(' – '):tr('Successful reps','Aciertos')+' · '+game.good+'/'+game.reps+' · +'+(p.coins-game.before)+' ◈')+'</p>'+dailyBlock()+(circuit?circuit.results.map(([a,b],j)=>'<p>'+drills()[j]+' · '+a+'/'+b+'</p>').join(''):'')+(game.zone67!=null?'<p>'+tr(...Street.zones[game.zone67])+' · '+game.good+'/5 '+(game.good>=5?'✓':'')+'</p>':'')+button(circuit?'circuit':game.zone67!=null?'zone67-'+game.zone67:'court62-'+game.session,tr('Again','Repetir'))+button(game.duel?'phone51':'train51',tr('Back','Volver'))+ShotMap.chart(game.tally?.zones,tr);return
   }
   if(game.exhibition)return captainRecap(game);
   if(game.live){
    $('tourArt').querySelector('strong').innerHTML=game.score[0]>game.score[1]?tr('GAME<br><i>WON</i>','PARTIDO<br><i>GANADO</i>'):tr('NEXT<br><i>ONE</i>','A POR LA<br><i>SIGUIENTE</i>');
    $('artLabel').textContent=game.score.join(' : ')+'   ·   '+String(game.rival).toUpperCase();
-   $('recap').innerHTML=home.result(game);ui.paint($('recap'));
+   $('recap').innerHTML=home.result(game)+ShotMap.chart(game.tally?.zones,tr);ui.paint($('recap'));
    if(game.secret)hideout(game.secret-1);else court(game.round,false,true);return;
   }
   const g=game,win=g.score[0]>g.score[1],final=win&&g.unlock&&g.round===T.total-1;
@@ -608,7 +610,7 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost,resize,face
    if(g.dunks)s+='<b class="gain23">'+tr('Dunks · ','Mates · ')+g.dunks+'</b>';
    if(g.sponsor)s+='<b class="gain23">'+tr('Sponsor bonus','Prima del patrocinador')+' +3 ◈</b>';
    if(!win&&g.unlock)s+=journal.route();
-   s+=reviewUI.review(g);
+   s+=reviewUI.review(g)+ShotMap.chart(g.tally?.zones,tr);
    if(final)s+=button('tour',tr('Lift the trophy','Alzar la copa'),'go');
    else if(!win||!g.unlock)s+=button('retry',tr('Rematch','Revancha'),'go');
    else if(Journey.pending(p)>=0)s+=button('tour',tr('Read message · ','Leer mensaje · ')+Journey.events[Journey.pending(p)][1],'go');
@@ -645,8 +647,8 @@ window.WorldRun=({$,S,show,now,fill,esc,calm,profileUI,position,lost,resize,face
    if(id!==selected){selected=id;set('us3',g.network?online.sides()[0]:p.legend.name||S.name);set('them3',g.rival);$('hud3').classList.toggle('def',def)}
    if(g.session==='poster'){set('us3','CTC');set('them3','REPLAY');set('time3','▶');set('count3','');set('home3','');set('away3','');return}
    if(g.session&&!g.duel&&g.session!=='one'){
-    set('us3',sessions62[g.session]||'POSTER');set('them3',tr('Reps','Reps'));set('home3',g.good);set('away3',g.reps);
-    set('time3',circuit?time(Math.ceil(600-circuit.seconds)):g.setGoal?g.reps+'/'+g.setGoal.limit:time(Math.floor(g.elapsed)));set('count3',g.alone?'∞':Math.ceil(g.sc));return
+    set('us3',g.zone67!=null?tr(...Street.zones[g.zone67]):sessions62[g.session]||'POSTER');set('them3',tr('Reps','Reps'));set('home3',g.good);set('away3',g.reps);
+    set('time3',circuit?time(Math.ceil(600-circuit.seconds)):g.setGoal?g.reps+'/'+g.setGoal.limit:time(Math.floor(g.elapsed)));set('count3',g.zone67!=null?g.good+'/5':g.alone?'∞':Math.ceil(g.sc));return
    }
    set('home3',g.score[0]);set('away3',g.score[1]);set('time3',g.ot?'OT':time(Math.ceil(g.clock)));set('count3',Math.ceil(g.sc));$('count3').classList.toggle('urgent31',g.sc<=4&&g.phase==='live');return;
   }

@@ -28,7 +28,7 @@ window.Uniform=(()=>{
   path(jersey,grad(12,0,164,0,'#040c26a8','#ffffff20','#0f041117','#0000003a','#fff2','#050219aa'));
   path('M38 122Q48 161 17 191M142 122Q132 161 163 191M66 112Q90 151 114 112',null,ink,4);
   path('M58 115Q90 163 122 115M45 124Q55 159 23 196M135 124Q125 159 157 196',null,ink,1.3);
-  c.textAlign='center';c.fillStyle=ink;c.font='16px Anton,sans-serif';c.fillText((club||'G H O S T').toUpperCase(),90,156,86);
+  c.textAlign='center';c.fillStyle=ink;c.font='16px Anton,sans-serif';c.fillText((club||'C T C').toUpperCase(),90,156,86);
   c.font='41px Anton,sans-serif';c.fillText(String(av[5]),90,196,63);
   if(m){
    const C=image.sheet.width/(image.photo?1:3);

@@ -717,18 +717,29 @@ class Session extends Match{
  free(any){return this.size===1?null:super.free(any)}
  think(again){super.think(again);if(this.size===1){this.brain.pick=false;if(this.brain.kind==='pass')this.brain.kind='rim'}}
  act(k){if(this.size===1&&/^(pass|switch|pick)/.test(k))return false;return super.act(k)}
+ focusZone(id){
+  if(this.session!=='shoot'||!Number.isInteger(id)||id<0||id>5)return false;
+  this.zone67=id;this.setGoal={limit:10,target:5,standard:true};
+  this.placeZone();this.sync();return true
+ }
+ placeZone(){
+  const [x,z]=[[0,2],[-4,3],[4,3],[-6,4],[0,7.3],[6,4]][this.zone67];
+  Object.assign(this.holder,{x,z,a:Math.atan2(-x,-z)});
+ }
  resetRep(){
   this.newPoss(+(this.session==='guard'),'check');
   this.floor.forEach(f=>{f.leap=-1;f.boxed=false});
   for(const f of this.floor)if(this.out(f.i)){f.x=30+f.i;f.z=30}
   const h=this.holder;
   if(this.session==='finish'){h.x=this.reps%2?-1.6:1.6;h.z=2}
-  if(this.session==='shoot'){const a=[-1.3,-.65,0,.65,1.3][this.reps%5];h.x=5.8*Math.sin(a);h.z=5.8*Math.cos(a)}
+  if(this.zone67!=null)this.placeZone();
+  else if(this.session==='shoot'){const a=[-1.3,-.65,0,.65,1.3][this.reps%5];h.x=5.8*Math.sin(a);h.z=5.8*Math.cos(a)}
   this.sync();this.phaseTo('live');
  }
  train(i,yes){
   if(this.duel||this.session==="poster")return;
-  if(i===2&&(this.session==='finish'&&this.flight.kind!=='rim'||this.session==='shoot'&&this.flight.kind==='rim'))yes=false;
+  if(i===2&&this.zone67!=null)yes=yes&&this.flight.zone===this.zone67;
+  else if(i===2&&(this.session==='finish'&&this.flight.kind!=='rim'||this.session==='shoot'&&this.flight.kind==='rim'))yes=false;
   if(!['one','free'].includes(this.session)&&i!==({shoot:2,finish:2,handle:0,guard:3,pass:1})[this.session])return;
   const scratch=this.p;this.p=this.account;
   try{super.train(i,yes)}finally{this.p=scratch}

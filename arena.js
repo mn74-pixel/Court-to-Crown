@@ -111,7 +111,7 @@ window.CourtArena=({scene,floor,sun,tex,street,extras})=>{
    c.translate(0,9.7);c.scale(1/64,1/64);
    c.textAlign='center';c.fillStyle=base;c.font='900 72px Helvetica,Arial';c.fillText(name,0,0,670);
    c.strokeStyle=base;c.lineWidth=4;c.beginPath();c.moveTo(-220,18);c.lineTo(220,18);c.stroke();
-   c.fillStyle=base;c.font='bold 22px Helvetica';c.fillText('G H O S T    /    C O U R T',0,50);
+   c.fillStyle=base;c.font='bold 22px Helvetica';c.fillText('C O U R T   T O   C R O W N',0,50);
    c.resetTransform();const gr=c.createLinearGradient(0,0,w,0);
    for(let j=0;j<=10;j++)gr.addColorStop(j/10,j%2?'#ffffdd21':'#ffffff00');
    c.fillStyle=gr;c.fillRect(0,0,w,w);
@@ -308,7 +308,7 @@ window.CourtArena=({scene,floor,sun,tex,street,extras})=>{
    for(const [z,r] of [[0,1.3],[4.2,1.8]]){c.beginPath();c.arc(0,z,r,0,Math.PI);c.stroke()}
    c.beginPath();c.moveTo(-6.60,-1.6);c.lineTo(-6.60,1.415);c.arc(0,0,6.75,Math.PI-.211,.211,true);c.lineTo(6.6,-1.6);c.stroke();
    c.scale(1/64,1/64);c.textAlign='center';c.font='400 67px Anton,Impact,sans-serif';c.fillStyle=a;
-   c.fillText(crew?'G C   /   N I G H T   R U N':careerCourts[park?1:2][0].toUpperCase(),0,crew?745:673);
+   c.fillText(crew?'C T C   /   N I G H T   R U N':careerCourts[park?1:2][0].toUpperCase(),0,crew?745:673);
    c.resetTransform();
    for(let i=0;i<46000;i++){c.fillStyle=rnd()>.5?'#ffffff19':'#050a1833';c.fillRect(rnd()*w,rnd()*w,1+rnd()*3,1+rnd()*2)}
   });
@@ -491,7 +491,7 @@ let board,waveFlags,shine=0;
       if(host){
        ctx.save();ctx.translate(143,7);Destinations.horizon(ctx,113,52,host.id,b,a);ctx.restore();
        ctx.textAlign='left';ctx.font='400 33px Anton,Impact';ctx.fillText(city,9,45,128);
-      }else{ctx.font='italic 900 39px Helvetica,Arial';ctx.textAlign='center';ctx.fillText('GC  /  3×3',128,46,233)}
+      }else{ctx.font='italic 900 39px Helvetica,Arial';ctx.textAlign='center';ctx.fillText('CTC  /  3×3',128,46,233)}
     });
     put(new T.BoxGeometry(3,.72,.18),{map:pad},.36,-1.99,side*4.85);
   }
@@ -568,7 +568,7 @@ let board,waveFlags,shine=0;
     const ring=band(radius-.13,y,.96,radius-.13,sign(i%2?city||'COURT TO CROWN':title,i%2===0),12+i*4);
     if(i===0)ticker=ring;y+=.94;
    }
-   band(radius,y,roof-y+.1,radius,sign('★   G C   ★',false),8);
+   band(radius,y,roof-y+.1,radius,sign('★   C T C   ★',false),8);
   }
   const ht=n===1?7.4:5.7+(n-2)*1.25,ra=n===1?8:11.2;
   for(let i=0;i<(n===1?6:14);i++){

@@ -16,7 +16,7 @@ const acts=[
  ],[
   ['ORBIT','Our first shoot has room for one scene. Pick the opener.','Solo cabe una escena en el anuncio. Elige la primera toma.',
    pick('One-take handles','Bote sin cortes','handle',8,2,3),pick('Trick passes','Pases de fantasía','pass',6,4,0)],
-  ['GC TV','The clip took off. Who gets the next interview?','El vídeo se hizo viral. ¿Quién dará la próxima entrevista?',
+  ['CTC TV','The clip took off. Who gets the next interview?','El vídeo se hizo viral. ¿Quién dará la próxima entrevista?',
    pick('A solo cover','Portada en solitario','made',5,2,1),pick('Bring the crew','Invita al equipo','ast',2,1,4)],
   ['ORBIT','The tour starts tonight. Who owns the show?','La gira empieza hoy. ¿Quién protagoniza el espectáculo?',
    pick('Signature deal','Marca propia','two',4,4,1),pick('Fan favourite','Ídolo del público','win',2,2,3)]
