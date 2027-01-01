@@ -66,7 +66,7 @@ class Counter{
   if(dt<0||dt>650||this.valid!==null&&t-this.valid>550)this.reset();
   // Two isolated estimates cannot confirm the bottom of a rep.
   if(this.valid!==null&&t-this.valid>270)this.candidate=null;
-  if(this.kind===2&&this.valid!==null&&t-this.valid>390)this.reset();
+  if((this.kind===2||this.kind===3)&&this.valid!==null&&t-this.valid>390)this.reset();
   if(this.kind===2&&pose&&(!Number.isFinite(pose.arms+pose.base)||pose.arms<=0))pose=null;
   if(!pose){
    // Never pair arms and feet observed on opposite sides of a lost frame.

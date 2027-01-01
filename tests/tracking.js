@@ -90,3 +90,14 @@ assert.equal(set(2,[[extended,5],[dip,6],[null,5],[extended,5]]),0);
 assert.equal(set(2,[[extended,5],[dip,6],[null,1],[extended,5]]),1);
 assert.equal(set(2,[[extended,5],[{...dip,base:NaN},6],[extended,5]]),0);
 assert.equal(set(2,[[extended,5],[dip,6],[{...extended,view:2},6],[extended,5]]),0);
+function jack(open){const p=person(0);for(let i=0;i<2;i++){p[15+i]={x:.3+.4*i,y:open?.08:.52,visibility:1};if(open)p[27+i].x=.3+.4*i}return p}
+for(const [id,cue] of [[27,'feet'],[16,'hands'],[12,'shoulders']]){
+ const p=jack(false),c=new RepTracking(3);p[id].x=1.1;
+ for(let t=0;t<500;t+=100)c.frame(t,p,480,640);
+ assert.equal(c.frame(500,p,480,640).cue,cue);
+}
+for(const gap of [100,200,450,900]){
+ const c=new RepTracking(3);let n=0;
+ for(const t of [0,100,200,300,300+gap,400+gap])n+=c.frame(t,jack(t===200||t===300),480,640).count;
+ assert.equal(n,gap<390?1:0);
+}

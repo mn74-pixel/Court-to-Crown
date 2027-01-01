@@ -63,10 +63,11 @@ class Tracking {
    if(!m&&this.lastResult&&t-this.loss<150&&kind!==4)
     return {...this.lastResult,count:0,tracked:false};
    if(t-this.loss>400){
-    const seen=i=>points?.[i]?.visibility>.48&&points[i].y>0&&points[i].y<1;
-    if(!seen(11)&&!seen(12))state.cue='shoulders';
-    else if(kind===2||kind===3)state.cue='hands';
-    else if(!seen(27)&&!seen(28))state.cue='feet';
+    const seen=i=>{const a=points?.[i];return a&&(a.visibility??1)>=(kind===3?.52:.48)&&a.x>.005&&a.x<.995&&a.y>.005&&a.y<.995};
+    const missing=i=>kind===3?(!seen(i)||!seen(i+1)):(!seen(i)&&!seen(i+1));
+    if(missing(11))state.cue='shoulders';
+    else if(kind!==2&&missing(27))state.cue='feet';
+    else if((kind===2||kind===3)&&missing(15))state.cue='hands';
    }
   }
   return {...state,tracked:!!m&&!assisted&&state.cue!=='frame'};

@@ -29,7 +29,7 @@ function read(p,h,angle){
 class Tracker{
  constructor(){this.reset()}
  reset(){
-  this.glitch=null;this.phase='start';this.ref=null;this.last=null;this.valid=null;this.filter=null;
+  this.interval=0;this.glitch=null;this.phase='start';this.ref=null;this.last=null;this.valid=null;this.filter=null;
   this.candidate=null;this.peak=0;this.prep=null;this.start=null;this.bottom=null;
  }
  result(cue,depth=0,count=0){
@@ -45,7 +45,10 @@ class Tracker{
   // Never infer a change of position from a stale or damaged video timestamp.
   if(!Number.isFinite(t)){this.reset();return this.result('frame')}
   if(t===this.last)return this.result('frame',this.filter?.depth||0);
-  if(this.last!==null&&(t<this.last||t-this.last>650)||this.valid!==null&&t-this.valid>640)this.reset();
+  if(this.last!==null&&(t<this.last||t-this.last>650)||this.valid!==null&&t-this.valid>Math.max(390,2.1*this.interval))this.reset();
+  // Permit one missed sample at 4 Hz, without bridging long gaps at 12 Hz.
+  if(this.last!==null&&this.last===this.valid&&m&&t-this.last<=260)
+   this.interval=this.interval?.8*this.interval+.2*(t-this.last):t-this.last;
   this.last=t;
   if(!m){
    // A dropped sample cannot confirm or undo a transition.

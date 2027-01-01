@@ -72,3 +72,17 @@ for(const rate of [24000,44100,48000]){
  assert.equal(n,0);
 }
 console.log('Real training: 5 exercise counters, interrupted sets, 240 recorded bounces, silence, steady tone, daily cap and equipment OK');
+// Exercise the actual worklet across interruption boundaries.
+const vm=require('node:vm'),source=require('node:fs').readFileSync(require.resolve('../bounce.js'),'utf8');
+for(const mode of ['mute','empty']){
+ let Meter,hits=0;
+ vm.runInNewContext(source,{sampleRate:24000,registerProcessor:(_,cls)=>Meter=cls,AudioWorkletProcessor:class{constructor(){this.port={postMessage:e=>hits+=e.count}}}});
+ const meter=new Meter(),silence=()=>meter.process([[new Float32Array(30000)]]);
+ function impact(){const a=new Float32Array(12720);for(let i=0;i<9888;i++)a[i]=pcm[i]*.35/32768;meter.process([[a]])}
+ silence();impact();impact();assert.equal(meter.detector.run,2);
+ if(mode==='mute'){
+  meter.port.onmessage({data:{epoch:1,paused:true}});impact();impact();impact();assert.equal(hits,0);
+  meter.port.onmessage({data:{epoch:2,paused:false}});
+ }else meter.process([[]]);
+ impact();assert.equal(hits,0);silence();impact();impact();assert.equal(hits,0);impact();assert.equal(hits,3);
+}

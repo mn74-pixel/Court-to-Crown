@@ -65,8 +65,13 @@ class Bounce {
 }
 if(typeof registerProcessor==='function'){
  class CourtMeter extends AudioWorkletProcessor{
-  constructor(){super();this.detector=new Bounce(sampleRate,event=>this.port.postMessage(event))}
-  process(inputs){const data=inputs[0]?.[0];if(data)this.detector.push(data);return true}
+  constructor(){
+   super();this.epoch=0;
+   this.restart=()=>{this.detector=new Bounce(sampleRate,event=>this.port.postMessage({...event,epoch:this.epoch}))};
+   this.restart();
+   this.port.onmessage=({data})=>{this.epoch=data.epoch;this.paused=data.paused;this.restart()};
+  }
+  process(inputs){const data=inputs[0]?.[0];if(this.paused)return true;if(data?.length){this.empty=false;this.detector.push(data)}else if(!this.empty){this.empty=true;this.restart()};return true}
  }
  registerProcessor('court-meter',CourtMeter);
 }else host.Bounce=Bounce;

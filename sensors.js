@@ -26,11 +26,19 @@ window.WorkoutSensors={async capture({kind,signal,video,canvas,update,fail,statu
  if(signal.aborted){stop(stream);return}
  for(const track of stream.getTracks())track.onended=()=>{if(!signal.aborted)fail('ended')};
  if(audio){
-  await context.audioWorklet.addModule('./bounce.js?v=34');
+  await context.audioWorklet.addModule('./bounce.js?v=68');
   if(signal.aborted)return;
   source=context.createMediaStreamSource(stream);
   node=new AudioWorkletNode(context,'court-meter');
-  node.port.onmessage=({data})=>{if(!signal.aborted)update(data)};
+  const mic=stream.getAudioTracks()[0];let epoch=0;
+  const interrupt=()=>{
+   if(signal.aborted)return;
+   node.port.postMessage({epoch:++epoch,paused:mic.muted});
+   update({count:0,run:0,ready:false,meter:0,time:0});
+  };
+  mic.onmute=mic.onunmute=interrupt;
+  if(mic.muted)interrupt();
+  node.port.onmessage=({data})=>{if(!signal.aborted&&!mic.muted&&data.epoch===epoch)update(data)};
   node.onprocessorerror=()=>{if(!signal.aborted)fail('ended')};
   source.connect(node);node.connect(context.destination);
   await context.resume();return;
@@ -80,7 +88,7 @@ window.WorkoutSensors={async capture({kind,signal,video,canvas,update,fail,statu
   }
   try{
    const p=recover.detect(ctx,video,w,h,model,t);
-   const result=counter.frame(t,p,w,h);
+   const result=counter.frame(t,p,w,h,ctx,video);
    recover.observe(t,result.tracked||result.count);
    draw(overlay,p,w,h,result.tracked&&(kind!==1||result.ready),t);
    if(result.tracked||result.count){missing=null;dim=0}

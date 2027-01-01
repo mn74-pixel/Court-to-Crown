@@ -33,3 +33,9 @@ assert(bent===12&&squeezed>50);
 assert.equal(BallSim.squash(-.01,9),0);assert.equal(BallSim.squash(.4,9),0);
 assert(BallSim.squash(.014,8)>.15&&BallSim.squash(.04,8)<0,'flat first, then it springs past round');
 console.log('Air drag, spin, plain replays and ball squeeze OK');
+for(const a of [.05,.25,.6,1]){
+ const h=t=>BallSim.handleHeight(a,t),dt=.000001;
+ assert.equal(h(0),a);assert.equal(h(.2),0);assert(Math.abs(h(.4)-1)<1e-10);
+ assert(Math.abs(h(.2+dt)/h(.2-dt)-BallSim.floorReturn(8.2*a))<.001);
+ for(let i=1;i<=400;i++)assert((h(i/1000)-h((i-1)/1000))*(i<=200?-1:1)>=-1e-10);
+}

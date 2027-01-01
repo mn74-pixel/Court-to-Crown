@@ -53,7 +53,7 @@ page=page.replace(/<script src="([\w.-]+\.js\?v=[\d.]+)"><\/script>|<link rel="s
   const a=src.indexOf(' const {FilesetResolver'),b=src.indexOf(' if(signal.aborted){model.close()',a);
   if(a<0||b<a)throw Error('Check pose initialization');
   src=src.slice(0,a)+' model=await CourtPocket.pose();\n'+src.slice(b);
-  src=change(src,"addModule('./bounce.js?v=34')","addModule(await CourtPocket.url('bounce.js'))");
+  src=change(src,"addModule('./bounce.js?v=68')","addModule(await CourtPocket.url('bounce.js'))");
  }
  if(js.startsWith('vault.js?'))src=change(src,"staticSite=location.hostname.endsWith('.github.io')","staticSite=true");
  return script(src);

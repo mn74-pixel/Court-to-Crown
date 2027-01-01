@@ -43,7 +43,7 @@ function frame(g,dt,opt={}){
  const cycle=g.dribbleCycle,ph=((cycle%1)+1)%1;
  const swing=ease(clamp((t-(g.handAt??-9))/.36,0,1)),hand=g.hand??-g.side,side=lerp(g.oldHand??hand,hand,swing);
  const plant=t-(g.handAt??-9)<.36?Math.sin(swing*Math.PI):0,split=g.throughLegs?plant:0;
- const q=(t-(g.handAt??-9))/.2,height=q<2?(q<1?(1-q*q)*.72:1-(2-q)**2):CourtMotion.dribble(ph);
+ const q=(t-(g.handAt??-9))/.2,height=q<2?BallSim.handleHeight(.72,q*.2):CourtMotion.dribble(ph);
  const by=BallSim.BALL+.91*height,bx=-.52*side;
  if(dribbling&&!g.replay){const hit=g.floorImpact(dt);if(hit)Beat.hit('floor',false,hit*.8)}
  for(let i=0;i<6;i++){
@@ -124,8 +124,8 @@ function frame(g,dt,opt={}){
      pose[side<0?'hL':'hR'][2]+=control;
      pose.l-=control*.49;pose.tw+=control*side;
     }
-    if(plant){CourtMotion.accent(pose,'cut',swing,hand);pose.c+=.09*plant;pose.l+=.17*plant;pose.tw=.34*side;pose.roll=.13*side;pose.fL[0]+=.1*plant;pose.fR[0]-=.1*plant;pose.fL[2]-=.17*split*hand;pose.fR[2]+=.17*split*hand;
-     for(const s of [-1,1]){const arm=pose[s<0?'hR':'hL'];arm[0]=lerp(arm[0],s*.34,plant);arm[2]-=.35*split}}
+    if(plant){CourtMotion.accent(pose,'cut',swing,hand);const load=plant*(1+.23*Math.cos(Math.PI*swing));pose.c+=.09*load;pose.l+=.17*load;pose.tw=.34*side;pose.roll=.13*side;pose.fL[0]+=.1*plant;pose.fR[0]-=.1*plant;pose.fL[2]-=.17*split*hand;pose.fR[2]+=.17*split*hand;
+     for(const s of [-1,1]){const arm=pose[s<0?'hR':'hL'];arm[0]=lerp(arm[0],s*.34,plant);arm[1]=lerp(arm[1],1.04+.065*s*(2*swing-1)*hand,plant);arm[2]-=.35*split}}
    }
   }
   if(mine&&winding){

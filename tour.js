@@ -265,6 +265,7 @@ class Game{
   // One full downstroke and rebound with each move, then a steady pound dribble.
   if(this.handAt!=null&&t<.4){
    const q=t/.2;
+   if(host.BallSim?.handleHeight)return host.BallSim.handleHeight(this.handles.startHeight,t);
    return q<1?this.handles.startHeight*(1-q*q):1-(2-q)**2;
   }
   const f=this.dribbleCycle%1;

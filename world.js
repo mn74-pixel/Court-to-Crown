@@ -186,9 +186,11 @@ function ground(players){
   m.position.set(o.position.x,.018,o.position.z);
   if(i===6){
    const y=o.position.y;
-   m.visible=y<2.6;
-   m.material.opacity=.8/(1+1.6*y);
-   m.scale.setScalar(.32+y*.27)
+   const gap=Math.max(0,y-BallSim.BALL),fade=1-ease(clamp((y-1.6)/1.0,0,1));
+   m.visible=fade>0;
+   m.material.opacity=.84*fade/(1+2.25*gap);
+   m.scale.set(.32+.33*gap,.30+.27*gap,1);
+   m.position.x+=.064*gap;m.position.z-=.036*gap;
   }else{
    const h=Math.min(o.footHeight||0,1);
    m.scale.set(1.23,.68,1);
@@ -344,7 +346,7 @@ function press(path,u,dt,calm){
  }
  lastY=ball.position.y;
  if(!n||calm||Math.abs(k)<.004){ball.matrixAutoUpdate=true;return}
- const [x,y,z]=n,s=-k,w=k*.45;   // shorter along the contact, a little wider across it
+ const [x,y,z]=n,s=-k,w=1/Math.sqrt(1-k)-1;   // shorter along the contact, a little wider across it
  presser.set(1+w+(s-w)*x*x,(s-w)*x*y,(s-w)*x*z,0,(s-w)*x*y,1+w+(s-w)*y*y,(s-w)*y*z,0,(s-w)*x*z,(s-w)*y*z,1+w+(s-w)*z*z,0,0,0,0,1);
  turned.makeRotationFromQuaternion(ball.quaternion);
  pressAt.copy(ball.position).addScaledVector(V(x,y,z),-Math.max(0,k)*BallSim.BALL);
@@ -536,14 +538,16 @@ function handlePose(g,calm){
   const shift=lerp(prev,dir,k),feint=fake?dir*dip:0;
   const x=.49*shift-.41*feint,y=.122+.82*height,z=.40-(legs?.43:0)*dip+.07*feint*dir;
   const split=legs?.225*dip:0,weight=.085*shift-.16*feint;
-  const bend=.145+.06*(1-height)+.04*dip;
+  const load=dip*dip*(1+.28*Math.cos(Math.PI*u));
+  const bend=.145+.06*(1-height)+.055*load;
+  const followThrough=calm?0:Math.sin(2*Math.PI*u)*dip;
   const hands=s=>{
     const active=s===dir?k:1-k;
     const reach=prev===dir?+(s===dir):active;
     const follow=(fake?.205:.12)*dip;
-    return [s*(.42+.07*reach-follow),lerp(1.285+.05*dip,1.242-.225*(1-height),reach),lerp(.42,.39-(legs?.39*dip:0),reach)];
+    return [s*(.42+.07*reach-follow),lerp(1.285+.05*dip,1.242-.225*(1-height)-.064*followThrough,reach),lerp(.42,.39-(legs?.39*dip:0),reach)];
   };
-  const pose={...P.idle,tap:dir,c:bend,l:.19+.14*dip,tw:.22*shift-.45*feint,roll:-.08*shift+.19*feint,turn:-.17*shift+.28*feint,nod:.035*(1-height),
+  const pose={...P.idle,tap:dir,c:bend,l:.19+.14*load,tw:.22*shift-.45*feint,roll:-.08*shift+.19*feint+.036*prev*followThrough,turn:-.17*shift+.28*feint,nod:.035*(1-height),
     fL:[.33-weight,0,.03+dir*split],fR:[-.33-weight,0,-.04-dir*split],hL:hands(1),hR:hands(-1)};
   me.g.position.x=-weight;me.g.rotation.y=Math.PI;
   me.pose(pose);
@@ -553,7 +557,7 @@ function handlePose(g,calm){
     const q=u-.045*(i+1);if(q<0)break;
     const wave=Math.sin(q*Math.PI),a=lerp(prev,dir,ease(q));
     const bx=.49*a-(fake?.41*dir*wave:0);
-    const by=q<.5?h.startHeight*(1-4*q*q):1-4*(1-q)**2;
+    const by=BallSim.handleHeight(h.startHeight,.4*q);
     const o=trail[i];o.visible=true;o.material.opacity=.26*(1-i/5)*dip;
     o.position.set(bx,.122+.82*by,.4-(legs?.43:0)*wave).applyMatrix4(me.g.matrixWorld);
   }

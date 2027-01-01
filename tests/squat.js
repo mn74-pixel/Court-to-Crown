@@ -46,3 +46,8 @@ assert.equal(interrupted.step(480,bottom).count,0);
 assert.equal(interrupted.step(NaN,bottom).cue,'frame');
 assert(!interrupted.ref);
 for(let t=0;t<400;t+=80)assert.equal(interrupted.step(t,top).count,0);
+// A half-second blackout must never connect descent and ascent.
+for(const gap of [4,5,6]){
+ const reps=session(85);reps(top,8);reps(bottom,6);reps(null,gap);assert.equal(reps(top,8),0);
+ reps(bottom,6);assert.equal(reps(top,8),1);
+}

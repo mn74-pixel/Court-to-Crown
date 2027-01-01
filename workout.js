@@ -85,6 +85,8 @@ function open({tr,T,p,menu,day,earn,shop}){
    return '<button data-set="'+i+'" '+(done?'disabled':'')+'><i>'+icon(i)+'</i><span>'+names[i]+'<small>'+(i?cam:mic)+' · '+count+' / '+goal+unit(i)+'</small></span><b>'+(done?'✓':'+'+cash+' ◈')+'</b><em style="width:'+100*count/goal+'%"></em></button>'
   }).join('')+'</div><p class="wkNote">'+privacy+' '+tr('Optional. You can earn credits in regular practice too.','Opcional. También puedes ganar créditos en el entreno normal.')+'</p><button id="wkShop">'+tr('Shoes & recovery','Zapatillas y cuidados')+' ↗</button>');
   dlg.querySelectorAll('[data-set]').forEach(b=>b.onclick=()=>{k=+b.dataset.set;setup()});
+  get('wkShop').insertAdjacentHTML('beforebegin','<button id="goals68" class="wkGo">'+tr('Camera · Ball control','Cámara · Control del balón')+'</button>');
+  get('goals68').onclick=()=>{k=0;practiceMenu()};
   get('wkShop').onclick=()=>{exit();shop()};
  }
  const errors={
@@ -104,14 +106,24 @@ function open({tr,T,p,menu,day,earn,shop}){
    const label=()=>{toggle.textContent='↻  '+(facing==='user'?tr('Front camera','Cámara frontal'):tr('Rear camera','Cámara trasera'))};
    toggle.onclick=()=>{facing=facing==='user'?'environment':'user';label()};label();
   }
-  get('wkStart').onclick=start;
+  get('wkStart').onclick=()=>start();
+  if(k===0){
+   get('wkStart').insertAdjacentHTML('beforebegin','<button class="switch48" id="hands68"></button>');
+   get('hands68').textContent=tr('Camera lab · orange ball · both hands · no coins','Cámara · balón naranja · ambas manos · sin monedas');
+   get('hands68').onclick=practiceMenu;
+  }
  }
  function finish(cash,bonus,earned){
   stop();
   layout(tr('All sets','Series'),'<div class="wkIntro"><small>'+names[k]+' · '+p.reps[k]+unit(k)+'</small><h2>'+tr('Set complete','Serie completa')+'</h2></div><div class="wkArt">+'+cash+' ◈</div><p class="wkGuide">'+(earned?(earned===2?tr('+1 ★ · Skill point unlocked! Spend it under Player. ','+1 ★ · ¡Punto desbloqueado! Úsalo en Jugador. '):tr('+1 ★ for today. ','+1 ★ por hoy. ')):'')+(bonus?tr('Daily bonus +20 ◈ · ','Bono diario +20 ◈ · '):'')+tr('Saved. Sensors off. Take a break.','Guardado. Sensores apagados. Descansa.')+'</p><button class="wkGo" id="wkDone">'+tr('All sets','Todas las series')+'</button><button id="wkShop">'+tr('Shoes & recovery','Zapatillas y cuidados')+' ↗</button>');
   get('wkDone').insertAdjacentHTML('beforebegin',stamp());get('wkDone').onclick=list;get('wkShop').onclick=()=>{exit();shop()};
  }
- function start(){
+ const modes=()=>tr(['Free practice','10 bounces','3 per hand','Alternate hands × 6'],['Práctica libre','10 botes','3 por mano','Alterna × 6']);
+ function practiceMenu(){
+  stop();layout(tr('Back','Volver'),'<div class="wkIntro"><small>'+tr('CAMERA · BETA · NO COINS','CÁMARA · BETA · SIN MONEDAS')+'</small><h2>'+tr('Ball control','Control del balón')+'</h2><p>'+tr('Face the camera. Keep feet and ball in view. For alternating hands, switch after each bounce. A 3 s gap resets the streak.','Mira a la cámara. Muestra los pies y el balón. Alterna en cada bote. Una pausa de 3 s reinicia la racha.')+'</p></div>'+modes().map((name,i)=>'<button class="wkGo" style="margin:4px auto;min-height:44px" data-mode="'+i+'">'+name+'</button>').join(''));
+  dlg.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>start(true,+b.dataset.mode));
+ }
+ function start(lab=false,mode=0){
   if(run)return;
   if(T.dateId()!==p.day||p.day!==p.repDay){setup('day');return}
   run=new AbortController();const {signal}=run;
@@ -122,9 +134,18 @@ function open({tr,T,p,menu,day,earn,shop}){
   }).catch(()=>{});
   const [goal]=T.physical[k];
   let recent=false,value=p.reps[k],bonus=0,last=performance.now(),lastSignal=last,started=false;
-  layout(tr('Stop','Parar'),'<div class="wkLive"><div class="wkMonitor">'+(k?'<video id="wkVideo" autoplay muted playsinline></video><canvas id="wkBones"></canvas>'+(k!==4?'<div id="wkDepth" aria-hidden="true"><i></i></div>':''):'<div class="wkBall">'+icon(0)+'</div><div id="wkLevel"></div>')+'</div><div class="wkScore"><small>'+names[k]+' · '+(k?cam:mic)+'</small><div><strong id="wkValue">'+value+'</strong> / '+goal+unit(k)+'</div><progress id="wkBar" value="'+value+'" max="'+goal+'"></progress><p id="wkCue" role="status"></p><button id="wkPause">'+tr('Pause & save','Pausa y guarda')+'</button></div></div>',true);
-  const cue=get('wkCue');
-  const prompts={
+  layout(tr('Stop','Parar'),'<div class="wkLive"><div class="wkMonitor">'+(lab||k?'<video id="wkVideo" autoplay muted playsinline></video><canvas id="wkBones"></canvas>'+(k!==4?'<div id="wkDepth" aria-hidden="true"><i></i></div>':''):'<div class="wkBall">'+icon(0)+'</div><div id="wkLevel"></div>')+'</div><div class="wkScore"><small>'+names[k]+' · '+(k?cam:mic)+'</small><div><strong id="wkValue">'+value+'</strong> / '+goal+unit(k)+'</div><progress id="wkBar" value="'+value+'" max="'+goal+'"></progress><p id="wkCue" role="status"></p><button id="wkPause">'+tr('Pause & save','Pausa y guarda')+'</button></div></div>',true);
+  const cue=get('wkCue'),scores=lab?new HandleGoal(mode):null;
+  if(lab){
+   get('wkDepth').hidden=true;get('wkBar').hidden=!mode;
+   get('wkBar').max=scores.target||1;get('wkBar').value=0;
+   get('wkBar').insertAdjacentHTML('beforebegin','<small id="aim68"></small>');
+   get('aim68').textContent=modes()[mode];
+   get('wkValue').parentElement.textContent='0 · 0';
+   dlg.querySelector('.wkScore small').textContent=tr('LEFT · RIGHT','IZQUIERDA · DERECHA');
+   get('wkPause').textContent=tr('End practice','Terminar');
+  }
+  const prompts={orange:tr('Show one orange ball','Muestra un balón naranja'),bounce:tr('Dribble in front of you','Bota delante de ti'),
    signal:tr('Video paused · waiting…','Vídeo en pausa…'),dark:tr('More light needed','Busca más luz'),waist:tr('Show your hips','Muestra la cadera'),
    shoulders:tr('Show your shoulders','Muestra los hombros'),hands:tr('Keep hands and feet in view','Muestra manos y pies'),feet:tr('Show both feet','Muestra ambos pies'),
    counted:tr('Counted ✓','Repetición ✓'),allow:tr('Allow access to start','Permite el acceso'),loading:tr('Loading movement tracker…','Cargando seguimiento…'),
@@ -146,6 +167,18 @@ function open({tr,T,p,menu,day,earn,shop}){
    if(signal.aborted||document.hidden)return;
    const now=performance.now();lastSignal=now;
    if(!started){last=now;started=true}
+   if(lab){
+    scores.step(now,data);
+    if(data.side)last=now;
+    dlg.querySelector('.wkScore div').textContent=scores.left+' · '+scores.right;
+    get('wkBar').value=scores.value;
+    if(mode)get('aim68').textContent=modes()[mode]+' · '+scores.value+'/'+scores.target;
+    if(scores.done){
+     stop();layout(tr('All sets','Series'),'<div class="wkIntro"><small>'+modes()[mode]+' ✓</small><h2>'+tr('Challenge complete','Reto completado')+'</h2><p>'+tr('Left','Izquierda')+' '+scores.left+' · '+tr('Right','Derecha')+' '+scores.right+'</p></div><button class="wkGo" id="again68">'+tr('Repeat','Repetir')+'</button><button class="switch48" id="other68">'+tr('Change challenge','Cambiar reto')+'</button>');
+     get('again68').onclick=()=>start(true,mode);get('other68').onclick=practiceMenu;return;
+    }
+    status(data.cue);return;
+   }
    if(k===0)get('wkLevel').style.setProperty('--level',data.meter);
    if(depth){
     depth.style.setProperty('--progress',data.depth||0);
@@ -174,12 +207,12 @@ function open({tr,T,p,menu,day,earn,shop}){
    if(result.cash)finish(result.cash,bonus,result.stamp);
   }
   status('allow');
-  get('wkPause').onclick=()=>setup('paused');
+  get('wkPause').onclick=()=>lab?practiceMenu():setup('paused');
   timer=setInterval(()=>{
    const now=performance.now();
    if(now-last>90000||started&&now-lastSignal>8000)fail('paused');
   },1000);
-  WorkoutSensors.capture({kind:k,facing,signal,video:get('wkVideo'),canvas:get('wkBones'),status,fail,update})
+  WorkoutSensors.capture({kind:lab?7:k,tracker:lab?new Dribble():undefined,facing,signal,video:get('wkVideo'),canvas:get('wkBones'),status,fail,update})
    .catch(err=>fail(['NotAllowedError','SecurityError'].includes(err.name)?'denied':errors[err.message]?err.message:err.name==='NotFoundError'||err.name==='NotReadableError'?'ended':k?'model':'unsupported'));
  }
  list();dlg.showModal();

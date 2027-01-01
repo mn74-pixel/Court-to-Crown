@@ -227,5 +227,13 @@ function bouncePass(from,to,duration){
   return out;
  }};
 }
-root.BallSim = { squash,floorReturn,release,bouncePass,passAt,airPass,courtShot,fly, BALL, RIM_Y, RING, NET, LIFT, SEC, END };
+// Timed handle drill: hand controls the downward stroke, floor determines
+// initial return speed. Ease into the following guided cycle at zero velocity.
+function handleHeight(start,t){
+ const a=clamp(start,0,1),u=clamp(t/.2,0,2);
+ if(u<1)return a*(1-u*u);
+ const q=u-1,v=2*a*floorReturn(2*.82*a/.2);
+ return q*(v+q*(3-2*v+q*(v-2)));
+}
+root.BallSim = { handleHeight,squash,floorReturn,release,bouncePass,passAt,airPass,courtShot,fly, BALL, RIM_Y, RING, NET, LIFT, SEC, END };
 })(typeof window === 'undefined' ? globalThis : window);
