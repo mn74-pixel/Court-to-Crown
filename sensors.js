@@ -1,7 +1,15 @@
 // One short-lived capture session. Camera and microphone are mutually exclusive.
 // The caller owns the abort signal; late grants are stopped before use.
 const stop=stream=>stream.getTracks().forEach(track=>track.stop());
-window.WorkoutSensors={async capture({kind,signal,video,canvas,update,fail,status,tracker,facing='user'}){
+let warming=false;
+window.WorkoutSensors={warm(){
+ if(warming||window.CourtPocket||navigator.connection?.saveData||!isSecureContext)return;
+ warming=true;
+ // Warm only static tracker resources. Never open devices before Start.
+ for(const path of ['./models/pose_lite.bin','./face/vision_bundle.js?v=12']){
+  const link=document.createElement('link');link.rel='preload';link.as='fetch';link.crossOrigin='anonymous';link.href=path;document.head.append(link);
+ }
+},async capture({kind,signal,video,canvas,update,fail,status,tracker,facing='user'}){
  const audio=kind===0;
  if(!navigator.mediaDevices?.getUserMedia||!isSecureContext)throw Error('unsupported');
  let stream,context,model,source,node,id;
@@ -49,9 +57,19 @@ window.WorkoutSensors={async capture({kind,signal,video,canvas,update,fail,statu
  video.muted=true;video.playsInline=true;video.srcObject=stream;await video.play();
  if(signal.aborted)return;
  const {FilesetResolver,PoseLandmarker}=await import('./face/vision_bundle.js?v=12');
- const files=await FilesetResolver.forVisionTasks('./face');
+ const [files,weights]=await Promise.all([FilesetResolver.forVisionTasks('./face'),(async()=>{
+  const res=await fetch('./models/pose_lite.bin',{signal,priority:'high'});
+  if(!res.ok)throw Error('model');
+  const size=Number(res.headers.get('content-length'));
+  if(res.headers.get('content-encoding')||!res.body?.getReader||!size||size>24000000)return new Uint8Array(await res.arrayBuffer());
+  const reader=res.body.getReader(),out=new Uint8Array(size);let offset=0;
+  for(;;){const {done,value}=await reader.read();if(done)break;out.set(value,offset);offset+=value.length;
+   if(kind!==6)status('download',Math.floor(100*offset/size));}
+  if(offset!==size)throw Error('model');return out;
+ })()]);
+ if(kind!==6)status('prepare');
  if(signal.aborted)return;
- model=await PoseLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:'models/pose_lite.bin',delegate:'CPU'},runningMode:'VIDEO',numPoses:1,minPoseDetectionConfidence:.43,minPosePresenceConfidence:.43,minTrackingConfidence:.61});
+ model=await PoseLandmarker.createFromOptions(files,{baseOptions:{modelAssetBuffer:weights,delegate:'CPU'},runningMode:'VIDEO',numPoses:1,minPoseDetectionConfidence:.43,minPosePresenceConfidence:.43,minTrackingConfidence:.61});
  if(signal.aborted){model.close();return}
  const counter=tracker||new RepTracking(kind);
  const feed=document.createElement('canvas'),ctx=feed.getContext('2d',{alpha:false});

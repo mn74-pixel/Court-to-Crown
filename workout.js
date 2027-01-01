@@ -102,6 +102,7 @@ function open({tr,T,p,menu,day,earn,shop}){
   const [goal,cash]=T.physical[k];
   layout(tr('All sets','Series'),'<div class="wkIntro"><small>'+tr('TODAY','HOY')+' · '+p.reps[k]+' / '+goal+unit(k)+' · +'+cash+' ◈</small><h2>'+names[k]+'</h2></div><div class="wkArt">'+icon(k)+'</div><p class="wkGuide">'+instructions[k]+'</p><p class="wkNote">'+privacy+' '+tr('Access stops when you leave or finish.','El acceso termina al salir o completar la serie.')+'</p>'+(error?'<p role="alert">'+errors[error]+'</p>':'')+(k?'<button id="switch48" class="switch48"></button>':'')+'<button class="wkGo" id="wkStart">'+(k?tr('Start camera','Activar cámara'):tr('Start microphone','Activar micrófono'))+'</button>');
   if(k){
+   window.WorkoutSensors?.warm?.();
    const toggle=get('switch48');
    const label=()=>{toggle.textContent='↻  '+(facing==='user'?tr('Front camera','Cámara frontal'):tr('Rear camera','Cámara trasera'))};
    toggle.onclick=()=>{facing=facing==='user'?'environment':'user';label()};label();
@@ -120,6 +121,7 @@ function open({tr,T,p,menu,day,earn,shop}){
  }
  const modes=()=>tr(['Free practice','10 bounces','3 per hand','Alternate hands × 6'],['Práctica libre','10 botes','3 por mano','Alterna × 6']);
  function practiceMenu(){
+  window.WorkoutSensors?.warm?.();
   stop();layout(tr('Back','Volver'),'<div class="wkIntro"><small>'+tr('CAMERA · BETA · NO COINS','CÁMARA · BETA · SIN MONEDAS')+'</small><h2>'+tr('Ball control','Control del balón')+'</h2><p>'+tr('Face the camera. Keep feet and ball in view. For alternating hands, switch after each bounce. A 3 s gap resets the streak.','Mira a la cámara. Muestra los pies y el balón. Alterna en cada bote. Una pausa de 3 s reinicia la racha.')+'</p></div>'+modes().map((name,i)=>'<button class="wkGo" style="margin:4px auto;min-height:44px" data-mode="'+i+'">'+name+'</button>').join(''));
   dlg.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>start(true,+b.dataset.mode));
  }
@@ -161,7 +163,11 @@ function open({tr,T,p,menu,day,earn,shop}){
    lower:tr('Squat','Baja'),counted:tr('Counted ✓','Repetición ✓')
   });
   const depth=get('wkDepth');
-  function status(s){if(!signal.aborted&&cue.textContent!==prompts[s])cue.textContent=prompts[s]}
+  function status(s,percent){
+   if(signal.aborted)return;
+   const text=s==='download'?tr('Loading tracker ','Cargando ')+percent+'%':s==='prepare'?tr('Starting tracker…','Iniciando…'):prompts[s];
+   if(text&&cue.textContent!==text)cue.textContent=text;
+  }
   function fail(s){if(!signal.aborted)setup(s)}
   function update(data){
    if(signal.aborted||document.hidden)return;
@@ -210,10 +216,11 @@ function open({tr,T,p,menu,day,earn,shop}){
   get('wkPause').onclick=()=>lab?practiceMenu():setup('paused');
   timer=setInterval(()=>{
    const now=performance.now();
+   if(!started&&now-last>45000){fail(k||lab?'model':'ended');return}
    if(now-last>90000||started&&now-lastSignal>8000)fail('paused');
   },1000);
   WorkoutSensors.capture({kind:lab?7:k,tracker:lab?new Dribble():undefined,facing,signal,video:get('wkVideo'),canvas:get('wkBones'),status,fail,update})
-   .catch(err=>fail(['NotAllowedError','SecurityError'].includes(err.name)?'denied':errors[err.message]?err.message:err.name==='NotFoundError'||err.name==='NotReadableError'?'ended':k?'model':'unsupported'));
+   .catch(err=>fail(['NotAllowedError','SecurityError'].includes(err.name)?'denied':errors[err.message]?err.message:err.name==='NotFoundError'||err.name==='NotReadableError'?'ended':(k||lab)?'model':'unsupported'));
  }
  list();dlg.showModal();
 }
