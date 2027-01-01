@@ -164,6 +164,7 @@ function open({tr,T,p,menu,day,earn,shop}){
   });
   const depth=get('wkDepth');
   function status(s,percent){
+   if(!started)lastSignal=performance.now();
    if(signal.aborted)return;
    const text=s==='download'?tr('Loading tracker ','Cargando ')+percent+'%':s==='prepare'?tr('Starting tracker…','Iniciando…'):prompts[s];
    if(text&&cue.textContent!==text)cue.textContent=text;
@@ -216,8 +217,8 @@ function open({tr,T,p,menu,day,earn,shop}){
   get('wkPause').onclick=()=>lab?practiceMenu():setup('paused');
   timer=setInterval(()=>{
    const now=performance.now();
-   if(!started&&now-last>45000){fail(k||lab?'model':'ended');return}
-   if(now-last>90000||started&&now-lastSignal>8000)fail('paused');
+   if(!started&&now-lastSignal>60000){fail(k||lab?'model':'ended');return}
+   if(started&&(now-last>90000||now-lastSignal>8000))fail('paused');
   },1000);
   WorkoutSensors.capture({kind:lab?7:k,tracker:lab?new Dribble():undefined,facing,signal,video:get('wkVideo'),canvas:get('wkBones'),status,fail,update})
    .catch(err=>fail(['NotAllowedError','SecurityError'].includes(err.name)?'denied':errors[err.message]?err.message:err.name==='NotFoundError'||err.name==='NotReadableError'?'ended':(k||lab)?'model':'unsupported'));
