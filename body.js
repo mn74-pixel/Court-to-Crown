@@ -6,6 +6,55 @@ const J=Object.fromEntries(Object.entries(D.joints).map(([k,v])=>[k,V(...v)])),N
 const SKIN=['#f6cdb0','#e2a67c','#c4875a','#9a5f38','#6d4128','#43281b'];
 /* ---------- data ---------- */
 const bytes=s=>{const b=atob(s),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a};
+// Test the posed hand surface, including triangle interiors. Translate the
+// four hand joints together so finger articulation and skin weights survive.
+function clearGrip(g,m,side,ball,wrist){
+ const cache=g.userData.gripCache ||= {};
+ let c=cache[side];
+ if(!c){
+  const ids=['hand','fA','fB','thumb'].map(k=>N[k+side]),a=g.attributes,
+   j=a.skinIndex.array,w=a.skinWeight.array,p=a.position.array,idx=g.index.array,
+   vertices=[],faces=[],points=[],weights=[],map=new Map();
+  function add(i){
+   if(map.has(i))return map.get(i);
+   const v=vertices.length;map.set(i,v);vertices.push(i);points.push(V());
+   let sum=0;for(let k=i*4;k<i*4+4;k++)if(ids.includes(j[k]))sum+=w[k]/255;
+   weights.push(sum);return v
+  }
+  for(let i=0;i<idx.length;i+=3){
+   const x=p[idx[i]*3]*(side==='L'?1:-1);
+   if(x<.485)continue;
+   const u=add(idx[i]),v=add(idx[i+1]),z=add(idx[i+2]);
+   if(Math.min(weights[u],weights[v],weights[z])>.5)faces.push(u,v,z)
+  }
+  c=cache[side]={ids,j,w,p,vertices,faces,points,weights,tri:new T.Triangle(),q:V(),dir:V()}
+ }
+ const {ids,j,w,p,vertices,faces,points,weights,tri,q,dir}=c;
+ for(let v=0;v<vertices.length;v++){
+  const i=vertices[v],x=p[i*3],y=p[i*3+1],z=p[i*3+2],a=points[v].set(0,0,0);
+  for(let k=i*4;k<i*4+4;k++){
+   if(!w[k])continue;
+   const l=j[k]*16,t=w[k]/255;
+   a.x+=t*(m[l]*x+m[l+4]*y+m[l+8]*z+m[l+12]);
+   a.y+=t*(m[l+1]*x+m[l+5]*y+m[l+9]*z+m[l+13]);
+   a.z+=t*(m[l+2]*x+m[l+6]*y+m[l+10]*z+m[l+14]);
+  }
+ }
+ for(let pass=0;pass<6;pass++){
+  let best=.1223**2;
+  for(let k=0;k<faces.length;k+=3){
+   tri.a=points[faces[k]];tri.b=points[faces[k+1]];tri.c=points[faces[k+2]];
+   tri.closestPointToPoint(ball,q);const d=q.distanceToSquared(ball);
+   if(d<best){best=d;dir.subVectors(q,ball)}
+  }
+  if(best>=.1223**2||best<1e-10)break;
+  dir.setLength(Math.min(.009,.1224-Math.sqrt(best)));
+  for(const id of ids){const l=id*16;m[l+12]+=dir.x;m[l+13]+=dir.y;m[l+14]+=dir.z}
+  wrist.add(dir);
+  for(let v=0;v<points.length;v++)points[v].addScaledVector(dir,weights[v])
+ }
+}
+
 const opened={};
 function open(n){
  if(opened[n])return opened[n];
@@ -98,6 +147,11 @@ const shoeArt=()=>once.shoe||=tex(1024,1024,(c,w,h)=>{
  c.fillStyle='#b9b9b9';c.fill(new Path2D('M0 330 L190 300 Q300 640 300 1024 L0 1024Z'));c.fill(new Path2D('M1024 330 L770 300 Q690 640 700 1024 L1024 1024Z'));
  c.fillStyle='#8d8d8d';c.beginPath();c.ellipse(X(.485),Y(.965),X(.24),Y(.115),0,0,7);c.fill();
  c.strokeStyle='rgba(0,0,0,.35)';c.lineWidth=4;c.setLineDash([10,7]);c.beginPath();c.ellipse(X(.485),Y(.965),X(.255),Y(.13),0,Math.PI,0);c.stroke();c.setLineDash([]);
+ c.save();c.strokeStyle='#eee';c.lineWidth=13;c.lineCap='round';
+ for(const side of [-1,1])for(let i=0;i<3;i++){
+  const start=490+side*(230+i*54);c.beginPath();c.moveTo(start,372);c.quadraticCurveTo(start-side*66,521,start-side*34,643);c.stroke()
+ }
+ c.restore();
  c.fillStyle='#777';c.fill(new Path2D('M400 420 Q490 380 580 420 L560 740 Q490 780 425 740Z')); // tongue
 });
 const laceArt=()=>once.lace||=tex(1024,1024,(c,w,h)=>{
@@ -244,8 +298,8 @@ class Rig{
     const d=V().subVectors(o.ball,h),L=d.length();near=1-smooth(.2,.33,L);
     if(near>0){
      const nrm=d.normalize(),f=V().copy(fore).addScaledVector(V(0,1,0),.55).addScaledVector(nrm,-V().copy(fore).addScaledVector(V(0,1,0),.55).dot(nrm)).normalize();
-     const grip=V().copy(o.ball).addScaledVector(nrm,-(.121+.021)).addScaledVector(f,-.088);h.lerp(grip,near);
-     palm.lerp(nrm,near).normalize();finger.lerp(f,near).normalize();curl=lerp(curl,.34,near);
+     const grip=V().copy(o.ball).addScaledVector(nrm,-(.121+.033)).addScaledVector(f,-.088);h.lerp(grip,near);
+     palm.lerp(nrm,near).normalize();finger.lerp(f,near).normalize();curl=lerp(curl,.31+.105*smooth(.17,.28,L),near);
     }
    }
    if(arm.wrist)finger.addScaledVector(palm,Math.tan(clamp(arm.wrist,-1.1,1.25))*(1-near)).normalize();
@@ -257,8 +311,9 @@ class Rig{
    // fingers: a rest curve, more in a fist, spread flat on the ball
    const bendX=a=>Q().copy(R.hand).multiply(Q().setFromAxisAngle(V(1,0,0),a)).multiply(Q().copy(R.hand).invert()),at=(joint,q,from,o0)=>V().subVectors(J[n(joint)],from).applyQuaternion(q).add(o0);
    const a1=at('fA',hd,J[n('hand')],h),q1=Q().copy(hd).multiply(bendX(curl*.9-.12));set(n('fA'),a1,q1,J[n('fA')]);
-   const a2=at('fB',q1,J[n('fA')],a1);set(n('fB'),a2,Q().copy(q1).multiply(bendX(curl*1.35-.1)),J[n('fB')]);
-   const a3=at('thumb',hd,J[n('hand')],h);set(n('thumb'),a3,Q().copy(hd).multiply(bendX(curl*.35)),J[n('thumb')]);
+   const a2=at('fB',q1,J[n('fA')],a1);set(n('fB'),a2,Q().copy(q1).multiply(bendX(curl*1.35-.1+near*.07-.085*near*(1-near)*4)),J[n('fB')]);
+   const a3=at('thumb',hd,J[n('hand')],h);set(n('thumb'),a3,Q().copy(hd).multiply(bendX(curl*.35+near*.12+.055*near*(1-near)*4)),J[n('thumb')]);
+   if(near>0)clearGrip(this.body.geometry,m,x,o.ball,h);
    this.side[x]={h,el:k.at,sh,hq:hq2,kn:leg.kn};
   }
  }
@@ -268,7 +323,7 @@ class Rig{
   const v=this.v||={L:0,R:0,tail:0,tx:0},goal=this.goal||{L:0,R:0,tail:0,tx:0};
   for(const n of ['L','R','tail','tx']){v[n]+=((goal[n]-s[n])*150-v[n]*13)*dt;s[n]=clamp(s[n]+v[n]*dt,-.7,.7)}
   if(!this.nextBlink)this.nextBlink=t+1+Math.random()*3;
-  let lid=0;if(t>this.nextBlink){const a=(t-this.nextBlink)/.17;lid=a<1?Math.sin(a*Math.PI):0;if(a>=1)this.nextBlink=t+1.6+Math.random()*3.6}
+  let lid=0;if(t>this.nextBlink){const a=(t-this.nextBlink)/.205;lid=a<.32?smooth(0,.32,a):1-smooth(.32,1,a);if(a>=1)this.nextBlink=t+1.6+Math.random()*3.6}
   const target=this.targets||[0,0,0,0,0];for(let i=0;i<f.length;i++)f[i]=lerp(f[i],target[i],k);
   for(const o of this.meshes)if(o.morphTargetInfluences){for(let i=0;i<f.length;i++)o.morphTargetInfluences[i]=f[i];o.morphTargetInfluences[0]=Math.max(f[0],lid)}
  }

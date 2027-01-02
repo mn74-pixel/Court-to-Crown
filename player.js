@@ -113,7 +113,7 @@ class Player{
    legs.push({a,kn:k.at,pole:k.pole,an,sole,foot});this.foot[i].position.copy(sole);this.foot[i].quaternion.copy(foot);this.foot[i].rotation.y=s*.15;
    const h=V(...(i?p.hR:p.hL));h.y+=y-p.c*.8;
    const sh=V(s*.194,.443,0).applyQuaternion(tq).add(hip),pole=V(s*(p.tap===s?.44:.75),-.7,-.35),el=Body.knee(sh,h,.297,.283,pole).at;
-   arms.push({sh,h,pole,el,wrist:p.wrist&&i===(p.leftWrist?0:1)?p.wrist:0,flat:p.tap===s?.8:0,tuck:crossed});this.hand[i].position.copy(h);
+   arms.push({sh,h,pole,el,wrist:p.wrist&&i===(p.leftWrist?0:1)?p.wrist:0,flat:p.transfer!=null?.8*(.5-s*p.transfer*.5):p.tap===s?.8:0,tuck:crossed});this.hand[i].position.copy(h);
   }
   this.joints={hip,torso:turn,pelvis:E(0,(p.tw||0)*.21+(p.pelvis||0),0),head:this.head.rotation,legs,arms};
   this.g.updateMatrixWorld();

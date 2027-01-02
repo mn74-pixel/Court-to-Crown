@@ -825,7 +825,7 @@ function halfCourt(g,dt,close,map,opt){
         pose.fL[2]-=.17*g.side*split;pose.fR[2]+=.17*g.side*split;
         for(const s of [-1,1]){
           const arm=pose[s<0?'hR':'hL'];
-          arm[0]=lerp(arm[0],s*.34,plant);arm[2]-=.35*split;
+          pose.transfer=across;arm[2]=lerp(arm[2],.425,plant);arm[1]=lerp(arm[1],1.075,plant);arm[0]=lerp(arm[0],s*.34,plant);arm[2]-=.35*split;
         }
       }
     }
